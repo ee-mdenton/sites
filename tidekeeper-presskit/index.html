@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tidekeeper Press Kit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Press kit for Tidekeeper, a cozy 3D boating adventure from Simcoach Games that helps kids build planning and time-management skills. Version 1.0 on Steam, November 2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito+Sans:ital,opsz,wght@0,6..12,400;0,6..12,700;1,6..12,400&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: presskit()-style two columns. A sticky fact sheet on the left (the facts press copy from most),
+   the long-form sections on the right. Colors are lifted from the game: lagoon teal, Chumby green,
+   Fin's orange life vest and the navy of the in-game HUD. */
+:root {
+  --sea: #0f8f8f;        /* lagoon teal: links, rules */
+  --sea-deep: #0b5f66;
+  --chumby: #8fa832;     /* Chumby's olive green: small marks */
+  --vest: #e8722c;       /* Fin's vest: the one hot accent (awards, primary buttons) */
+  --hud: #12324a;        /* HUD navy: hero ground, headings */
+  --bg: #f3f8f7;         /* sea-spray white, biased to teal */
+  --panel: #ffffff;
+  --ink: #17303d;
+  --muted: #557079;
+  --line: #d3e3e2;
+  --tbd-bg: #fff3c4;
+  --tbd-ink: #6b4b00;
+  --tbd-line: #e0b93a;
+  --font-display: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "Nunito Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --step--1: 0.84rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.6rem;
+  --step-3: 2.2rem;
+  --step-4: clamp(2.8rem, 7vw, 4.6rem);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sea: #3cc4c0; --sea-deep: #2a9f9c; --chumby: #b5cc5a; --vest: #ff9150; --hud: #0a1f2e;
+    --bg: #0d1c24; --panel: #132a35; --ink: #e3f0ef; --muted: #96b1b6; --line: #24424f;
+    --tbd-bg: #3a2f0c; --tbd-ink: #ffd970; --tbd-line: #8a6d17;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --sea: #3cc4c0; --sea-deep: #2a9f9c; --chumby: #b5cc5a; --vest: #ff9150; --hud: #0a1f2e;
+  --bg: #0d1c24; --panel: #132a35; --ink: #e3f0ef; --muted: #96b1b6; --line: #24424f;
+  --tbd-bg: #3a2f0c; --tbd-ink: #ffd970; --tbd-line: #8a6d17;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 var(--step-0)/1.6 var(--font-body);
+}
+img { max-width: 100%; display: block; }
+a { color: var(--sea-deep); text-underline-offset: 3px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) a { color: var(--sea); } }
+:root[data-theme="dark"] a { color: var(--sea); }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--vest); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.1; text-wrap: balance; margin: 0; }
+h2 { font-size: var(--step-3); font-weight: 800; color: var(--ink); }
+h3 { font-size: var(--step-1); font-weight: 600; }
+p { margin: 0; }
+.wrap {
+  max-width: 1240px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* Draft banner: delete this element (and the .tbd styling, once filled) before the kit goes public. */
+.draft {
+  background: var(--tbd-bg); color: var(--tbd-ink); border-bottom: 1px solid var(--tbd-line);
+  font: 500 var(--step--1)/1.4 var(--font-mono);
+}
+.draft .wrap { padding-block: 10px; }
+.tbd {
+  background: var(--tbd-bg); color: var(--tbd-ink);
+  border: 1px dashed var(--tbd-line); border-radius: 4px;
+  padding: 0 5px; font: 500 0.88em/1.5 var(--font-mono);
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}
+
+/* Hero */
+.hero { position: relative; background: var(--hud); color: #fff; overflow: hidden; }
+.hero img { width: 100%; height: clamp(300px, 52vw, 620px); object-fit: cover; object-position: center 60%; }
+.hero::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(10,31,46,0) 35%, rgba(10,31,46,.88) 100%);
+}
+.hero-text { position: absolute; inset: auto 0 0 0; z-index: 1; }
+.hero-text .wrap { padding-block: 0 clamp(20px, 4vw, 44px); display: grid; gap: 8px; }
+.eyebrow { font: 500 var(--step--1)/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.hero h1 { font-size: var(--step-4); font-weight: 800; letter-spacing: -.01em; text-shadow: 0 2px 18px rgba(0,0,0,.35); }
+.hero .tagline { font-size: var(--step-1); max-width: 38ch; text-shadow: 0 1px 10px rgba(0,0,0,.4); }
+@media (max-width: 640px) {
+  .hero img { height: auto; aspect-ratio: 16 / 9; }
+  .hero::after { display: none; }
+  .hero-text { position: static; }
+  .hero-text .wrap { padding-block: 18px 22px; }
+}
+
+/* Section nav */
+.jump { background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; }
+.jump .wrap { display: flex; gap: 4px 18px; overflow-x: auto; padding-block: 10px; scrollbar-width: none; }
+.jump a { font: 500 var(--step--1)/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .06em; text-decoration: none; color: var(--muted); white-space: nowrap; }
+.jump a:hover { color: var(--ink); }
+
+/* Two-column body */
+.layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: clamp(28px, 4vw, 56px); padding-block: 40px 72px; }
+@media (max-width: 880px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.facts { align-self: start; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 64px); }
+@media (max-width: 880px) { .facts { position: static; } }
+.facts-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 22px; display: grid; gap: 16px; }
+.facts h2 { font-size: var(--step-2); }
+.facts dl { margin: 0; display: grid; gap: 12px; }
+.facts dt { font: 500 0.72rem/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.facts dd { margin: 2px 0 0; font-size: 0.95rem; line-height: 1.45; overflow-wrap: anywhere; }
+.facts .laurel-mini { border-top: 1px solid var(--line); padding-top: 14px; font-size: 0.9rem; line-height: 1.45; }
+.facts .laurel-mini strong { color: var(--vest); font-family: var(--font-display); font-size: 1.05rem; display: block; }
+
+main { display: grid; gap: 64px; min-width: 0; }
+section { display: grid; gap: 18px; min-width: 0; scroll-margin-top: 64px; }
+.lead { font-size: var(--step-1); line-height: 1.5; max-width: 62ch; }
+.prose { display: grid; gap: 14px; max-width: 66ch; }
+.kicker { font: 500 var(--step--1)/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--sea-deep); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .kicker { color: var(--chumby); } }
+:root[data-theme="dark"] .kicker { color: var(--chumby); }
+
+/* Mission callout: the one bordered block in the description */
+.mission { border-left: 4px solid var(--chumby); padding: 4px 0 4px 18px; display: grid; gap: 10px; max-width: 66ch; }
+
+/* Features */
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 28px; margin: 0; padding: 0; list-style: none; }
+.features li { display: grid; gap: 2px; padding-top: 12px; border-top: 1px solid var(--line); min-width: 0; }
+.features strong { font-family: var(--font-display); font-weight: 600; font-size: 1.12rem; }
+.features span { color: var(--muted); font-size: 0.95rem; }
+
+/* Trailer */
+.trailers { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.trailer { display: grid; gap: 8px; min-width: 0; }
+.video { aspect-ratio: 16 / 9; max-width: 100%; background: var(--hud); border-radius: 8px; overflow: hidden; }
+.video iframe { width: 100%; height: 100%; border: 0; display: block; }
+.video.slot { display: grid; place-items: center; text-align: center; padding: 20px; background: var(--tbd-bg); border: 2px dashed var(--tbd-line); color: var(--tbd-ink); font: 500 var(--step--1)/1.5 var(--font-mono); }
+.caption { font-size: 0.9rem; color: var(--muted); }
+
+/* Screenshots */
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+  font: 700 0.95rem/1 var(--font-body); padding: 12px 18px; border-radius: 999px;
+  background: var(--vest); color: #fff;
+}
+.btn:hover { filter: brightness(1.06); }
+:root .btn, :root[data-theme="dark"] .btn { color: #fff; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.size { font: 400 var(--step--1)/1 var(--font-mono); color: var(--muted); }
+.group-title { font: 600 var(--step-1)/1.2 var(--font-display); margin-top: 8px; }
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 22px 18px; margin: 0; padding: 0; list-style: none; }
+.shots figure { margin: 0; display: grid; gap: 7px; min-width: 0; }
+.shots a.img { display: block; border-radius: 8px; overflow: hidden; background: var(--line); }
+.shots a.img img { aspect-ratio: 16 / 9; width: 100%; object-fit: cover; transition: transform .35s ease; }
+.shots a.img:hover img { transform: scale(1.03); }
+@media (prefers-reduced-motion: reduce) { .shots a.img img { transition: none; } .shots a.img:hover img { transform: none; } }
+.shots figcaption { font-size: 0.92rem; line-height: 1.45; display: grid; gap: 3px; }
+.shots .links { font: 400 0.78rem/1.3 var(--font-mono); color: var(--muted); }
+
+/* Awards */
+.award-img { border-radius: 10px; overflow: hidden; }
+.award-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.award-list li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 4px; align-content: start; }
+.award-list .what { font: 800 1.15rem/1.15 var(--font-display); color: var(--vest); }
+.award-list .where { font-size: 0.88rem; color: var(--muted); }
+
+/* Assets */
+.assets { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.asset { border: 1px dashed var(--tbd-line); background: var(--tbd-bg); color: var(--tbd-ink); border-radius: 10px; padding: 16px; display: grid; gap: 4px; align-content: start; }
+.asset.ready { border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+.asset strong { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; }
+.asset span { font-size: 0.9rem; }
+
+/* Contact */
+.contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 28px; }
+.contact div { display: grid; gap: 2px; border-top: 1px solid var(--line); padding-top: 12px; }
+.contact dt, .label { font: 500 0.72rem/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+
+footer { border-top: 1px solid var(--line); }
+footer .wrap { padding-block: 24px 40px; font-size: 0.88rem; color: var(--muted); display: grid; gap: 6px; }
+</style>
+</head>
+<body>
+
+<!-- DRAFT BANNER: remove before sharing publicly. Every yellow dashed field is a placeholder to fill. -->
+<div class="draft" role="note">
+  <div class="wrap">DRAFT. Yellow dashed fields are placeholders that still need real values. Remove this banner before the kit goes out.</div>
+</div>
+
+<header class="hero">
+  <img src="images/screenshots/tidekeeper-16.jpg" alt="Mushmaw's Market at dusk, seen from above, with boats, rooftops and the waterwheel island behind it">
+  <div class="hero-text">
+    <div class="wrap">
+      <span class="eyebrow">Press kit &middot; Simcoach Games</span>
+      <h1>Tidekeeper</h1>
+      <p class="tagline">A cozy, colorful 3D boating adventure about planning your day. Version 1.0 arrives on Steam in November 2026.</p>
+    </div>
+  </div>
+</header>
+
+<nav class="jump" aria-label="Press kit sections">
+  <div class="wrap">
+    <a href="#factsheet">Fact sheet</a>
+    <a href="#description">Description</a>
+    <a href="#features">Features</a>
+    <a href="#trailer">Trailer</a>
+    <a href="#screenshots">Screenshots</a>
+    <a href="#awards">Awards</a>
+    <a href="#logos">Logos &amp; art</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+  </div>
+</nav>
+
+<div class="wrap layout">
+
+  <aside class="facts" id="factsheet" aria-labelledby="facts-h">
+    <div class="facts-card">
+      <h2 id="facts-h">Fact sheet</h2>
+      <dl>
+        <div><dt>Developer &amp; publisher</dt><dd>Simcoach Games<br><span class="tbd">city, state</span></dd></div>
+        <div><dt>1.0 release date</dt><dd>November 2026 <span class="tbd">exact day</span></dd></div>
+        <div><dt>Early Access launch</dt><dd><span class="tbd">date</span></dd></div>
+        <div><dt>Platforms</dt><dd>Steam <span class="tbd">Windows / Mac? confirm</span></dd></div>
+        <div><dt>Price</dt><dd><span class="tbd">USD price</span></dd></div>
+        <div><dt>Players</dt><dd><span class="tbd">single-player? confirm</span></dd></div>
+        <div><dt>Recommended ages</dt><dd><span class="tbd">age range</span></dd></div>
+        <div><dt>Languages</dt><dd><span class="tbd">languages</span></dd></div>
+        <div><dt>Engine</dt><dd>Unity</dd></div>
+        <div><dt>Steam</dt><dd><span class="tbd">store page URL</span></dd></div>
+        <div><dt>Website</dt><dd><span class="tbd">game or studio URL</span></dd></div>
+        <div><dt>Press contact</dt><dd><span class="tbd">name &amp; email</span></dd></div>
+      </dl>
+      <p class="laurel-mini"><strong>2026 Sue Bohle Game of the Year</strong>International Serious Play Conference, plus Excellence in Gameplay and Best in Healthcare.</p>
+    </div>
+  </aside>
+
+  <main>
+
+    <section id="description" aria-labelledby="desc-h">
+      <span class="kicker">Description</span>
+      <h2 id="desc-h">Plan the day, ride the waves</h2>
+      <p class="lead">Tidekeeper is a cozy, colorful 3D boating adventure. You play Fin, riding Chumby, a big friendly sea creature, around the Hourglass Isles. Each morning you plan your schedule. Then you head out to make deliveries, race the locals, fix what the weather broke and help the people who live on the islands, all before the day runs out.</p>
+      <div class="prose">
+        <p>Every day brings a new set of tasks, each with its own time window and place on the map. You pick which jobs to take, put them in order on the schedule and then try to keep to it. That means checking the clock, watching the wind and weather, and deciding what to do when a plan changes. A well-planned day earns a Perfect Schedule bonus, and tomorrow is always a chance to try a new plan.</p>
+      </div>
+      <div class="mission">
+        <span class="kicker">Why we made it</span>
+        <p>Tidekeeper is designed to help kids build planning and time-management skills: breaking a day into tasks, estimating how long things take, and adjusting when plans change. These skills can be especially hard for autistic kids and kids with ADHD, and the game was made with neurodivergent players in mind. It is a fun game first, and the practice is built into how you play.</p>
+      </div>
+      <div class="prose">
+        <p>Tidekeeper has been in Early Access on Steam. Version 1.0 adds races and deliveries, new characters and stories, multiple endings, a new weather system, Aquatic Gardens to build with Scrap, upgraded abilities, a reworked map and schedule screen, and improved models and movement for Fin and Chumby.</p>
+      </div>
+    </section>
+
+    <section id="features" aria-labelledby="feat-h">
+      <span class="kicker">Features</span>
+      <h2 id="feat-h">What's in Tidekeeper 1.0</h2>
+      <ul class="features">
+        <li><strong>Plan every day</strong><span>Pick tasks on the reworked map and schedule screen, with obstacles, location labels, wind direction, Reputation and Scrap shown at a glance.</span></li>
+        <li><strong>Races and deliveries</strong><span>Race rivals through checkpoint gates and tow cargo across the islands. Finish the day on plan for a Perfect Schedule bonus.</span></li>
+        <li><strong>Help the islanders</strong><span>Gather parts in the rain, repair solar buoys and untangle a calendar of meetings in the work-scheduling minigame.</span></li>
+        <li><strong>Weather that changes plans</strong><span>A new weather system brings sun, rain, fog and a storm on the final day. Plan your route around the conditions.</span></li>
+        <li><strong>New characters and stories</strong><span>Meet new islanders, from a sushi chef to a balloonist, and pick up tips on scheduling and time management along the way.</span></li>
+        <li><strong>Multiple endings</strong><span>Reach one of several endings, each with its own cutscenes.</span></li>
+        <li><strong>Build Aquatic Gardens</strong><span>Spend the Scrap you collect on gardens that grow special fruit to keep Fin and Chumby going.</span></li>
+        <li><strong>Chumby's abilities</strong><span>Use Scrap Sense to find hidden Scrap, trawl for it, and warp between ruins that are now easy to spot.</span></li>
+        <li><strong>Fin and Chumby, improved</strong><span>Upgraded models and smoother movement make cruising the Hourglass Isles feel better than ever.</span></li>
+      </ul>
+    </section>
+
+    <section id="trailer" aria-labelledby="trailer-h">
+      <span class="kicker">Trailer</span>
+      <h2 id="trailer-h">Video</h2>
+      <div class="trailers">
+        <div class="trailer">
+          <div class="video">
+            <iframe src="https://www.youtube-nocookie.com/embed/QMa4eOa3hKw" title="Tidekeeper trailer" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+          </div>
+          <p class="caption">Tidekeeper trailer. <a href="https://www.youtube.com/watch?v=QMa4eOa3hKw" target="_blank" rel="noopener">Watch on YouTube</a>.</p>
+          <!-- When the 1.0 trailer lands: if it replaces this one, swap the video ID above and delete the slot below.
+               If both stay, relabel this one "Early Access trailer". -->
+
+        </div>
+        <div class="trailer">
+          <div class="video slot">1.0 launch trailer<br>coming soon<br><br>Replace this box with the YouTube embed and add a downloadable MP4.</div>
+          <p class="caption">Tidekeeper 1.0 launch trailer. <span class="tbd">YouTube link + MP4 download</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenshots" aria-labelledby="shots-h">
+      <span class="kicker">Screenshots</span>
+      <h2 id="shots-h">Screenshots</h2>
+      <div class="prose"><p>All screenshots are 3840&times;2160 in-game captures from version 1.0. Click any image for the full-resolution PNG. You're welcome to use them in coverage of Tidekeeper.</p></div>
+      <div class="toolbar">
+        <a class="btn" href="downloads/tidekeeper-screenshots-4k.zip">Download all screenshots (.zip)</a>
+        <span class="size">18 screenshots + award art &middot; 4K PNG &middot; 131 MB</span>
+      </div>
+
+      <h3 class="group-title">Planning and gameplay</h3>
+      <ul class="shots">
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-03-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-03.jpg" alt="The map and schedule screen on Day 3, with tasks placed on the island map and on a timeline"></a><figcaption>The reworked map and schedule screen. Each task has a place on the map and a time window on the day's timeline.<span class="links">tidekeeper-03 &middot; <a href="images/screenshots/tidekeeper-03.jpg">1600px JPG</a></span></figcaption></figure></li>
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-06-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-06.jpg" alt="The work-scheduling minigame: an email about moved meetings beside a calendar to rearrange"></a><figcaption>The work-scheduling minigame. Read the email, then drag meetings to their new times.<span class="links">tidekeeper-06 &middot; <a href="images/screenshots/tidekeeper-06.jpg">1600px JPG</a></span></figcaption></figure></li>
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-01-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-01.jpg" alt="Fin riding Chumby across a channel, with the schedule bar and clock on the right and the compass on the left"></a><figcaption>Out on the water with the schedule bar, clock and compass always in view.<span class="links">tidekeeper-01 &middot; <a href="images/screenshots/tidekeeper-01.jpg">1600px JPG</a></span></figcaption></figure></li>
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-05-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-05.jpg" alt="Fin racing a yellow car-boat, a turtle and a dolphin between checkpoint gates"></a><figcaption>Racing a car-boat, a turtle and a dolphin through the checkpoint gates.<span class="links">tidekeeper-05 &middot; <a href="images/screenshots/tidekeeper-05.jpg">1600px JPG</a></span></figcaption></figure></li>
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-08-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-08.jpg" alt="Fin towing a wooden crate under a rope bridge, with a delivery counter and timer on screen"></a><figcaption>A timed delivery: towing a crate under the Spirelands rope bridges.<span class="links">tidekeeper-08 &middot; <a href="images/screenshots/tidekeeper-08.jpg">1600px JPG</a></span></figcaption></figure></li>
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-02-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-02.jpg" alt="Fin gathering boat parts in the rain beside Fernwald's rusty houseboat, with a parts counter and timer"></a><figcaption>Gathering parts in the rain to help Fernwald fix the houseboat.<span class="links">tidekeeper-02 &middot; <a href="images/screenshots/tidekeeper-02.jpg">1600px JPG</a></span></figcaption></figure></li>
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-07-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-07.jpg" alt="Fin and Chumby approaching a broken, smoking solar buoy in the rain"></a><figcaption>Fixing the solar buoys after a rainy night.<span class="links">tidekeeper-07 &middot; <a href="images/screenshots/tidekeeper-07.jpg">1600px JPG</a></span></figcaption></figure></li>
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-09-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-09.jpg" alt="Fin and Chumby beside an Aquatic Garden with a glowing pink fruit, near a tropical beach"></a><figcaption>An Aquatic Garden, built with Scrap, growing fruit that restores energy.<span class="links">tidekeeper-09 &middot; <a href="images/screenshots/tidekeeper-09.jpg">1600px JPG</a></span></figcaption></figure></li>
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-04-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-04.jpg" alt="Dialogue with Kimi Kiro at the sushi bar dock: 'A perfectly balanced harmony between land and sea.'"></a><figcaption>Chatting with Kimi Kiro at the Sushi Bar.<span class="links">tidekeeper-04 &middot; <a href="images/screenshots/tidekeeper-04.jpg">1600px JPG</a></span></figcaption></figure></li>
+      </ul>
+
+      <h3 class="group-title">The Hourglass Isles</h3>
+      <ul class="shots">
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-11-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-11.jpg" alt="A waterfall pouring from a cliff under a giant waterwheel, ringed by pine trees"></a><figcaption>The waterwheel waterfall.<span class="links">tidekeeper-11 &middot; <a href="images/screenshots/tidekeeper-11.jpg">1600px JPG</a></span></figcaption></figure></li>
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-12-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-12.jpg" alt="Fin and Chumby in front of Captain Jadwal's striped lighthouse and dock buildings"></a><figcaption>Fin and Chumby at Captain Jadwal's lighthouse.<span class="links">tidekeeper-12 &middot; <a href="images/screenshots/tidekeeper-12.jpg">1600px JPG</a></span></figcaption></figure></li>
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-13-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-13.jpg" alt="Fin and Chumby leaping off a wave crest against a pink sky"></a><figcaption>Catching air off a wave at sunset.<span class="links">tidekeeper-13 &middot; <a href="images/screenshots/tidekeeper-13.jpg">1600px JPG</a></span></figcaption></figure></li>
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-16-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-16.jpg" alt="Mushmaw's Market at dusk from above, with boats, rooftops and the waterwheel island behind"></a><figcaption>Mushmaw's Market at dusk.<span class="links">tidekeeper-16 &middot; <a href="images/screenshots/tidekeeper-16.jpg">1600px JPG</a></span></figcaption></figure></li>
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-10-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-10.jpg" alt="Fin and Chumby approaching the lit-up market at night"></a><figcaption>Heading home past the market at night.<span class="links">tidekeeper-10 &middot; <a href="images/screenshots/tidekeeper-10.jpg">1600px JPG</a></span></figcaption></figure></li>
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-17-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-17.jpg" alt="The volcano island at sunset with giant bones on the rocky shore"></a><figcaption>The volcano and the leviathan bones at sunset.<span class="links">tidekeeper-17 &middot; <a href="images/screenshots/tidekeeper-17.jpg">1600px JPG</a></span></figcaption></figure></li>
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-18-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-18.jpg" alt="A stilt house on a small island among rock spires in the rain"></a><figcaption>A stilt house among the spires in the rain.<span class="links">tidekeeper-18 &middot; <a href="images/screenshots/tidekeeper-18.jpg">1600px JPG</a></span></figcaption></figure></li>
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-20-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-20.jpg" alt="Lightning striking between the Spirelands rock spires and rope bridges under a red sky"></a><figcaption>The final day's storm over the Spirelands.<span class="links">tidekeeper-20 &middot; <a href="images/screenshots/tidekeeper-20.jpg">1600px JPG</a></span></figcaption></figure></li>
+        <li><figure><a class="img" href="downloads/screenshots-4k/tidekeeper-23-4k.png"><img loading="lazy" src="images/screenshots/tidekeeper-23.jpg" alt="Island homes with glowing lanterns and palm trees at night"></a><figcaption>Island homes lit up at night.<span class="links">tidekeeper-23 &middot; <a href="images/screenshots/tidekeeper-23.jpg">1600px JPG</a></span></figcaption></figure></li>
+      </ul>
+    </section>
+
+    <section id="awards" aria-labelledby="awards-h">
+      <span class="kicker">Awards &amp; recognition</span>
+      <h2 id="awards-h">Awards</h2>
+      <ul class="award-list">
+        <li><span class="what">Sue Bohle Game of the Year</span><span class="where">2026 International Serious Play Conference</span></li>
+        <li><span class="what">Excellence in Gameplay</span><span class="where">2026 International Serious Play Conference</span></li>
+        <li><span class="what">Best in Healthcare</span><span class="where">2026 International Serious Play Conference</span></li>
+        <li><span class="what">Best General Audience Serious Game</span><span class="where">2026 Serious Games Showcase &amp; Challenge at I/ITSEC</span></li>
+      </ul>
+      <figure class="award-img" style="margin:0">
+        <a href="downloads/tidekeeper-serious-play-awards-2026.png"><img loading="lazy" src="images/awards/serious-play-awards-2026.jpg" alt="Three gold 2026 International Serious Play Awards medals (Healthcare, Sue Bohle Game of the Year, Excellence in Gameplay) above Chumby swimming in teal water"></a>
+      </figure>
+      <p class="caption">Award artwork. Click for the 2560&times;1440 PNG.</p>
+    </section>
+
+    <section id="logos" aria-labelledby="logos-h">
+      <span class="kicker">Logos &amp; key art</span>
+      <h2 id="logos-h">Logos and key art</h2>
+      <div class="assets">
+        <div class="asset"><strong>Tidekeeper logo</strong><span>PNG and SVG, transparent background, light and dark versions.</span><span class="tbd">add files</span></div>
+        <div class="asset"><strong>Key art</strong><span>Full illustration, plus a version without the logo.</span><span class="tbd">add files</span></div>
+        <div class="asset"><strong>Steam capsule art</strong><span>Header and main capsules.</span><span class="tbd">add files</span></div>
+        <div class="asset"><strong>Simcoach Games logo</strong><span>PNG and SVG, transparent background.</span><span class="tbd">add files</span></div>
+        <div class="asset ready"><strong>Awards artwork</strong><span>2026 Serious Play medals with Chumby.</span><a href="downloads/tidekeeper-serious-play-awards-2026.png">Download PNG</a></div>
+      </div>
+    </section>
+
+    <section id="about" aria-labelledby="about-h">
+      <span class="kicker">About</span>
+      <h2 id="about-h">About Simcoach Games</h2>
+      <div class="prose">
+        <p><span class="tbd">Studio boilerplate: one paragraph on who Simcoach Games is, where it's based and what it makes.</span></p>
+      </div>
+      <h3>Credits</h3>
+      <div class="prose">
+        <p><span class="tbd">Key team members and roles (for example studio lead, creative director, art director, lead programmer, design, audio)</span></p>
+      </div>
+    </section>
+
+    <section id="contact" aria-labelledby="contact-h">
+      <span class="kicker">Contact</span>
+      <h2 id="contact-h">Get in touch</h2>
+      <p class="prose">For interviews, review keys or more assets, contact the team below.</p>
+      <dl class="contact">
+        <div><dt>Press &amp; creators</dt><dd style="margin:0"><span class="tbd">name &middot; email</span></dd></div>
+        <div><dt>Review keys</dt><dd style="margin:0"><span class="tbd">Keymailer link or key request email</span></dd></div>
+        <div><dt>Website</dt><dd style="margin:0"><span class="tbd">URL</span></dd></div>
+        <div><dt>Social</dt><dd style="margin:0"><span class="tbd">YouTube, TikTok, Bluesky, Discord&hellip;</span></dd></div>
+        <div><dt>Mailing address</dt><dd style="margin:0"><span class="tbd">studio address</span></dd></div>
+      </dl>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>Tidekeeper &copy; <span class="tbd">year</span> Simcoach Games. Screenshots and artwork may be used for editorial coverage of Tidekeeper.</p>
+  </div>
+</footer>
+
+</body>
+</html>
