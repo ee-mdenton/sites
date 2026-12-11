@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simcoach Games sites</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700&display=swap">
+<style>
+:root {
+  --sea: #0f8f8f; --sea-deep: #0b5f66; --vest: #e8722c;
+  --bg: #f3f8f7; --panel: #ffffff; --ink: #17303d; --muted: #557079; --line: #d3e3e2;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --sea: #3cc4c0; --sea-deep: #2a9f9c; --vest: #ff9150; --bg: #0d1c24; --panel: #132a35; --ink: #e3f0ef; --muted: #96b1b6; --line: #24424f; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.6 "Nunito Sans", "Segoe UI", system-ui, sans-serif; }
+main { max-width: 900px; margin: 0 auto; padding: 56px 16px 64px; display: grid; gap: 24px; }
+h1 { font: 800 clamp(2rem, 5vw, 2.8rem)/1.1 "Baloo 2", "Trebuchet MS", system-ui, sans-serif; margin: 0; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+a.site {
+  display: grid; grid-template-rows: auto 1fr; height: 100%;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+  color: inherit; text-decoration: none; transition: border-color .15s, transform .15s;
+}
+a.site:hover { border-color: var(--sea); transform: translateY(-2px); }
+a.site:focus-visible { outline: 3px solid var(--vest); outline-offset: 2px; }
+a.site img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+a.site div { padding: 14px 18px 18px; display: grid; gap: 4px; align-content: start; }
+a.site strong { font: 800 1.3rem/1.2 "Baloo 2", "Trebuchet MS", system-ui, sans-serif; }
+a.site span { color: var(--muted); font-size: 0.95rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Simcoach Games</h1>
+  <!-- To add a site: copy one <li> below, change the link, picture, title and line. -->
+  <ul>
+    <li>
+      <a class="site" href="tidekeeper/">
+        <img src="tidekeeper/presskit/images/screenshots/tidekeeper-13.jpg" alt="">
+        <div>
+          <strong>Tidekeeper</strong>
+          <span>A cozy 3D boating adventure about planning your day. Press kit and more.</span>
+        </div>
+      </a>
+    </li>
+  </ul>
+</main>
+</body>
+</html>
