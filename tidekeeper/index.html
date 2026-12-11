@@ -32,15 +32,11 @@ p { margin: 0; }
 .wrap { max-width: 1100px; margin: 0 auto; padding-inline: 16px; }
 
 .hero { position: relative; background: var(--hud); color: #fff; overflow: hidden; }
-.hero img { width: 100%; height: 150px; object-fit: cover; object-position: center 55%; }
-.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,31,46,0) 30%, rgba(10,31,46,.88) 100%); }
-.hero-text { position: absolute; inset: auto 0 0 0; z-index: 1; }
-.hero-text .wrap { padding-block: 0 14px; display: grid; gap: 2px; }
+.hero-text { position: static; }
+.hero-text .wrap { padding-block: 20px; display: grid; gap: 2px; }
 .eyebrow { font: 500 0.84rem/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
 .hero h1 { font-size: 2.2rem; font-weight: 800; text-shadow: 0 2px 18px rgba(0,0,0,.35); }
 .hero p { font-size: 1rem; max-width: 44ch; text-shadow: 0 1px 10px rgba(0,0,0,.4); }
-@media (max-width: 640px) {
-}
 
 main { padding-block: 20px 40px; display: grid; gap: 12px; }
 main h2 { font-size: 1.3rem; font-weight: 800; }
@@ -66,12 +62,11 @@ footer .wrap { padding-block: 22px 36px; font-size: 0.88rem; color: var(--muted)
 <body>
 
 <header class="hero">
-  <img src="presskit/images/screenshots/tidekeeper-13.jpg" alt="Fin and Chumby leaping off a wave crest against a pink sky">
   <div class="hero-text">
     <div class="wrap">
       <span class="eyebrow">Simcoach Games</span>
       <h1>Tidekeeper</h1>
-      <p>A cozy, open-world, island adventure about planning your day.</p>
+      <p>Marketing Materials</p>
     </div>
   </div>
 </header>
