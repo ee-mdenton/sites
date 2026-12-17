@@ -18,7 +18,7 @@ const DATA = {
     {"n":2,"id":"SteamVertical","num":"04","title":"Vertical capsule","sub":"Island beach • daylight","w":748,"h":896,"revised":true,"hasOriginal":true},
     {"n":2,"id":"LibraryCapsule","num":"05","title":"Library capsule","sub":"Palm beach • evening","w":600,"h":900,"revised":true,"hasOriginal":true},
     {"n":2,"id":"LibraryHeader","num":"06","title":"Library header","sub":"Island beach • evening","w":920,"h":430,"revised":true},
-    {"n":2,"id":"LibraryHero","num":"07","title":"Library hero","sub":"Top-center logo preview • clean artwork available","w":3840,"h":1240,"mock":true,"revised":true,"hasOriginal":true},
+    {"n":2,"id":"LibraryHero","num":"07","title":"Library hero","sub":"Original Steam artwork • Lighthouse","w":3840,"h":1240,"mock":true,"hasOriginal":true,"restored":true},
     {"n":2,"id":"LibraryLogo","num":"08","title":"Library logo","sub":"Transparent • top center","w":1280,"h":285,"alpha":true},
     {"n":2,"id":"SteamBackground","num":"09","title":"Store page background","sub":"Optional • ambient scene","w":1438,"h":810},
     {"n":3,"id":"EventCover","num":"10","title":"Event cover","sub":"Steam announcement","w":800,"h":450,"primary":"A","revised":true},
@@ -88,7 +88,7 @@ const DATA = {
 // The GitHub Pages gallery and the team review share one set of image previews.
 // A replacement at the same URL takes effect on the next load.
 const ART_ROOT = 'https://tidekeeper-launch-review.tranquilsorbet6.chatgpt.site/art/';
-const imageURL = name => ART_ROOT + name + '.webp?v=3';
+const imageURL = name => ART_ROOT + name + '.webp?v=' + (/^07L?s?$/.test(name) ? 4 : 3);
 
 const IM = {mini: imageURL('mini'), mid: imageURL('mid')};
 for (const item of DATA.items) {

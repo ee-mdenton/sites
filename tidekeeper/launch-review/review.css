@@ -1713,7 +1713,7 @@ dialog {
 .focus .gwrap.heroCheck .position {
   position: absolute;
   left: 50%;
-  top: 6.45%;
+  top: 21.532258%;
   transform: translateX(-50%);
   filter: drop-shadow(0 2px 3px #1215279c);
   height: auto;

@@ -61,6 +61,7 @@ let version = 'current',
 
 // Switches for the current artwork and original Steam exports.
 function sourceChoices(a) {
+  if (a.restored) return [['current', 'Original']];
   let views = [['current', 'Round 3']];
   if (a.hasOriginal) views.push(['original', 'Original']);
 
@@ -138,12 +139,12 @@ function heroCheck(a) {
     (cropped ? 'narrow' : '') +
     '"><img class="scene" src="' +
     (photo.full || photo.thumb) +
-    '" alt="Waterfall hero' +
+    '" alt="Lighthouse at sunset' +
     (cropped ? ', illustrative 16:9 crop' : '') +
     '">' +
     (showLayout
       ? '<img class="position" style="width:' +
-        (1060 / w) * 100 +
+        (892 / w) * 100 +
         '%" src="' +
         (logo.full || logo.thumb) +
         '" alt="Tidekeeper logo, top center">'
@@ -396,7 +397,7 @@ function tile(a) {
     '" data-show="' +
     a.id +
     '"><img loading="lazy" decoding="async" src="' +
-    previewOf(a, feedback(a.id).favorite || a.primary, !!a.mock).thumb +
+    previewOf(a, feedback(a.id).favorite || a.primary, !!a.mock && !a.restored).thumb +
     '" alt="' +
     title(a) +
     '" width="' +
@@ -577,7 +578,7 @@ function show(id, which) {
   if (!a) return;
   alt = which || feedback(a.id).favorite || a.primary || '';
   bgLight = !!a.light;
-  showLayout = !!a.mock;
+  showLayout = !!a.mock && !a.restored;
   showGuides = false;
   safe = false;
   cropped = false;
@@ -601,7 +602,9 @@ function show(id, which) {
     '</p>';
   $('switches').innerHTML = '';
   if (a.mock) {
-    $('switches').innerHTML = '<button id="swap">Show clean artwork</button>';
+    $('switches').innerHTML = a.restored
+      ? '<button id="swap">Show logo</button>'
+      : '<button id="swap">Show clean artwork</button>';
     $('swap').onclick = function () {
       showLayout = !showLayout;
       this.textContent = showLayout
