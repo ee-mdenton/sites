@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' wss://0.peerjs.com https://0.peerjs.com; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f8f6f1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Ping</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/peerjs.min.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="symbols"><defs>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a1 1 0 0 0-1-1H6a3 3 0 0 0-3 3v8a1 1 0 0 0 1 1h1"/></symbol>
+    <symbol id="phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+    <symbol id="settings" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M11 4 6 9H3v6h3l5 5zM15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="bell" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M9.5 20a3 3 0 0 0 5 0M12 2v1"/></symbol>
+    <symbol id="got" viewBox="0 0 24 24"><path d="m4 12 5.2 5.2L20 6.5"/></symbol>
+    <symbol id="five" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="call" viewBox="0 0 24 24"><path d="m6 3 3 4-1 3c1.6 3 3 4.5 6 6l3-1 4 3c0 2-1 3-4 3C10 20 4 14 3 7q0-4 3-4Z"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v1"/></symbol>
+  </defs></svg>
+  <div class="shell">
+    <header>
+      <div class="wordmark"><img src="mark.svg" width="34" height="34" alt="">Ping</div>
+      <span id="badge" role="status" hidden></span>
+      <button id="prefs" class="square" type="button" aria-label="Settings" title="Settings" hidden><svg><use href="#settings"/></svg></button>
+    </header>
+    <main>
+      <div class="art" aria-hidden="true">
+        <svg viewBox="0 0 300 202" fill="none">
+          <defs>
+            <linearGradient id="metal" x1=".08" y1=".2" x2=".84" y2=".82">
+              <stop stop-color="#ffed94"/><stop offset=".47" stop-color="#ffcb4a"/><stop offset="1" stop-color="#ffa432"/>
+            </linearGradient>
+            <linearGradient id="base" x2="0" y2="1"><stop stop-color="#6874eb"/><stop offset="1" stop-color="#414bc1"/></linearGradient>
+          </defs>
+          <ellipse cx="150" cy="183" rx="105" ry="8" fill="#202b4f" opacity=".10"/>
+          <g class="rays" stroke-linecap="round" stroke="#4756dc" stroke-width="6">
+            <path d="m66 69-22-15m37-4-11-22M54 93l-23-3m203-21 22-15m-37-4 11-22m16 65 23-3"/>
+          </g>
+          <g class="dome" stroke="#202b4f" stroke-width="5" stroke-linejoin="round">
+            <rect x="142" y="37" width="16" height="27" fill="#ffab24"/>
+            <rect x="124" y="24" width="52" height="19" rx="9.5" fill="#ffcd49"/>
+            <path d="M63 139c2-49 36-82 87-82s85 33 87 82Z" fill="url(#metal)"/>
+            <path d="M196 71c24 21 28 42 26 55H66l-2 13h172c0-27-14-53-40-68" fill="#dc7028" opacity=".5" stroke="none"/>
+            <path d="M92 108c6-16 18-25 34-30m11-3 4-.7" stroke="#fff6bd" stroke-width="9" stroke-linecap="round"/>
+            <g stroke-width="4"><path d="M135 110v6m30-6v6m-21 5q6 7 12 0" stroke-linecap="round"/></g>
+            <rect x="51" y="138" width="198" height="14" rx="7" fill="#ffcf51"/>
+          </g>
+          <g stroke="#202b4f" stroke-width="5" stroke-linejoin="round">
+            <path d="M64 153h172q14 1 17 16l1 4q0 6-8 6H54q-8 0-8-6l1-4q3-15 17-16Z" fill="url(#base)"/>
+            <path d="M70 163h28" stroke="#9baaff" stroke-width="4" stroke-linecap="round"/>
+          </g>
+          <path d="m255 103 4 10 11 4-11 4-4 10-4-10-11-4 11-4ZM98 29l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="#ffb829"/>
+        </svg>
+      </div>
+      <section id="welcome" hidden>
+        <h1>Set up your bell</h1>
+        <p>Give one person a button to get your attention.</p>
+        <form id="setup">
+          <label>Your name<input id="me" name="me" type="text" placeholder="First name" autocomplete="off" required maxlength="24"></label>
+          <label>Who will ping you?<input id="them" name="them" type="text" placeholder="Their first name" autocomplete="off" required maxlength="24"></label>
+          <button class="primary">Turn on my bell <svg><use href="#next"/></svg></button>
+        </form>
+      </section>
+      <section id="panel" aria-live="polite" hidden>
+        <h1 id="title"></h1>
+        <p id="detail"></p>
+        <div class="controls" id="actions"></div>
+        <div id="helper" hidden></div>
+      </section>
+      <noscript>Turn on JavaScript to use Ping.</noscript>
+    </main>
+    <footer><svg><use href="#lock"/></svg><span id="foot">Only share the private link with someone you trust.</span></footer>
+  </div>
+  <dialog id="settingsBox">
+    <div class="row"><h2>Bell settings</h2><button class="square" id="closeSettings" aria-label="Close settings"><svg><use href="#close"/></svg></button></div>
+    <div class="controls" id="options"></div>
+    <p id="info"></p>
+  </dialog>
+</body>
+</html>
