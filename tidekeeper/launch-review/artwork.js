@@ -13,7 +13,7 @@ const DATA = {
   ],
   "items": [
     {"n":2,"id":"SteamHeader","num":"01","title":"Header capsule","sub":"Lighthouse at dusk","w":920,"h":430,"revised":true,"hasOriginal":true},
-    {"n":2,"id":"SteamSmall","num":"02","title":"Small capsule","sub":"Wordmark at thumbnail scale","w":462,"h":174,"revised":true,"hasOriginal":true},
+    {"n":2,"id":"SteamSmall","num":"02","title":"Small capsule","sub":"Original Steam artwork • Island and ocean","w":462,"h":174,"hasOriginal":true,"restored":true},
     {"n":2,"id":"SteamMain","num":"03","title":"Main capsule","sub":"Palm islands • daylight","w":1232,"h":706,"revised":true,"hasOriginal":true},
     {"n":2,"id":"SteamVertical","num":"04","title":"Vertical capsule","sub":"Island beach • daylight","w":748,"h":896,"revised":true,"hasOriginal":true},
     {"n":2,"id":"LibraryCapsule","num":"05","title":"Library capsule","sub":"Palm beach • evening","w":600,"h":900,"revised":true,"hasOriginal":true},
@@ -88,7 +88,7 @@ const DATA = {
 // The GitHub Pages gallery and the team review share one set of image previews.
 // A replacement at the same URL takes effect on the next load.
 const ART_ROOT = 'https://tidekeeper-launch-review.tranquilsorbet6.chatgpt.site/art/';
-const imageURL = name => ART_ROOT + name + '.webp?v=' + (/^07L?s?$/.test(name) ? 4 : 3);
+const imageURL = name => ART_ROOT + name + '.webp?v=' + (/^(?:02|07L?s?|35s?|mini|mid)$/.test(name) ? 4 : 3);
 
 const IM = {mini: imageURL('mini'), mid: imageURL('mid')};
 for (const item of DATA.items) {

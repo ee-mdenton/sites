@@ -28,7 +28,7 @@ function cardButtons(a) {
       ? 'Compare headlines'
       : a.id === 'LibraryHero'
         ? 'Check logo & crop'
-        : a.hasOriginal
+        : a.hasOriginal && !a.restored
           ? 'Compare original'
           : a.mock
             ? 'Compare layouts'
