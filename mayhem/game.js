@@ -69,6 +69,7 @@ function go(next){
  close()
 }
 let solo=false,cpu=null,checkpoint=null,park=null;
+function groundTip(rule){return !prefs.mayhem&&rule.classic?rule.classic:rule.tip}
 const stadiumKey=()=>prefs.mayhem?'stadium':'classicStadium';
 const cupKey='mayhemArcade1';
 function validSave(s){
@@ -216,7 +217,7 @@ click('choosePark',()=>{
    el.appendChild(Art.thumb(id,Number(id===1),0,true))
   }else el.innerHTML='<i aria-hidden="true">?</i>';
   const title=home?home.name:'Random';
-  const detail=!home?'Any of 8 stadiums':!rule?'Standard pitch':active?rule.tip:rule.name+' • Off';
+  const detail=!home?'Any of 8 stadiums':!rule?'Standard pitch':active?groundTip(rule):rule.name+' • Off';
   el.insertAdjacentHTML('beforeend','<strong>'+title+'</strong><span>'+detail+'</span>');
   el.onclick=()=>{park=id;close();setup()};
   grid.appendChild(el)
@@ -239,7 +240,7 @@ function ladder(){
   e.textContent='';e.appendChild(Art.thumb(i,k,k?1:3));
   e.insertAdjacentHTML('beforeend','<div><b>'+(k?(boss?'Boss':'CPU'):'You')+'</b><strong>'+h.name+'</strong></div><small>'+(prefs.mayhem?h.power:'')+'</small>')
  }
- $('venueTip').textContent=run.rules.effects&&Mayhem.grounds[id]?Mayhem.grounds[id].tip:'';
+ $('venueTip').textContent=run.rules.effects&&Mayhem.grounds[id]?groundTip(Mayhem.grounds[id]):'';
  const path=$('path');path.textContent='';
  run.order.forEach((idx,i)=>{
   const li=document.createElement('li'),won=i<n;
@@ -376,7 +377,7 @@ function playerSelect(){
 }
 function pause(){
  if(!match||match.phase==='win')return;
- dialog('Paused','<div class="ground">'+Field.homes[match.opt.host].name+(match.venue<0?'':' • '+Mayhem.grounds[match.venue].tip)+'</div><div class="pauseGrid">'+button('resume',icon('play')+'Resume','cta')+
+ dialog('Paused','<div class="ground">'+Field.homes[match.opt.host].name+(match.venue<0?'':' • '+groundTip(Mayhem.grounds[match.venue]))+'</div><div class="pauseGrid">'+button('resume',icon('play')+'Resume','cta')+
   button('restart',icon('rotate-ccw')+'Restart')+button('quit',icon('house')+'Home')+
   button('matchSetup',icon('gamepad-2')+'Match setup')+button('playerSelect',icon('users')+'Player select')+
   button('learn',icon('circle-help')+'How to play')+button('gear2',icon('settings')+'Settings')+'</div>'+
@@ -455,7 +456,7 @@ function hud(){
   const name=h.name+(h.name.endsWith('s')?'’ turn':'’s turn');
   bar.innerHTML=computerTurn()?'<b>CPU</b> • '+(m.ready?h.power:h.name+' is aiming'):m.ready?'<em>'+h.tip+'</em>':'<b>'+(solo?'You':team(k))+'</b> • '+(m.canPower?'Tap super!':m.round===1&&!m.played?'Pull back & release':name)
   if(!m.played&&m.venue>=0&&!m.ready&&!computerTurn()){
-   bar.innerHTML='<b>'+team(k)+'</b> • <em>'+Mayhem.grounds[m.venue].tip+'</em>'
+   bar.innerHTML='<b>'+team(k)+'</b> • <em>'+groundTip(Mayhem.grounds[m.venue])+'</em>'
   }
  }else if(p==='moving'&&m.shot.power>=0){
   bar.innerHTML='<b>'+icon('zap')+h.power+'</b>'
@@ -524,6 +525,12 @@ function event(name,q){
  else if(name==='burn'||name==='pierce')Music.fx('flame',.8);
  else if(name==='ice'||name==='thaw')Music.fx('ball',.75,2);
  else if(name==='ghost')Music.fx('ball',.9,5);
+ else if(name==='fence')Music.fx('chain',1,4);
+ else if(name==='stomp'){Music.fx('stomp');field.rig.event('bigHit',q,m)}
+ else if(name==='spring')Music.fx('ball',.68,7);
+ else if(name==='land')Music.fx('hit',.84);
+ else if(name==='warp')Music.fx('ball',.8,6);
+ else if(name==='crown')Music.fx('select');
  else if(name==='turbo')Music.fx('flame',.7);
  else if(name==='flock')Music.fx('chicken');
  else if(name==='rise')Music.fx('shoot',.9);

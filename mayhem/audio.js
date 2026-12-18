@@ -405,6 +405,7 @@
       case 'wall': sound('disc', .20, .7 * wiggle); break;
       case 'hit': sound('disc', .26, 1.06 * wiggle); break;
       case 'kick': sound('leather', .55, wiggle); sound('disc', .15, 1.35); break;
+      case 'stomp': sound('growl', .29, .84); sound('boom', .37, .9); break;
       case 'crush':
         accent(.21); sound('boom', .38, .83); sound('foot', .27, .75);
         sound('air', .26, 1.14, .088); break;

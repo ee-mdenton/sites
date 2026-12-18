@@ -264,6 +264,15 @@ class Show {
     this.emit('hit',q.tx,q.ty,['#2afcff',sun,white],11,.34,290);
     if(q.chain>1)this.message('ZAP ×'+q.chain+'!',.7)
    }
+  }else if(name==='warp'||name==='fence'||name==='spring'||name==='land'||name==='stomp'||name==='crown'){
+   const col={warp:'#ea79ff',fence:'#6ffaff',spring:'#ffd24d',land:'#83ffdc',stomp:'#bcff37',crown:sun}[name];
+   const burst=(x,y,r)=>{
+    this.emit('hit',x,y,[col,white,name==='stomp'?'#bc7832':col],this.low?7:16,.38,270);
+    this.fx.push({kind:'wave',x,y,color:col,age:0,life:.38,size:r})
+   };
+   if(name==='warp')burst(q.tx,q.ty,76);
+   burst(q.x,q.y,name==='stomp'||name==='land'?132:74);
+   if(name==='crown')this.crownBonus={x:q.x,y:q.y,until:this.now+.96}
   }else if(name==='turbo'||name==='flock'||name==='feathers'||name==='rise'||name==='denied'){
    const colors=name==='turbo'?['#ff5a11',sun,white]:[white,'#ffab17',sun];
    this.emit('party',q.x,q.y,colors,name==='feathers'?9:22,.43,255);
@@ -290,7 +299,7 @@ class Show {
   }else if(name==='save'){this.message('WHAT A SAVE!');this.cheer=this.now+.9;this.saver=1-m.turn}
   else if(name==='near')this.message('SO CLOSE!')
   else if(name==='phase'){
-   this.trails=[];this.note='';this.until=0;this.seenTurn=false;
+   this.crownBonus=null;this.trails=[];this.note='';this.until=0;this.seenTurn=false;
    if(q!=='moving')this.fx=[];
    if(q==='goal'){
     this.burst=makeBurst(m.opt.picks[m.scorer],this.low,this.mild)
@@ -431,6 +440,7 @@ class Show {
    const pal=['#ff4848','#ffad28','#fffc63','#75ff68','#14cfff','#db62ff'];
    const accent=m.shot.power>=0&&m.shot.hit?heroes[m.shot.power].tint:null;
    for(let i=1;i<this.trails.length;i++){
+    if(m.venue===3&&Math.hypot(this.trails[i].x-this.trails[i-1].x,this.trails[i].y-this.trails[i-1].y)>220)continue;
     const a=this.trails[i-1],q=this.trails[i],p=this.screen(a.x,a.y,S+a.h),v=this.screen(q.x,q.y,S+q.h);
     const fade=1-a.age/.21,col=n===4?pal[i%6]:accent&&i%2?accent:b.color;
     c.globalAlpha=fade*(this.mild?.3:.69);
@@ -1005,6 +1015,83 @@ class Show {
   for(const sign of [-1,1])glint(c,sign*.275*u,(.087+k)*u,.021*u,white);
   c.restore()
  }
+ hazards(m){
+  const v=m.venue,c=this.c,t=this.mild?0:this.now,g=Mayhem.grounds[v],mark=m.marks;
+  if(v<1||v>5||!mark&&v<=3||this.field.replay||m.phase==='goal')return;
+  const s=m.shot;
+  c.save();
+  if(v===1){
+   c.globalAlpha=s&&s.charged ? .26 : 1;
+   for(const sign of [-1,1]){
+    const a=this.screen(sign*mark.offset,sign*(H-13));
+    c.save();c.translate(a.x,a.y);c.scale(a.scale,a.scale);
+    line(c,-g.span,0,g.span,0,'#051431',29);
+    line(c,-g.span,0,g.span,0,'#116cf5',22);
+    c.beginPath();
+    for(let j=0;j<=20;j++)c.lineTo(g.span*(j/10-1),j%2?8*Math.sin(t*15+j*13): -7);
+    c.strokeStyle='#49faff';c.lineWidth=9;c.stroke();c.strokeStyle=white;c.lineWidth=3;c.stroke();
+    for(const k of [-1,1])ring(c,k*g.span,0,10,sun);
+    c.restore()
+   }
+  }else if(v===2){
+   const age=s?s.elapsed-g.delay:-1;
+   if(age>.36){c.restore();return}
+   const a=this.screen(mark.x,mark.y),hit=age>=0;
+   c.translate(a.x,a.y);c.scale(a.scale,a.scale*this.field.cos);
+   const r=g.radius;
+   ring(c,0,0,r,hit?'#d4ff6060':'#6d28034d');
+   c.setLineDash([18,10]);c.lineDashOffset=-t*40;
+   ring(c,0,0,r,'#3a1908',11);ring(c,0,0,r,hit?white:'#ffca36',6);
+   c.setLineDash([]);
+   if(s&&!hit)ring(c,0,0,Math.max(1,-age/g.delay*r),white,4);
+   c.rotate(mark.x>0?-.34:.34);
+   const k=this.mild?1:hit?1.36-age*.8:age>-.19?1-age*3:.94+.07*Math.sin(t*5);
+   c.scale(k,k);c.fillStyle=hit?'#74c833':'#491e0e';c.strokeStyle=hit?'#234921':'#ffc442';c.lineWidth=5;
+   c.beginPath();c.moveTo(-36,19);c.lineTo(-66,-39);c.lineTo(-21,-17);c.lineTo(0,-77);c.lineTo(21,-17);c.lineTo(66,-39);c.lineTo(36,19);
+   c.bezierCurveTo(36,72,-36,72,-36,19);c.fill();c.stroke();
+   for(const j of [-1,0,1])ring(c,44*j,j?-23:-45,7,'#fff0ae')
+  }else if(v===3||v===5){
+   const pads=v===3?mark:g.pads;
+   for(let i=0;i<2;i++){
+    const p=pads[i],a=this.screen(p.x,p.y);
+    c.save();c.translate(a.x,a.y);c.scale(a.scale,a.scale*this.field.cos);
+    if(v===3){
+     const col=i?'#fe75ff':'#61eaff';
+     ring(c,0,0,48,'#190841');ring(c,0,0,47,col,8);
+     c.rotate((i?1:-1)*t*2.1);
+     for(let j=0;j<3;j++){
+      c.rotate(TAU/3);c.beginPath();c.moveTo(42,0);c.quadraticCurveTo(12,-50,-9,0);
+      c.strokeStyle=j===0?white:col;c.lineWidth=6;c.stroke()
+     }
+    }else ring(c,0,0,g.radius+6+4*Math.sin(t*5),'#adffe6',3);
+    c.restore()
+   }
+  }
+  c.restore();
+  if(v!==4){
+   // Cut out the actors on this transparent layer before drawing other effects.
+   c.save();c.globalCompositeOperation='destination-out';
+   for(const p of m.pieces){
+    const a=this.screen(p.x,p.y,p.h+14);ring(c,a.x,a.y,(p.r+2)*a.scale,white)
+   }
+   c.restore()
+  }else{
+   const bonus=this.crownBonus;
+   if(bonus&&bonus.until>this.now){
+    const where=this.screen(bonus.x,bonus.y-94-26*(1+this.now-bonus.until));
+    text(c,m.opt.mayhem?'+20 SUPER':'+20 PTS',where.x,where.y,29*where.scale,sun)
+   }
+   const king=m.king();if(!king)return;
+   const a=this.screen(king.x,king.y,15);
+   c.save();c.translate(a.x,a.y);c.scale(a.scale,a.scale);
+   ring(c,0,0,33,sun,5);
+   c.translate(0,king.y<-210?51:-51);
+   c.beginPath();c.moveTo(-18,10);c.lineTo(-23,-13);c.lineTo(-9,-3);c.lineTo(0,-19);
+   c.lineTo(9,-3);c.lineTo(23,-13);c.lineTo(18,10);c.closePath();
+   c.strokeStyle='#542705';c.lineWidth=7;c.stroke();c.fillStyle=sun;c.fill();
+   ring(c,0,1,5,team[m.owner(king)]);c.restore()
+  }
+ }
  lagoon(m){
   if(m.venue!==7||this.field.replay||m.phase==='goal'||this.mild)return;
   const c=this.c,t=this.now,s=this.field.scale;
@@ -1105,7 +1192,7 @@ class Show {
   const c=this.c;this.now+=dt;
   c.clearRect(0,0,this.w,this.h);c.lineCap='round';c.lineJoin='round';
   if(m.phase==='win')return;
-  this.lagoon(m);this.stadiumPlay(m);
+  this.hazards(m);this.lagoon(m);this.stadiumPlay(m);
   if(aim||m.ready)this.seenTurn=true;
   if(m.phase==='replay'){
    this.trailsFor(m,dt);

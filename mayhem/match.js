@@ -50,6 +50,11 @@ function limit(p,cap){
  if(v>cap){p.vx*=cap/v;p.vy*=cap/v}
 }
 const grounds={
+ 1:{name:'Electric Fence',tip:'Hit a live rail to zap nearby pucks!',span:120},
+ 2:{name:'Dino Crossing',tip:'Watch the footprint. Stomp incoming!',radius:112,delay:.62},
+ 3:{name:'Wormholes',tip:'In one portal, out the other!',radius:46},
+ 4:{name:'King of the Hill',tip:'Hold center for +20 Super!',classic:'Hold center for +20 points!',radius:88},
+ 5:{name:'Jump Pads',tip:'Hit a pad to jump over defenders!',radius:49,pads:[{x:-86,y:146},{x:86,y:-146}]},
  0:{name:'Turbo Rails',tip:'Bank off orange rails for speed!',start:115,end:350},
  6:{name:'Chicken Run',tip:'Hit a coop to send chickens across!',width:86,duration:.96,spread:t=>32+49*Math.sin(Math.PI*t)},
  7:{name:'Shallow Water',tip:'Pucks slide farther. The ball slows down.',puck:1.56,ball:1.15}
@@ -136,7 +141,7 @@ class Match {
   p.borrow=this.turn;p.borrowedAt=this.move;p.stun=false;
   this.send('ghost',p)
  }
- aim(){this.ensureMove(this.turn);this.shot=null;this.ready=false;this.phaseTo('aim')}
+ aim(){this.marks=this.layout();this.ensureMove(this.turn);this.shot=null;this.ready=false;this.phaseTo('aim')}
  arm(){if(this.canPower)this.ready=!this.ready;return this.ready}
  nearest(x,y,reach){
   let best=null,d=reach;
@@ -152,11 +157,69 @@ class Match {
   list.sort((a,b)=>rank(a)-rank(b));
   return list.slice(0,Math.max(0,Math.min(2,list.length-1)))
  }
- // Only these three home grounds have rules. Layout is shared with the art.
+ // Layout is shared with the art.
  get venue(){return this.opt.effects&&grounds[this.opt.host]?this.opt.host:-1}
+ // Lock the warning marks when a turn begins, including for CPU previews.
+ layout(){
+  const v=this.venue;
+  if(v===1)return {offset:[220,0,-220,320,-320,0][this.move%6]};
+  if(v===2){
+   const target=this.pieces[[8,4,9,3,6,2,7,1][this.move%8]];
+   return {x:Math.max(-346,Math.min(346,target.x)),y:Math.max(-166,Math.min(166,target.y))}
+  }
+  if(v===3){
+   const [x,y]=[[112,148],[260,-116],[0,174],[295,106]][(this.round-1)%4];
+   return [{x:-x,y:-y},{x,y}]
+  }
+ }
+ king(){
+  let best=null,d=grounds[4].radius;
+  for(const p of this.pieces)if(p.team!==2){
+   const r=norm(p.x,p.y);
+   if(r<d){best=p;d=r}
+  }
+  return best
+ }
+ pulse(at,radius,force,except,ball=false){
+  for(const p of this.pieces){
+   if(p===except||p.h>12||(!ball&&p.team===2))continue;
+   const dx=p.x-at.x,dy=p.y-at.y,d=norm(dx,dy);
+   if(d>=radius)continue;
+   this.thaw(p);
+   const a=d?Math.atan2(dy,dx):p.id*2.4,f=force*(1-.58*d/radius);
+   p.vx+=f*Math.cos(a);p.vy+=f*Math.sin(a);
+   if(this.venue===1)this.send('bolt',{x:at.x,y:at.y,tx:p.x,ty:p.y})
+  }
+ }
+ pads(p){
+  const s=this.shot;
+  if(p.h>0||p.ice||s.usedPads[p.id]||norm(p.vx,p.vy)<115)return;
+  const pads=this.venue===3?this.marks:grounds[5].pads;
+  for(let j=0;j<2;j++){
+   const a=pads[j];
+   if(norm(p.x-a.x,p.y-a.y)>grounds[this.venue].radius)continue;
+   s.usedPads[p.id]=true;
+   if(this.venue===3){
+    const exit=pads[1-j];
+    const x=exit.x+p.x-a.x,y=exit.y+p.y-a.y;
+    s.warpMask=(s.warpMask||0)|(1<<p.id);
+    this.send('warp',{x:p.x,y:p.y,tx:x,ty:y});
+    p.x=x;p.y=y;s.contactFrame=true
+   }else{
+    p.flight=s.elapsed;p.h=1;
+    this.send('spring',p)
+   }
+   break
+  }
+ }
  rail(p,side,impact){
   const s=this.shot,x=abs(p.x);
-  if(this.venue===0&&x>=grounds[0].start&&x<=grounds[0].end&&impact>95){
+  if(this.venue===1&&p.team!==2&&impact>100&&!s.charged&&abs(p.x-side*this.marks.offset)<=grounds[1].span){
+   s.charged=true;
+   p.vy=-side*Math.max(1200,abs(p.vy)*1.35);limit(p,2300);
+   this.pulse(p,210,950,p);
+   this.send('fence',p)
+  }else if(this.venue===0&&x>=grounds[0].start&&x<=grounds[0].end&&impact>95){
    const hits=s.boosts||(s.boosts=[]);
    if(hits[p.id]>=2)return;
    hits[p.id]=(hits[p.id]||0)+1;
@@ -244,6 +307,7 @@ class Match {
     bolts:[],fire:[],zaps:0,banks:0,curve:false,save:false,near:false,settle:0,tick:0,
     rail:false,reaction:null,reacted:false,credit:{},earned:[0,0],tackle:false};
   this.stats[this.turn].turns++;
+  if(this.venue===3||this.venue===5)s.usedPads=[];
   this.ready=false;this.replay=[];this.acc=0;this.record();
   p.vx=dx/d*v; p.vy=dy/d*v;
   this.phaseTo('moving');
@@ -292,6 +356,7 @@ class Match {
  record(){
   const f=new Float32Array(45);
   for(const p of this.pieces){const i=p.id*4;f[i]=p.x;f[i+1]=p.y;f[i+2]=p.h;f[i+3]=p.spin}
+  if(this.shot.warpMask){f.warp=this.shot.warpMask;this.shot.warpMask=0}
   f[44]=this.shot.elapsed;this.replay.push(f)
  }
 
@@ -299,7 +364,7 @@ class Match {
   const a=this.replay;
   let j=a.length-1;while(j>1&&a[j-1][44]>t)j--;
   const l=a[j-1],h=a[j],blend=Math.min(1,Math.max(0,(t-l[44])/(h[44]-l[44]||1)));
-  for(let i=0;i<44;i++)out[i]=l[i]+blend*(h[i]-l[i]);
+  for(let i=0;i<44;i++)out[i]=h.warp&(1<<(i>>2))&&blend<1?l[i]:l[i]+blend*(h[i]-l[i]);
   return out
  }
  specialHit(){
@@ -348,7 +413,7 @@ class Match {
  }
  collide(a,b){
   const dx=b.x-a.x,dy=b.y-a.y,rr=a.r+b.r,d2=dx*dx+dy*dy;
-  if(d2>=rr*rr)return;
+  if(d2>=rr*rr||a.flight!=null||b.flight!=null)return;
   const s=this.shot,isBall=b.team===2,rival=this.owner(a)!==this.turn;
   if(s.dunk){
    if(isBall&&a.id===s.id)return;
@@ -480,6 +545,9 @@ class Match {
  step(){
   const s=this.shot,b=this.ball;
   s.tick++;s.elapsed=s.tick*STEP;
+  if(this.venue===2&&!s.stomp&&s.elapsed>=grounds[2].delay){
+   s.stomp=true;this.pulse(this.marks,grounds[2].radius,1380,null,true);this.send('stomp',this.marks)
+  }
   if(s.flock)this.runFlock();
   if(s.dunk)this.flyDunk();
   if(s.hit&&s.curve){
@@ -515,6 +583,13 @@ class Match {
    // from a black hole before they have had a chance to accumulate.
    const damp=v>0?Math.max(0,1-STEP*(drag+76/v)):0;
    p.x+=p.vx*STEP;p.y+=p.vy*STEP;
+   if(p.flight!=null){
+    const u=(s.elapsed-p.flight)/.36;
+    if(u>=1){
+     p.h=0;p.flight=null;
+     this.pulse(p,126,510,p);this.send('land',p)
+    }else p.h=94*Math.sin(Math.PI*u)
+   }else if(s.usedPads&&!(ball&&s.jumpTime!=null&&s.elapsed-s.jumpTime<.31))this.pads(p);
    if(ball)p.spin+=(p.vx+.45*p.vy)*STEP/S;
    p.vx*=damp;p.vy*=damp;
   }
@@ -526,21 +601,32 @@ class Match {
    if(abs(b.x)<W-110||b.vx*b.x<=0||abs(b.y)>G)this.send('reaction',s.reaction.key)
   }
   if(s.tick%3===0||s.contactFrame){this.record();s.contactFrame=false}
-  const moving=this.pieces.some(p=>abs(p.vx)>6||abs(p.vy)>6);
+  const moving=this.venue===2&&!s.stomp||this.pieces.some(p=>p.flight!=null||abs(p.vx)>6||abs(p.vy)>6);
   s.settle=moving||s.dunk||s.flock&&s.elapsed-s.flock.start<grounds[6].duration?0:s.settle+STEP;
   if(s.settle>.11||s.elapsed>6)this.endTurn()
  }
 
  refill(){
-  if(!this.opt.mayhem)return;
+  if(!this.opt.mayhem){
+   const king=this.venue===4&&this.shot.landing&&this.king();
+   if(king&&this.owner(king)===this.turn){
+    this.stats[this.turn].points+=20;this.shot.crowned=king
+   }
+   return
+  }
   const k=this.turn,s=this.shot,was=this.meters[k];
   if(s.power<0)this.meters[k]=Math.min(100,was+22+(s.hit?12:0)+(this.score[k]<this.score[1-k]?13:0));
+  const king=this.venue===4&&s.landing&&this.king();
+  if(king&&this.owner(king)===k){
+   this.meters[k]=Math.min(100,this.meters[k]+20);
+   s.crowned=king
+  }
   if(this.meters[k]===100&&was<100)this.send('ready',k)
  }
  endTurn(){
   const k=this.turn,s=this.shot;
   for(const p of this.pieces){
-   p.h=p.vx=p.vy=0;
+   p.flight=null;p.h=p.vx=p.vy=0;
    if(p.team!==2)p.m=2
   }
   // Land a lob cleanly even when the ball stopped on a defender.
@@ -554,7 +640,8 @@ class Match {
   // side only after play settles. No 'save' for a ball that trickled in.
   if(s.save)this.award(1-k,'saves');
   else if(s.tackle)this.award(1-k,'tackles');
-  this.refill();this.finishEffects();this.turn=1-k;this.aim()
+  this.refill();this.finishEffects();this.turn=1-k;this.aim();
+  if(s.crowned)this.send('crown',s.crowned)
  }
  goal(k){
   if(this.phase!=='moving')return;
@@ -580,7 +667,7 @@ class Match {
   const spans=[];
   for(const f of a){
    if(f[44]<=hit+.000001)continue;
-   const ds=norm(f[40]-prevX,f[41]-prevY);
+   const ds=(f.warp&(1<<10))?0:norm(f[40]-prevX,f[41]-prevY);
    if(ds>.00001)spans.push({t:prevT,end:f[44],ds,start:total});
    total+=ds;prevX=f[40];prevY=f[41];prevT=f[44]
   }

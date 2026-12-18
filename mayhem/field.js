@@ -108,7 +108,20 @@ function stadiumRules(c,id){
    const x=rng()*2*W-W,y=rng()*2*H-H;
    line(c,x,y,x+6+14*rng(),y-1,'#bcffff4d',1.7)
   }
- }else for(const d of [-1,1]){
+ }else if(id===4){
+  circle(c,0,0,g.radius,'#ffbe2555','#ffec67',8);
+  circle(c,0,0,g.radius-12,null,'#fff8bc',3)
+ }else if(id===5){
+  for(const p of g.pads){
+   c.save();c.translate(p.x,p.y);
+   circle(c,0,0,g.radius,'#081941','#85ffdc',6);
+   circle(c,0,0,36,'#ff7725','#ffdb65',3);
+   for(const k of [-1,1]){
+    line(c,-20,k*11+6,0,k*11-8,'white',8);line(c,0,k*11-8,20,k*11+6,'white',8)
+   }
+   c.restore()
+  }
+ }else if(id===0||id===6)for(const d of [-1,1]){
   c.save();c.scale(1,d);c.translate(0,-H);
   if(id===0){
    for(const k of [-1,1]){
