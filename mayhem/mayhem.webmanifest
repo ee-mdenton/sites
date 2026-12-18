@@ -1,0 +1,9 @@
+{
+  "name": "Pool Soccer Mayhem",
+  "short_name": "Mayhem",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#071633",
+  "theme_color": "#071633"
+}

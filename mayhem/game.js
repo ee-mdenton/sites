@@ -97,7 +97,38 @@ function pickStart(single=false){
  solo=single;run=null;park=null;
  first=picker=solo?0:prefs.next;chosen=first;picks=[-1,-1];go('draft');draft()
 }
+// Fullscreen must be requested inside the tap, before Art.ready or any await.
+const root=document.documentElement;
+const installed=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches||
+ (matchMedia('(display-mode: fullscreen)').matches&&!fullElement());
+const fullElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
+let triedFull=false;
+function syncFull(){
+ const b=$('screenMode');
+ if(b)b.textContent=fullElement()?'Exit fullscreen':'Fullscreen'
+}
+function screenHelp(){
+ const tip=$('screenTip');
+ if(tip)tip.textContent='On iPad: Safari → Share → Add to Home Screen. Open the game from its icon.'
+}
+function toggleFull(){
+ triedFull=true;
+ const exit=fullElement(),el=exit?document:root;
+ const fn=exit?(document.exitFullscreen||document.webkitExitFullscreen):
+  (root.requestFullscreen||root.webkitRequestFullscreen||root.webkitRequestFullScreen);
+ if(!fn){screenHelp();return}
+ try{
+  const result=fn.call(el);
+  if(result&&result.catch)result.catch(screenHelp)
+ }catch(e){screenHelp()}
+}
+for(const name of ['fullscreenchange','webkitfullscreenchange']){
+ document.addEventListener(name,()=>{syncFull();requestAnimationFrame(()=>{resize();wake()})})
+}
+document.addEventListener('webkitfullscreenerror',screenHelp);
 async function enter(single,resume=false){
+ if(!triedFull&&!installed()&&!fullElement()&&
+    (navigator.maxTouchPoints>0||matchMedia('(pointer: coarse)').matches))toggleFull();
  if(booting)return;booting=true;
  await Art.ready;booting=false;
  if(page!=='title'||modal)return;
@@ -299,8 +330,10 @@ function settings(){
    '<input type="range" min="0" max="100" step="1" id="'+key+'"></div>').join('')+'</section>'+
   '<section class="videoPrefs" aria-label="Game settings"><h3>Gameplay</h3>'+
   switches.map(([key,i,title])=>button(key,icon(i)+title+'<b aria-hidden="true"></b>','toggle')).join('')+
-  '<p class="caption">Light mode saves power on older iPads.</p></section></div>'+
-  '<div class="mixActions">'+button('resetAudio',icon('rotate-ccw')+'Reset sound')+button('done','Done','cta')+'</div>');
+  '<p class="caption" id="screenTip">Light mode saves power on older iPads.</p></section></div>'+
+  '<div class="mixActions">'+button('resetAudio',icon('rotate-ccw')+'Reset sound')+
+  (installed()?'':button('screenMode','Fullscreen'))+button('done','Done','cta')+'</div>');
+ if($('screenMode')){syncFull();click('screenMode',toggleFull)}
  function draw(key){
   const slider=$(key),v=prefs[key];
   slider.value=v;
