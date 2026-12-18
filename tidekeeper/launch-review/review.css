@@ -375,30 +375,6 @@ nav a i {
   color: var(--muted);
   font-weight: 400;
 }
-.samples {
-  display: flex;
-  gap: 23px;
-  align-items: end;
-  flex-wrap: wrap;
-  grid-column: 1/-1;
-  padding: 16px;
-  background: #e8efe9;
-  border-radius: 12px;
-}
-.samples figure {
-  display: grid;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.samples img {
-  max-width: 100%;
-  height: auto;
-}
-.samples p {
-  max-width: 360px;
-  font-size: 14px;
-}
 .mark {
   color: #0c6767;
 }
@@ -623,7 +599,7 @@ body:has(dialog[open]) {
 .compact .desc .num {
   margin-bottom: 3px;
 }
-.compact .samples {
+.compact .capsulePicker {
   display: none;
 }
 @media (min-width: 1350px) {
@@ -739,9 +715,6 @@ body:has(dialog[open]) {
   .hero {
     padding-block: 23px;
     min-height: 184px;
-  }
-  .samples {
-    gap: 15px;
   }
   .compact .tile {
     grid-template-columns: 85px auto;
@@ -1360,12 +1333,6 @@ select,
   .compControls .choices .choice {
     font-size: 0.95rem;
   }
-  .samples {
-    padding: 12px;
-  }
-  .samples img {
-    max-width: 100%;
-  }
   .overlay {
     font-size: 10px;
   }
@@ -1848,5 +1815,271 @@ dialog {
   *::after {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* The Steam gallery and the artwork dialog share the same four choices. */
+.capsulePicker {
+  --pick-ink: var(--ink);
+  --pick-panel: #fffefb;
+  --pick-line: #c9dbd4;
+  --pick-accent: var(--sea);
+  --pick-selected: #ecfaf3;
+  container-type: inline-size;
+  grid-column: 1 / -1;
+  padding: 17px;
+  border-radius: 13px;
+  background: #e7efe9;
+  color: var(--pick-ink);
+}
+.capsuleToolbar,
+.capsuleSizes,
+.capsuleResult {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.capsuleToolbar, .capsuleResult {
+  justify-content: space-between;
+}
+.capsuleToolbar b {
+  font-size: 1rem;
+}
+.capsuleSizes {
+  border: 1px solid var(--pick-line);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 2px;
+  background: var(--pick-panel);
+}
+.capsuleSizes button,
+.capsuleResult button {
+  font-weight: 600;
+  font-size: 13px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: 6px;
+  min-height: 34px;
+  padding: 6px 11px;
+  line-height: 1.2;
+}
+.capsuleSizes button:hover,
+.capsuleResult button:hover {
+  background: var(--pick-selected);
+}
+.capsuleSizes button[aria-pressed='true'] {
+  background: var(--pick-accent);
+  color: var(--pick-panel);
+}
+.capsuleOptions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-block: 14px 8px;
+}
+.capsuleOption {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 10px 8px;
+  padding: 11px;
+  background: var(--pick-panel);
+  border: 2px solid transparent;
+  box-shadow: 0 1px 3px #031b2010;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.capsuleImage {
+  grid-area: 1 / 1 / 2 / -1;
+  align-self: center;
+}
+.capsuleImage img {
+  max-width: 100%;
+  display: block;
+  height: auto;
+  margin: auto;
+}
+.capsuleOption input {
+  grid-area: 2 / 1;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--pick-accent);
+  cursor: pointer;
+}
+.capsuleName {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.capsuleOption:hover {
+  border-color: var(--pick-line);
+}
+.capsuleOption:has(:checked) {
+  background: var(--pick-selected);
+  border-color: var(--pick-accent);
+}
+.capsuleOption:has(:focus-visible) {
+  outline: 3px solid #f2a900;
+  outline-offset: 2px;
+}
+.capsuleResult {
+  min-height: 34px;
+  font-size: 14px;
+}
+.capsuleResult button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.capsuleFocus {
+  display: flex;
+  align-items: safe center;
+  justify-content: center;
+  overflow: auto;
+  background: #092f34;
+}
+.capsuleFocus:focus-within {
+  outline: none;
+}
+.capsuleClose {
+  display: none;
+}
+.capsuleFocus .capsulePicker {
+  --pick-ink: #fff9e9;
+  --pick-panel: #123f43;
+  --pick-line: #4a7474;
+  --pick-accent: #ffd45a;
+  --pick-selected: #245655;
+  width: 100%;
+  max-width: 1024px;
+  padding: clamp(14px, 1.4vw, 24px);
+  background: none;
+}
+.capsuleFocus .capsuleOptions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.capsuleFocus .capsuleOption {
+  padding: 9px 9px 11px;
+}
+.capsuleFocus .capsuleImage img {
+  max-height: none;
+}
+.capsulePicker[data-size="462"] .capsuleImage img {
+  width: min(100%, 462px);
+  aspect-ratio: 462 / 174;
+}
+.capsulePicker[data-size="184"] .capsuleImage img {
+  width: min(100%, 184px);
+  aspect-ratio: 184 / 69;
+}
+.capsulePicker[data-size="120"] .capsuleImage img {
+  width: min(100%, 120px);
+  aspect-ratio: 120 / 45;
+}
+.capsuleFocus .capsuleOption input {
+  color-scheme: dark;
+}
+.capsuleFocus .capsuleOption:has(:checked) .capsuleName {
+  color: var(--pick-accent);
+}
+.capsuleFocus .capsuleToolbar b {
+  font-size: 18px;
+}
+@container (min-width: 866px) {
+  .capsuleFocus .capsulePicker[data-size="184"] .capsuleOptions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+@container (min-width: 680px) {
+  .capsuleFocus .capsulePicker[data-size="120"] .capsuleOptions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+@container (max-width: 880px) {
+  .capsulePicker[data-size="184"] .capsuleOptions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 672px) {
+  .capsuleOptions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 300px) {
+  .capsuleFocus .capsuleToolbar b {
+    font-size: 14px;
+  }
+}
+@container (max-width: 490px) {
+  .capsulePicker[data-size="462"] .capsuleOptions,
+  .capsulePicker[data-size="184"] .capsuleOptions {
+    grid-template-columns: 1fr;
+  }
+  .capsuleOptions, .capsuleFocus .capsuleOptions {
+    gap: 9px;
+  }
+  .capsuleOption, .capsuleFocus .capsuleOption {
+    gap: 9px 5px;
+    padding: 7px 5px 9px;
+  }
+  .capsuleName {
+    font-size: 12px;
+  }
+  .capsuleSizes {
+    width: 100%;
+  }
+  .capsuleSizes button {
+    flex: 1;
+    padding-inline: 2px;
+    min-height: 38px;
+  }
+  .capsuleResult {
+    gap: 3px;
+    font-size: 13px;
+  }
+  .capsuleResult button {
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 900px) {
+  .capsuleClose {
+    display: block;
+    min-height: 38px;
+    padding: 6px 12px;
+    background: var(--pick-panel);
+    color: var(--pick-ink);
+    border: 1px solid var(--pick-line);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .capsuleFocus .capsuleToolbar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #092f34;
+    padding-block: 8px;
+    margin-block: -8px;
+  }
+  .capsuleFocus .capsuleToolbar b {
+    font-size: 16px;
+  }
+  .capsuleReview .dgrid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    height: auto;
+  }
+  .capsuleReview .capsuleFocus {
+    overflow: visible;
+    min-height: 0;
+  }
+  .capsulePicker, .capsuleFocus .capsulePicker {
+    padding: 13px;
   }
 }

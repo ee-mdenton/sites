@@ -13,7 +13,7 @@ const DATA = {
   ],
   "items": [
     {"n":2,"id":"SteamHeader","num":"01","title":"Header capsule","sub":"Lighthouse at dusk","w":920,"h":430,"revised":true,"hasOriginal":true},
-    {"n":2,"id":"SteamSmall","num":"02","title":"Small capsule","sub":"Original Steam artwork • Island and ocean","w":462,"h":174,"hasOriginal":true,"restored":true},
+    {"n":2,"id":"SteamSmall","num":"02","title":"Small capsule","sub":"Original and three new options","w":462,"h":174,"hasOriginal":true,"restored":true},
     {"n":2,"id":"SteamMain","num":"03","title":"Main capsule","sub":"Palm islands • daylight","w":1232,"h":706,"revised":true,"hasOriginal":true},
     {"n":2,"id":"SteamVertical","num":"04","title":"Vertical capsule","sub":"Island beach • daylight","w":748,"h":896,"revised":true,"hasOriginal":true},
     {"n":2,"id":"LibraryCapsule","num":"05","title":"Library capsule","sub":"Palm beach • evening","w":600,"h":900,"revised":true,"hasOriginal":true},
@@ -85,7 +85,7 @@ const DATA = {
   "lines": {"A":"Now out of Early Access","B":"The full adventure is here","C":"Version 1.0 is here","D":"Full release now available"}
 };
 
-// Only these designs use the new screenshots. Include every headline, layout and thumbnail.
+// Published screenshot replacements. Design 02 has separate options for review.
 const updatedShots = new Set(['06', '10', '12', '16', '17', '22', '24', '25', '27', '28', '67', '69']);
 const ART_ROOT = 'https://tidekeeper-launch-review.tranquilsorbet6.chatgpt.site/art/';
 function imageURL(name) {
@@ -94,14 +94,55 @@ function imageURL(name) {
   return ART_ROOT + name + '.webp?v=' + version;
 }
 
-const IM = {mini: imageURL('mini'), mid: imageURL('mid')};
+// Design 02 stays on the original until a reviewer picks another preview.
+const capsuleHeights = {462: 174, 184: 69, 120: 45};
+const smallCapsules = [
+  {
+    key: 'original',
+    title: 'Island',
+    images: {
+      462: './capsules/original-462.png?v=9b293800b6',
+      184: './capsules/original-184.png?v=2cdafe2dee',
+      120: './capsules/original-120.png?v=3e7cb34ec3',
+    },
+  },
+  {
+    key: 'A',
+    title: 'Lighthouse',
+    images: {
+      462: './capsules/a-462.png?v=5d260d15ef',
+      184: './capsules/a-184.png?v=bdf5b8ca31',
+      120: './capsules/a-120.png?v=6e0a12198e',
+    },
+  },
+  {
+    key: 'B',
+    title: 'Balloon house',
+    images: {
+      462: './capsules/b-462.png?v=a66086c7e0',
+      184: './capsules/b-184.png?v=2de581f0fe',
+      120: './capsules/b-120.png?v=2acadd075d',
+    },
+  },
+  {
+    key: 'C',
+    title: 'Fin & Chumby',
+    images: {
+      462: './capsules/c-462.png?v=13d29ac52f',
+      184: './capsules/c-184.png?v=329108b981',
+      120: './capsules/c-120.png?v=fe108757a3',
+    },
+  },
+];
+
+const IM = {};
 for (const item of DATA.items) {
   const variants = item.primary ? Object.keys(DATA.lines) : [''];
   if (item.hasOriginal) variants.push('O');
   if (item.mock) variants.push('L');
   for (const suffix of variants) {
     const key = item.num + suffix;
-    const full = imageURL(key);
+    const full = item.id === 'SteamSmall' ? smallCapsules[0].images[462] : imageURL(key);
     const thumb = item.w > 940 || item.h > 900 ? imageURL(key + 's') : full;
     IM[key] = {thumb, full};
   }

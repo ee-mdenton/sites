@@ -20,6 +20,8 @@ document.documentElement.style.setProperty('--cover-image', 'url("' + IM['30'].t
 document.getElementById('wordmark').src = imageURL('name');
 
 function cardButtons(a) {
+  if (a.id === 'SteamSmall')
+    return '<div class="controls"><button type="button" data-show="SteamSmall">Compare 4 versions</button></div>';
   return (
     '<div class="controls"><button type="button" data-show="' +
     a.id +
@@ -173,6 +175,10 @@ function savedRound() {
       if (item.hasOriginal) states.push('original');
       records[item.id] = {
         state: states.includes(entry.state) ? entry.state : 'new',
+        ...(item.id === 'SteamSmall'
+          ? { capsule: entry.state === 'original' ? 'original'
+              : capsuleByKey(entry.capsule) && ['keep', 'change'].includes(entry.state) ? entry.capsule : '' }
+          : {}),
         note: typeof entry.note === 'string' ? entry.note : '',
         favorite: item.primary && ordered.includes(entry.favorite) ? entry.favorite : '',
       };
@@ -181,6 +187,7 @@ function savedRound() {
     canStore = false;
   }
 }
+const capsuleByKey = (key) => smallCapsules.find((option) => option.key === key);
 savedRound();
 const feedback = (id) => records[id] || {},
   state = (id) => feedback(id).state || 'new',
@@ -188,6 +195,10 @@ const feedback = (id) => records[id] || {},
 
 function markLabel(id) {
   let e = feedback(id);
+  if (id === 'SteamSmall' && capsulePick()) {
+    if (state(id) === 'change') return 'Revise · ' + capsuleLabel(capsulePick());
+    return state(id) === 'original' ? 'Use original' : capsuleLabel(capsulePick());
+  }
   let v =
     state(id) === 'original'
       ? 'Use original'
@@ -215,6 +226,16 @@ function statusText() {
 
 function save() {
   records[current.id] = { ...feedback(current.id), note: $('comment').value, state: $('state').value };
+  if (current.id === 'SteamSmall') {
+    const entry = records.SteamSmall;
+    if (entry.state === 'original') entry.capsule = 'original';
+    else if (entry.state === 'new') entry.capsule = '';
+  }
+  storeFeedback();
+  if (current.id === 'SteamSmall') syncCapsules();
+}
+
+function storeFeedback() {
   try {
     localStorage.setItem(storeName, JSON.stringify(records));
     canStore = true;
@@ -266,7 +287,7 @@ function record(a) {
       a.num + '   ' + a.title + '  /  ' + a.sub,
       group(a.n).title + '   ·   ' + a.w + ' × ' + a.h,
     ];
-  if (state(a.id) !== 'new')
+  if (state(a.id) !== 'new' && !(a.id === 'SteamSmall' && state(a.id) === 'original'))
     parts.push(
       state(a.id) === 'original'
         ? 'Use original Steam artwork'
@@ -274,6 +295,10 @@ function record(a) {
           ? 'Keep'
           : 'Revise'
     );
+  if (a.id === 'SteamSmall' && capsulePick()) {
+    const pick = capsulePick();
+    parts.push('Preferred Small Capsule — ' + (pick.key === 'original' ? 'Original · Island' : capsuleLabel(pick)));
+  }
   if (f.favorite) parts.push('Preferred headline ' + f.favorite + ' — ' + DATA.lines[f.favorite]);
   if (f.note) parts.push(f.note);
   return parts.join('\n');
@@ -423,15 +448,115 @@ function tile(a) {
   );
 }
 
-function samples() {
-  return (
-    '<div class="samples"><figure><img src="' +
-    IM.mini +
-    '" width="120" height="45" alt="Small capsule"><figcaption>120 × 45</figcaption></figure><figure><img src="' +
-    IM.mid +
-    '" width="184" height="69" alt="Small capsule"><figcaption>184 × 69</figcaption></figure><p><b>Steam size check</b><br>Compare the lettering at the two reduced sizes. Use 100% browser zoom.</p></div>'
-  );
+// One Small Capsule preference per reviewer, shared by the gallery and design 02.
+
+function capsulePick() {
+  const entry = feedback('SteamSmall');
+  return capsuleByKey(entry.state === 'original' ? 'original' : entry.capsule);
 }
+
+function capsuleLabel(option) {
+  return option.key === 'original' ? 'Original' : option.key + ' · ' + option.title;
+}
+
+function capsulePicker(detail) {
+  const scope = detail ? 'detail' : 'gallery';
+  const size = window.innerWidth < 520 ? 120 : detail ? 462 : 184;
+  const sizes = detail ? [462, 184, 120] : [184, 120];
+  const pick = capsulePick();
+  const buttons = sizes.map((w) =>
+    `<button type="button" data-capsule-size="${w}" aria-pressed="${size === w}">${w} × ${capsuleHeights[w]}</button>`
+  ).join('');
+  const cards = smallCapsules.map((option) => {
+    const selected = option === pick;
+    const label = capsuleLabel(option);
+    return `<label class="capsuleOption">
+      <input type="radio" name="${scope}-capsule" value="${option.key}" ${selected ? 'checked' : ''}>
+      <span class="capsuleImage"><img src="${option.images[size]}" width="${size}" height="${capsuleHeights[size]}" alt=""></span>
+      <span class="capsuleName">${label}</span>
+    </label>`;
+  }).join('');
+  return `<div class="capsulePicker" data-size="${size}">
+    <div class="capsuleToolbar">
+      <b>${detail ? 'Choose a small capsule' : 'Small capsule · Steam size check'}</b>
+      ${detail ? '<button type="button" class="capsuleClose">Close</button>' : ''}
+      <div class="capsuleSizes" role="group" aria-label="Preview size in pixels">${buttons}</div>
+    </div>
+    <div class="capsuleOptions" role="radiogroup" aria-label="Preferred Small Capsule">${cards}</div>
+    <div class="capsuleResult"><span aria-live="polite" class="capsuleMessage"></span>
+      <button type="button" data-clear-capsule>Clear choice</button>
+    </div>
+  </div>`;
+}
+
+function syncCapsules() {
+  const pick = capsulePick(), shown = pick || smallCapsules[0];
+  for (const picker of document.querySelectorAll('.capsulePicker')) {
+    for (const radio of picker.querySelectorAll('input')) radio.checked = radio.value === pick?.key;
+    picker.querySelector('[data-clear-capsule]').hidden = !pick;
+    picker.querySelector('.capsuleMessage').textContent = pick
+      ? 'Your choice · ' + capsuleLabel(pick) + (canStore ? '' : ' · Use Save notes before closing.')
+      : 'Select one image to save your choice.';
+  }
+  const img = document.querySelector('#tileSteamSmall .art img');
+  if (img) {
+    if (img.getAttribute('src') !== shown.images[462]) img.src = shown.images[462];
+    img.alt = 'Small capsule · ' + capsuleLabel(shown);
+  }
+  const tag = $('statusSteamSmall');
+  if (tag) {
+    tag.className = state('SteamSmall') === 'change' ? 'change' : 'mark';
+    tag.textContent = markLabel('SteamSmall');
+  }
+  if (current?.id === 'SteamSmall') {
+    $('state').value = state('SteamSmall');
+    const keep = $('state').querySelector('[value="keep"]');
+    keep.hidden = (!pick || pick.key === 'original') && state('SteamSmall') !== 'keep';
+    keep.textContent = pick ? 'Keep ' + capsuleLabel(pick) : 'Keep current capsule';
+  }
+}
+
+function setCapsule(key) {
+  const pick = capsuleByKey(key);
+  const entry = feedback('SteamSmall');
+  records.SteamSmall = {
+    ...entry,
+    capsule: pick?.key || '',
+    state: !pick ? 'new' : pick.key === 'original' ? 'original' : 'keep',
+  };
+  storeFeedback();
+  syncCapsules();
+}
+
+document.addEventListener('change', (event) => {
+  if (event.target.matches('.capsuleOption input')) setCapsule(event.target.value);
+});
+
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('.capsulePicker button');
+  if (!button) return;
+  const picker = button.closest('.capsulePicker');
+  if (button.classList.contains('capsuleClose')) {
+    $('detail').close();
+    return;
+  }
+  if (button.hasAttribute('data-clear-capsule')) {
+    setCapsule('');
+    picker.querySelector('input').focus({ preventScroll: true });
+    return;
+  }
+  const w = button.dataset.capsuleSize;
+  if (!w) return;
+  picker.dataset.size = w;
+  for (const tab of picker.querySelectorAll('[data-capsule-size]'))
+    tab.setAttribute('aria-pressed', String(tab === button));
+  for (const radio of picker.querySelectorAll('input')) {
+    const img = radio.closest('label').querySelector('img');
+    img.width = w;
+    img.height = capsuleHeights[w];
+    img.src = capsuleByKey(radio.value).images[w];
+  }
+});
 
 function render() {
   const filter = $('sort').value,
@@ -445,6 +570,7 @@ function render() {
       a.title,
       a.sub,
       a.id,
+      a.id === 'SteamSmall' ? 'original island lighthouse balloon house fin chumby 184x69 120x45' : '',
       group(a.n).title,
       a.num,
       a.w + 'x' + a.h,
@@ -455,9 +581,9 @@ function render() {
     return (
       q.every((w) => term.includes(w)) &&
       (filter === 'all' ||
-        (filter === 'screenshots' && updatedShots.has(a.num)) ||
+        (filter === 'screenshots' && (updatedShots.has(a.num) || a.id === 'SteamSmall')) ||
         (filter === 'revised' && a.revised) ||
-        (filter === 'note' && (notes(a.id).trim() || feedback(a.id).favorite)) ||
+        (filter === 'note' && (notes(a.id).trim() || feedback(a.id).favorite || (a.id === 'SteamSmall' && capsulePick()))) ||
         state(a.id) === filter)
     );
   });
@@ -501,11 +627,12 @@ function render() {
         html += '<h3 class="awline">' + a.sub + '</h3>';
       }
       html += tile(a);
-      if (a.id === 'SteamSmall') html += samples();
+      if (a.id === 'SteamSmall') html += capsulePicker(false);
     }
     html += '</div></section>';
   }
   $('gallery').innerHTML = html;
+  syncCapsules();
   $('none').hidden = !!visible.length;
   $('menu').innerHTML = menu;
   $('mobileNav').innerHTML = opts + '<option value="headlines">Compare headlines</option>';
@@ -534,6 +661,12 @@ function refreshImage() {
   alternatives(a);
   let box = $('focus');
   box.className = 'focus ' + (bgLight ? 'light' : 'dark');
+  if (a.id === 'SteamSmall') {
+    box.className = 'focus capsuleFocus';
+    box.innerHTML = capsulePicker(true);
+    syncCapsules();
+    return;
+  }
   let graphic =
     '<img tabindex="0" role="button" aria-label="Zoom ' +
     title(a) +
@@ -584,7 +717,12 @@ function show(id, which) {
   safe = false;
   cropped = false;
   version = 'current';
+  const isCapsule = a.id === 'SteamSmall';
+  $('detail').classList.toggle('capsuleReview', isCapsule);
+  $('reviewHint').hidden = isCapsule;
   const stateMenu = $('state');
+  stateMenu.querySelector('[value="keep"]').hidden = false;
+  stateMenu.querySelector('[value="keep"]').textContent = 'Keep';
   stateMenu.querySelector('[value="original"]')?.remove();
   if (a.hasOriginal) stateMenu.add(new Option('Use original', 'original'));
   $('meta').innerHTML =
@@ -716,7 +854,7 @@ function zoomPreview(e) {
 }
 $('focus').onclick = zoomPreview;
 $('focus').onkeydown = (e) => {
-  if (e.code === 'Enter' || e.code === 'Space') {
+  if (e.target.matches('.focus>img') && (e.code === 'Enter' || e.code === 'Space')) {
     e.preventDefault();
     zoomPreview(e);
   }
