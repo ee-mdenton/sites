@@ -1,0 +1,23 @@
+{
+  "name": "The Adventures of Emma in Fantasy Land",
+  "short_name": "Emma’s Books",
+  "start_url": "./",
+  "id": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#faf2df",
+  "theme_color": "#faf2df",
+  "icons": [
+    {
+      "src": "icons/emma-192-7d3df262.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/emma-512-40c4ec00.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf2df">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Emma’s Books">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="edition" content="e6627d3b2c58f8b1">
+<title>The Adventures of Emma in Fantasy Land</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/emma-180-8b9c950b.png">
+<link rel="icon" type="image/png" href="icons/emma-192-7d3df262.png">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:light;--ink:#123f43;--cream:#faf2df;--paper:#fff9ec;--red:#a1432c}
+html,body{margin:0;min-height:100%;overscroll-behavior-x:none}
+body{background:var(--cream);color:var(--ink);font-family:"Century Schoolbook","New York",Georgia,"Times New Roman",serif;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,summary{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{color:inherit;background:none;border:0;padding:0;touch-action:manipulation}
+button:focus-visible,summary:focus-visible{outline:3px solid #ae411e;outline-offset:5px}
+svg{width:1.3em;height:1.3em;vertical-align:middle;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+#shelf{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;min-height:100svh;gap:clamp(19px,3.6vh,46px);text-align:center;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 46%,#fffcf1 18%,#fbf3e1 72%,#f5e8ce 100%)}
+.series{display:flex;align-items:center;justify-content:center;gap:1em;color:#8c412a;font-size:clamp(.87rem,min(2vw,2.65vh),1.4rem);font-variant:small-caps;letter-spacing:.115em}
+.series:before,.series:after{content:"";width:3.2em;height:1px;background:#cf9754}
+h1{font-size:clamp(1.7rem,min(5.6vw,7.3vh),4.1rem);font-weight:600;line-height:1.16;letter-spacing:-.042em;margin:.12em 0 0;max-width:22em;text-wrap:balance}
+#covers{display:flex;flex-wrap:wrap;gap:clamp(20px,3.6vw,48px);justify-content:center;max-width:1220px;width:100%}
+.cover{flex:none;width:min(85vw,61vh,510px);border-radius:.5rem 1rem 1rem .5rem;display:block;background:#fffbef;color:var(--ink);position:relative;overflow:hidden;border:1px solid #bda876;box-shadow:0 2px 0 #fff3d1,0 4px 0 #bdac87,0 7px 0 #235753,0 16px 24px -8px #74471f50}
+.cover:after{content:"";pointer-events:none;position:absolute;inset:0 auto 0 0;width:5%;background:linear-gradient(90deg,#092e326b 0%,#16483e2b 20%,#ffffff34 55%,#22201e20 73%,transparent)}
+.cover img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block}
+.cover .name{display:block;font-size:clamp(1.2rem,min(4.7vw,3.4vh),1.9rem);font-weight:600;letter-spacing:-.026em;padding:.68em .32em .7em .8em;line-height:1.15;text-wrap:balance}
+#covers:has(.cover:nth-child(2)) .cover{width:min(77vw,40vw,360px)}
+footer{max-width:34rem;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:clamp(.89rem,1.7vh,1.1rem);line-height:1.4}
+.readingTip{margin:6px 0 12px;color:#634a38}
+#save{background:var(--ink);color:#fff9ec;border-radius:40px;padding:.73em 1.25em;font-weight:600;min-height:44px}
+#save svg{margin-right:.48em;margin-top:-.18em}
+#save:disabled{opacity:.68}
+#message{margin:.6em auto 0;max-width:30em;line-height:1.4;color:#225852}
+#message.success{font-weight:600}
+#message:empty{display:none}
+#offlineHelp{max-width:31em;margin:0 auto}
+#offlineHelp summary{display:inline-block;text-decoration:underline;text-decoration-color:#9d927f;text-underline-offset:.22em;color:#604938;font-size:.93em;padding:.75em .5em .25em}
+#offlineHelp summary::-webkit-details-marker{display:none}
+#offlineHelp p{text-align:left;margin:1em .4em}
+@media(max-width:620px){#covers:has(.cover:nth-child(2)) .cover{width:min(83vw,350px)}}
+body.reading{overflow:hidden;background:#1b2226}
+#reader{background:#1b2226;position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overscroll-behavior:none}
+#paper{position:relative;isolation:isolate;outline:none;background:var(--paper);color:#2f2234;overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;box-shadow:0 0 25px #03080b60}
+#spread,.art,.tint,.fold,.leaf,.pageEdge{position:absolute}
+#spread,.fold,.art.full{inset:0}
+#spread{pointer-events:none}
+.art{display:block;object-fit:contain;pointer-events:none}
+.art.full{height:100%;width:100%;object-fit:cover}
+.leaf{top:0;width:50%;height:100%}
+.left{left:0}.right{left:50%}
+.words{position:absolute;left:6%;width:88%;text-align:center;line-height:1.21;margin:0;letter-spacing:-.019em;text-wrap:balance;white-space:pre-line}
+.words.light{color:#fffbed;text-shadow:0 .04em .12em #15182c82}
+.number{display:none;position:absolute;bottom:1.85%;font-size:1.3em;line-height:1;color:inherit;font-variant-numeric:oldstyle-nums;opacity:.83}
+.left .number{left:5%}.right .number{right:5%}
+.number.light{color:white;text-shadow:0 .05em .16em #211830}
+.fold{background:linear-gradient(90deg,#5d3c1920,transparent .75%,transparent 46.8%,#59310f09 48%,#421f0a1a 49.7%,#341b122e 49.96%,#fff9df2b 50.15%,#492a140e 50.52%,transparent 53.2%,transparent 99.25%,#5d3c191a);pointer-events:none}
+#shelfTab{position:absolute;z-index:5;top:0;left:1.8%;width:clamp(38px,4.3em,64px);height:clamp(42px,5.05em,74px);color:#fff6db;display:grid;place-items:center;background:#195453;clip-path:polygon(0 0,100% 0,100% 100%,50% 85%,0 100%);padding-bottom:.5em}
+#shelfTab svg{width:54%;height:auto}
+#shelfTab:focus-visible{background:#a13c26}
+.pageEdge{z-index:2;top:0;height:100%;width:23%;touch-action:pan-y pinch-zoom}
+#back{left:0;cursor:w-resize}#forward{right:0;cursor:e-resize}
+.pageEdge:focus-visible{outline:none}
+.pageEdge:focus-visible::after{content:"";position:absolute;top:calc(50% - 1.4em);width:.54em;height:2.8em;background:#ffefb0;box-shadow:0 0 0 .12em #134541;border-radius:2em}
+#back:focus-visible::after{left:1.1em}
+#forward:focus-visible::after{right:1.1em}
+@media(prefers-contrast:more){.words{background:#fffcf1;color:#19142b!important;text-shadow:none!important}}
+/* A thick board pivots at the spine. Stationary pages stay flat throughout. */
+.turn-stage{position:absolute;inset:0;pointer-events:none;z-index:1;perspective:560em;perspective-origin:50% 68%}
+.turn-window,.turn-leaf,.turn-side,.turn-cast,.turn-core,.turn-face{position:absolute;top:0;height:100%}
+.turn-window,.turn-leaf{width:50%}
+.turn-face{width:200%}
+.turn-window,.turn-side{overflow:hidden;background:#fff8eb}
+.turn-face.left-side{left:0}
+.turn-face.right-side{left:-100%}
+.turn-window.forwards,.turn-leaf.forwards{left:50%;transform-origin:0 50%}
+.turn-window.backwards,.turn-leaf.backwards{left:0;transform-origin:100% 50%}
+.turn-cast{top:-2%;height:104%;width:28%;left:0;background:linear-gradient(90deg,transparent,#34201021 26%,#23130b98 49%,#27130c61 62%,transparent 100%);will-change:opacity,transform}
+.turn-leaf{-webkit-transform-style:preserve-3d;transform-style:preserve-3d;will-change:transform}
+.turn-side{width:100%;left:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.turn-side.recto{transform:translateZ(.10em)}
+.turn-side.verso{transform:rotateY(180deg) translateZ(.10em)}
+.turn-core{width:.2em;box-shadow:inset 0 0 0 .02em #9f895c;background:linear-gradient(90deg,#8d794e,#fff4d4 18%,#c3a675 70%,#fff8e9);transform:rotateY(90deg);transform-origin:center}
+.forwards .turn-core{right:-.1em}
+.backwards .turn-core{left:-.1em}
+.turn-glaze{position:absolute;inset:0;background:linear-gradient(90deg,#33170873 0%,#38230e47 18%,#35210f21 65%,#fff9d924 98.8%,#fff9eb96 100%);will-change:opacity}
+.turn-side .left-side+.turn-glaze{transform:scaleX(-1)}
+@media(prefers-reduced-motion:reduce){.turn-stage{display:none}}
+
+</style>
+</head>
+<body>
+<main id="shelf">
+  <header>
+    <div class="series"><span>The Adventures of</span></div>
+    <h1>Emma in Fantasy Land</h1>
+  </header>
+  <section id="covers" aria-label="Bookshelf"></section>
+  <footer>
+    <p class="readingTip">Choose a book. Swipe to turn the pages.</p>
+    <div id="storage">
+      <button id="save" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Save for offline reading</button>
+      <p id="message" role="status"></p>
+    </div>
+    <details id="offlineHelp" hidden>
+      <summary>Reading on the plane</summary>
+      <p>While online, open this shelf on the iPad you’ll bring. If you use a Home Screen icon, open it there first. Choose <b>Save for offline reading</b> and wait for confirmation.</p>
+      <p>Turn on Airplane Mode, reopen this same shelf, and try the last page before leaving. If you clear site data or change browsers, save the books again.</p>
+    </details>
+  </footer>
+</main>
+<main id="reader" aria-label="Reading view" hidden>
+  <div id="paper" tabindex="-1" aria-roledescription="book" aria-label="Open book">
+    <article id="spread" aria-live="polite" aria-atomic="true"></article>
+    <button class="pageEdge" id="back" aria-label="Previous two pages"></button>
+    <button class="pageEdge" id="forward" aria-label="Next two pages"></button>
+    <button id="shelfTab" aria-label="Return to bookshelf" title="Bookshelf">
+      <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M14 6C10 3 6 3 2 4v15c4-1 8-1 12 2 4-3 8-3 12-2V4C22 3 18 3 14 6Zm0 0v15"/></svg>
+    </button>
+  </div>
+</main>
+<noscript>Open Emma’s Books in a browser with JavaScript enabled to read the story.</noscript>
+<script id="book-data" type="application/json">{"portable":false,"books":[{"id":"the-party-that-wouldnt-fit","title":"The Party That Wouldn’t Fit","cover":"the-party-that-wouldnt-fit/meeting","spreads":[{"pictures":[["the-party-that-wouldnt-fit/tuck"]],"alt":"Mama and Baba stand outside the crib, their hands resting on the far rail. In her peach moon pajamas, Emma reaches for Violet and Gummy on the mattress.","type":[[93.55,2.38,"light"],[93.55,2.38,"light"]],"shades":[[0,83,100,17,"linear-gradient(transparent,#211d4b8c 50%,#20193fa1)"]],"left":"Every night, Mama and Baba\ntuck Emma into her crib.","right":"In goes Violet, her purple dog.\nIn goes Gummy, her yellow bear."},{"pictures":[["the-party-that-wouldnt-fit/wave"]],"alt":"Emma waves with an open palm. Mama and Baba wave back from the doorway. The clock reads seven.","type":[[89.9,2.5],[89.9,2.34]],"left":"“Mama! Baba!”\nEmma waves. “Bye-bye!”","right":"“Good night, Emma.”\nMama and Baba tiptoe out of the room."},{"pictures":[["the-party-that-wouldnt-fit/rail"]],"alt":"Emma lifts the scalloped edge of the blanket on the rail. Stitches of light gleam beneath her fingers.","type":[[14,2.32,"light",37,60],[14,2.32,"light",3.5,72]],"shades":[[13,0,78,31,"radial-gradient(ellipse at 51% 30%,#1d234964 12%,#1d234934 56%,transparent 74%)"]],"left":"Now the blanket on\nthe crib rail begins\nto twinkle.","right":"Emma lifts a corner.\nUnder goes Violet.\nUnder goes Gummy.\nUnder goes Emma!"},{"pictures":[["the-party-that-wouldnt-fit/under"]],"alt":"Emma crawls under the checked blanket. Her knees are on the moon-print sheet and her palms are in a sunny meadow. Violet and Gummy run ahead.","type":[[9.7,2.55,"#272039",9,76],[84,2.45,"#252226",4,84]],"shades":[[0,-1,50,19,"radial-gradient(ellipse 49% 49% at 47% 50%, #fff5d9aa 12%, transparent 100%)"],[52,76,43,19,"radial-gradient(ellipse 50% 49% at 50% 50%,#f7f2afaa 12%,transparent 100%)"]],"left":"Her knees are still on her sheet.","right":"Her hands are in the grass!"},{"pictures":[["the-party-that-wouldnt-fit/bridge"]],"alt":"Violet bounds after butterflies. Gummy dances on one foot. In her teal tunic and cape, Emma turns toward a little pebble bouncing on the bridge.","type":[[87,2.43],[10.2,2.54]],"left":"In Fantasy Land, Violet wags her tail.\nGummy does a little dance.","right":"Then the little stone bridge\nbegins to shake."},{"pictures":[["the-party-that-wouldnt-fit/marley"]],"alt":"Emma points from the orange-brown road and greets Marley across the stream. The smiling purple dinosaur has three soft orange feathers. A blue castle peeks above the hills.","type":[[89.5,2.5,"#1b0e08",5,90],[10.6,2.48,"#222036",5,90]],"left":"Thump. Thump. THUMP!\n“Hi!” says Emma.","right":"“Hi,” whispers a great big\npurple dinosaur. “I’m Marley.”"},{"pictures":[["the-party-that-wouldnt-fit/birthday"]],"alt":"The brick house has a curving clay path and three tall chimneys. Inside, three little pigs in blue, green and red party hats put strawberries on a birthday cake. Their old houses hang in a picture on the wall.","type":[[13.6,2.36,"#222036",6,89],[89.6,2.42,"#221329"]],"left":"The Three Little Pigs live happily\nin a brick house just up the hill.","right":"It’s Marley’s birthday.\nThe pigs are giving him a party."},{"pictures":[["the-party-that-wouldnt-fit/squeeze"]],"alt":"Three familiar faces appear at the open door. Marley ducks his head. He crouches lower still, curling up his tail.","type":[[89.4,2.49,"#240f15"],[87.7,2.46]],"left":"“Come in, Marley!” call the pigs.","right":"Marley ducks down.\nHe wiggles.\nHe squeezes . . ."},{"pictures":[["the-party-that-wouldnt-fit/nose"]],"alt":"Marley’s enormous lilac snout fills the doorway. Three piglets giggle as the smell of the strawberry cake drifts up to his nose.","type":[[90.75,2.85,"#241526"],[90.75,2.38,"#241526"]],"left":"In goes his nose.","right":"That’s all that fits.\n“I can smell my party!” says Marley."},{"pictures":[["the-party-that-wouldnt-fit/out"]],"alt":"Emma pats a sunny patch of grass. The little pig in red leans down to look, while the other two run inside to get the cake.","type":[[88.45,2.45],[88.45,2.45]],"left":"Emma pats the grass beside Marley.\nPat, pat, pat.\n“Out!”","right":"“Bring the party out?”\nasks the littlest pig.\n“Out!” says Emma."},{"pictures":[["the-party-that-wouldnt-fit/procession"]],"alt":"Violet has one corner of the checkered blanket in her teeth and Gummy has another in his paws. Emma spreads her arms wide. Three pigs carry out the cake together.","type":[[87.35,2.3,"#1b0e08",4.5,91],[87.35,2.4,"#1b0e08"]],"left":"Violet tugs one corner of Emma’s blanket.\nGummy tugs another.","right":"Out come three little pigs.\nOut comes one enormous cake!"},{"pictures":[["the-party-that-wouldnt-fit/tail"]],"alt":"Marley settles on the blanket, his smooth purple tail curving all the way around the picnic. Emma claps beside three glowing candles, three pigs, Violet and Gummy.","type":[[13.9,2.42,"#222036"],[13.9,2.42,"#222036"]],"left":"Now there’s room for all of Marley.\nEven the tip of his tail.","right":"“Make a wish, Marley!” call the pigs."},{"pictures":[["the-party-that-wouldnt-fit/puff"]],"alt":"Marley raises his nose, fills his cheeks with air, then squeezes his eyes shut and blows.","type":[[90.3,2.49],[90.3,2.55]],"left":"Marley takes a great big breath.\nHe huffs . . .","right":"and he puffs . . .\nand he blows . . ."},{"pictures":[["the-party-that-wouldnt-fit/hats"]],"alt":"The three candle flames are gone. A gust lifts a striped blue hat, a dotted green one and a striped red one high above the brick house. Emma waves and the pigs laugh.","type":[[91.35,2.76,"#262111"],[89.9,2.4,"#262111"]],"left":". . . out the candles!","right":"The brick house stays put.\nThree little hats go flying!\n“Bye-bye!” calls Emma."},{"pictures":[["the-party-that-wouldnt-fit/kiss"]],"alt":"At sunset Emma blows Marley a kiss beside the last slice of cake. Under the stars she lifts the checked blanket for Violet and Gummy. Gold light shines through.","type":[[88.5,2.28,"",4,92],[88.5,2.32]],"left":"They picnic until the sun goes down.\n“Bye-bye!” Emma blows Marley a kiss.","right":"Emma lifts the blanket.\nUnder goes Violet.\nUnder goes Gummy.\nUnder goes Emma."},{"pictures":[["the-party-that-wouldnt-fit/asleep"]],"alt":"The clock reads 7:05. Mama and Baba peek over the rail from outside the crib. Emma is fast asleep between two soft toys, Violet and Gummy.","type":[[91.2,2.27,"light",4,92],[91.2,2.27,"light",4,92]],"shades":[[0,80,100,20,"linear-gradient(transparent,#22194748 44%,#221b4280)"]],"left":"At home, only five minutes have gone by.\nMama and Baba peek into the crib.","right":"There’s Emma, fast asleep.\nViolet on one side. Gummy on the other."}]}],"art":{"the-party-that-wouldnt-fit/meeting":"art/meeting-ed9de0d706b6.webp","the-party-that-wouldnt-fit/tuck":"art/tuck-fa36499b3d2a.webp","the-party-that-wouldnt-fit/wave":"art/wave-04456b77e622.webp","the-party-that-wouldnt-fit/rail":"art/rail-3ec36a0708f5.webp","the-party-that-wouldnt-fit/under":"art/under-ad142bdff30f.webp","the-party-that-wouldnt-fit/bridge":"art/bridge-1f0505f3a0a8.webp","the-party-that-wouldnt-fit/marley":"art/marley-4666dafd1642.webp","the-party-that-wouldnt-fit/birthday":"art/birthday-7fff67e23b35.webp","the-party-that-wouldnt-fit/squeeze":"art/squeeze-7945e7db001a.webp","the-party-that-wouldnt-fit/nose":"art/nose-aa5c12f97694.webp","the-party-that-wouldnt-fit/out":"art/out-67ce51f79f9c.webp","the-party-that-wouldnt-fit/procession":"art/procession-f7d211d303d5.webp","the-party-that-wouldnt-fit/tail":"art/tail-794a4add35ff.webp","the-party-that-wouldnt-fit/puff":"art/puff-6cb205049e89.webp","the-party-that-wouldnt-fit/hats":"art/hats-43831c32e016.webp","the-party-that-wouldnt-fit/kiss":"art/kiss-f450679854c2.webp","the-party-that-wouldnt-fit/asleep":"art/asleep-262ddf146d16.webp"}}</script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const {books,art,portable} = JSON.parse($('book-data').textContent);
+  const edition = document.querySelector('meta[name="edition"]').content;
+  const paper = $('paper'), reader = $('reader'), spread = $('spread');
+  let active = null, position = 0, drag = null;
+  const covers = [], warm = new Map();
+  function node(tag, cls, content) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (content!=null) el.textContent = content;
+    return el;
+  }
+  function picture(src, alt) {
+    const img = new Image();
+    img.alt = alt || '';
+    img.draggable = false;
+    img.src = art[src];
+    return img;
+  }
+  // Some touch browsers suppress a synthesized click just after a swipe.
+  // Handle a real tap at pointer release, keeping native keyboard and assistive clicks.
+  function press(button,fn){
+    let start=null;
+    button.addEventListener('pointerdown',e=>{
+      start=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
+    });
+    button.addEventListener('pointercancel',()=>{start=null;});
+    button.addEventListener('pointerup',e=>{
+      const s=start;start=null;
+      if(!s||s.id!==e.pointerId||Math.hypot(s.x-e.clientX,s.y-e.clientY)>12)return;
+      e.preventDefault();fn();
+    });
+    button.addEventListener('click',e=>{if(e.detail===0)fn();});
+  }
+  for (const [n,b] of books.entries()) {
+    const btn = node('button','cover');
+    btn.type='button';
+    btn.append(picture(b.cover,''),node('span','name',b.title));
+    btn.setAttribute('aria-label','Open '+b.title);
+    press(btn,()=>openBook(n));
+    $('covers').append(btn); covers.push(btn);
+  }
+  function fit() {
+    if (reader.hidden) return;
+    const width = Math.min(reader.clientWidth,reader.clientHeight*4/3);
+    Object.assign(paper.style,{width:width+'px',height:(width*.75)+'px',fontSize:(width*.01)+'px'});
+  }
+  window.addEventListener('resize',fit);
+  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(reader);
+  function openBook(n) {
+    active = books[n];
+    $('shelf').hidden = true; reader.hidden = false;
+    document.body.classList.add('reading');
+    document.title = active.title;
+    fit();
+    turnTo(0);
+    paper.focus({preventScroll:true});
+  }
+  function closeBook() {
+    if(!active)return;
+    finish(false);
+    const n = books.indexOf(active);
+    active = null; drag=null;
+    reader.hidden = true; $('shelf').hidden = false;
+    document.body.classList.remove('reading');
+    document.title = 'The Adventures of Emma in Fantasy Land';
+    spread.replaceChildren(); warm.clear();
+    covers[n].focus({preventScroll:true});
+  }
+  function paint(layer,n){
+    const s = active.spreads[n];
+    const frag = document.createDocumentFragment();
+    layer.setAttribute('aria-label', 'Pages '+(2*n+1)+' and '+(2*n+2));
+    layer.style.background = s.bg || '#fff8eb';
+    const visuals = node('div');
+    visuals.setAttribute('role','img');
+    visuals.setAttribute('aria-label',s.alt);
+    for(const [key,x=0,y=0,w=100,h=100,mode='cover',mask] of s.pictures) {
+      const img = picture(key,'');
+      img.className = 'art';
+      const dims={left:x+'%',top:y+'%',width:w+'%',height:h+'%',objectFit:mode};
+      if(mask) {dims.maskImage=mask;dims.webkitMaskImage=mask;}
+      if(s.flip?.includes(key))dims.transform='scaleX(-1)';
+      Object.assign(img.style,dims);
+      visuals.append(img);
+    }
+    frag.append(visuals);
+    for (const [x,y,w,h,paint] of s.shades||[]) {
+      const shade=node('div','tint');
+      Object.assign(shade.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%',background:paint});
+      frag.append(shade);
+    }
+    for(const [k,side] of ['left','right'].entries()){
+      const leaf = node('div','leaf '+side);
+      const [top=82,pt=2.38,color='',x=6,width=88,align='center'] = s.type[k];
+      const copy = node('p','words'+(color==='light'?' light':''),s[side].replace(/\. \. \./g,'.\u00a0.\u00a0.'));
+      Object.assign(copy.style,{top:top+'%',fontSize:pt+'em',left:x+'%',width:width+'%',transform:align==='top'?'none':'translateY(-50%)'});
+      if(color && color!=='light')copy.style.color=color;
+      const number = node('span','number'+(s.folio?.[k]==='light'?' light':''),2*n+1+k);
+      number.setAttribute('aria-hidden','true');
+      leaf.append(copy,number);
+      frag.append(leaf);
+    }
+    frag.append(node('div','fold'));
+    layer.replaceChildren(frag);
+  }
+  function turnTo(n) {
+    if (!active) return;
+    if(n < 0 || n >= active.spreads.length) {closeBook();return;}
+    position = n;
+    paint(spread,n);
+    $('back').setAttribute('aria-label',n===0?'Return to bookshelf':'Previous two pages');
+    $('forward').setAttribute('aria-label',n===active.spreads.length-1?'Return to bookshelf':'Next two pages');
+    // Decode only the adjacent illustrations in advance.
+    const upcoming = new Set([n-1,n+1].flatMap(i=>active.spreads[i]?.pictures.map(p=>p[0])||[]));
+    for(const key of warm.keys()) if(!upcoming.has(key))warm.delete(key);
+    for(const key of upcoming) if(!warm.has(key)) warm.set(key,picture(key,''));
+  }
+  // A moving page has the current outer face and the next inner face.
+  // A fixed half-page underneath is revealed as the board lifts.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let turn=null;
+  function surface(source,right){
+    const face=source.cloneNode(true);
+    face.removeAttribute('id');face.removeAttribute('aria-live');face.removeAttribute('aria-atomic');
+    face.className='turn-face '+(right?'right-side':'left-side');
+    return face;
+  }
+  function beginTurn(dir){
+    if(!active||reduced.matches)return false;
+    const next=position+dir;
+    if(next<0||next>=active.spreads.length)return false;
+    const stage=node('div','turn-stage');
+    stage.setAttribute('aria-hidden','true');
+    const direction=dir===1?'forwards':'backwards';
+    const under=node('div','turn-window '+direction);
+    const cast=node('div','turn-cast');
+    const hinge=node('div','turn-leaf '+direction);
+    const front=node('div','turn-side recto'),rear=node('div','turn-side verso');
+    const frontLight=node('div','turn-glaze'),backLight=node('div','turn-glaze');
+    const target=node('div');
+    paint(target,next);
+    under.append(surface(target,dir===1));
+    front.append(surface(spread,dir===1),frontLight);
+    rear.append(surface(target,dir!==1),backLight);
+    hinge.append(front,rear,node('div','turn-core'));
+    stage.append(under,cast,hinge);
+    paper.append(stage);
+    turn={dir,next,stage,hinge,cast,front,rear,frontLight,backLight,progress:0,raf:0,end:0};
+    moveTo(0);
+    return true;
+  }
+  function moveTo(p){
+    const t=turn;
+    if(!t)return;
+    t.progress=p;
+    // WebKit may flatten the two clipped faces while compositing the hinge.
+    // Select the visible side explicitly at the edge-on point, in both directions.
+    const showRear=p>=.5;
+    if(t.showRear!==showRear){
+      t.showRear=showRear;
+      t.front.style.visibility=showRear?'hidden':'visible';
+      t.rear.style.visibility=showRear?'visible':'hidden';
+    }
+    const theta=Math.PI*p;
+    const lift=Math.sin(theta);
+    // Project the outside edge of the page using the same perspective as the CSS hinge.
+    const edge=50+50*t.dir*Math.cos(theta)/(1-lift*50/560);
+    t.hinge.style.transform='rotateY('+(-t.dir*p*180)+'deg)';
+    t.frontLight.style.opacity=(.92*lift).toFixed(3);
+    t.backLight.style.opacity=(.78*lift).toFixed(3);
+    t.cast.style.opacity=(.83*lift).toFixed(3);
+    t.cast.style.transform='translateX('+((edge-14+t.dir*lift*3)*100/28)+'%) scaleX('+((.20+1.02*lift)*t.dir)+')';
+  }
+  function finish(complete){
+    const t=turn;
+    if(!t)return;
+    cancelAnimationFrame(t.raf);turn=null;
+    if(complete&&active)turnTo(t.next);
+    t.stage.remove();
+  }
+  function glide(complete){
+    const t=turn;
+    if(!t)return;
+    const start=t.progress,goal=complete?1:0,remain=Math.abs(goal-start);
+    if(remain<.008||reduced.matches){finish(complete);return;}
+    const ms=(start===0)?555:Math.min(450,140+remain*330);
+    const started=performance.now();
+    t.end=goal;
+    function draw(now){
+      if(t!==turn)return;
+      const u=Math.max(0,Math.min(1,(now-started)/ms));
+      const mix=start===0?u*u*(3-2*u):1-(1-u)*(1-u)*(1-u);
+      moveTo(start+(goal-start)*mix);
+      if(u<1)t.raf=requestAnimationFrame(draw);
+      else finish(complete);
+    }
+    t.raf=requestAnimationFrame(draw);
+  }
+  function interrupt(){
+    if(turn)finish(!!turn.end);
+    drag=null;
+  }
+  function advance(dir){
+    if(!active)return;
+    interrupt();
+    if(beginTurn(dir))glide(true);
+    else turnTo(position+dir);
+  }
+  if(reduced.addEventListener)reduced.addEventListener('change',interrupt);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt();});
+  window.addEventListener('blur',interrupt);
+  press($('shelfTab'),closeBook);
+  for(const [id,step] of [['back',-1],['forward',1]]) {
+    $(id).addEventListener('click',e=>{if(e.detail===0)advance(step);});
+  }
+  paper.addEventListener('pointerdown',e=>{
+    if(e.target.closest('#shelfTab'))return;
+    if(!e.isPrimary||e.button!==0){drag=null;if(turn&&!turn.raf)glide(false);return;}
+    interrupt();
+    // The paper owns pointer navigation. A previous click must not leave a
+    // full-height focus box over the illustration on the next keyboard turn.
+    if(e.target.closest('.pageEdge'))e.preventDefault();
+    if(document.activeElement!==paper)paper.focus({preventScroll:true});
+    drag={x:e.clientX,y:e.clientY,id:e.pointerId,edge:e.target.id,dir:0,width:paper.clientWidth};
+    try{e.target.setPointerCapture(e.pointerId);}catch{}
+  });
+  paper.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId||reduced.matches)return;
+    const dx=drag.x-e.clientX,dy=drag.y-e.clientY;
+    if(!drag.dir && Math.abs(dx)>12 && Math.abs(dx)>1.3*Math.abs(dy)){
+      drag.dir=Math.sign(dx);
+      beginTurn(drag.dir);
+    }
+    if(!turn)return;
+    const travel=Math.max(0,Math.min(1,dx*drag.dir/(drag.width*.84)));
+    moveTo(Math.acos(1-2*travel)/Math.PI);
+  });
+  function release(e){
+    if(!drag||e.pointerId!==drag.id)return;
+    drag=null;if(turn&&!turn.raf)glide(false);
+  }
+  paper.addEventListener('pointercancel',release);
+  paper.addEventListener('lostpointercapture',release);
+  paper.addEventListener('pointerup',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const dx=drag.x-e.clientX,dy=drag.y-e.clientY;
+    const {edge,dir,width}=drag;drag=null;
+    const swipe=Math.abs(dx)>=Math.max(36,width*.065)&&Math.abs(dx)>1.28*Math.abs(dy);
+    if(turn){
+      e.preventDefault();
+      glide(swipe&&Math.sign(dx)===dir);
+      return;
+    }
+    if(dir&&dir!==Math.sign(dx))return;
+    if(Math.hypot(dx,dy)<=12&&!dir&&(edge==='forward'||edge==='back')){
+      e.preventDefault();advance(edge==='forward'?1:-1);return;
+    }
+    if(swipe){e.preventDefault();advance(Math.sign(dx));}
+  });
+  document.addEventListener('keydown',e=>{
+    if(!active||e.altKey||e.metaKey||e.ctrlKey||e.repeat)return;
+    if(['ArrowRight','ArrowLeft','PageDown','PageUp'].includes(e.key)){
+      e.preventDefault();paper.focus({preventScroll:true});advance(['ArrowRight','PageDown'].includes(e.key)?1:-1);
+    }else if(['Home','End','Escape'].includes(e.key)){
+      e.preventDefault();interrupt();
+      if(e.key!=='Escape')paper.focus({preventScroll:true});
+      if(e.key==='Escape')closeBook();else turnTo(e.key==='Home'?0:active.spreads.length-1);
+    }
+  });
+  // Offline storage is always initiated from the bookshelf.
+  const save=$('save'), message=$('message');
+  const note=(text,ok=false)=>{message.textContent=text;message.className=ok?'success':'';};
+  async function offline() {
+    if(portable){note('The stories and pictures in this file work offline.',true);return;}
+    if(location.protocol==='file:'){note('This folder opens locally. Use the hosted shelf to save books on your iPad.');return;}
+    if(!('serviceWorker' in navigator)||!window.isSecureContext){
+      note('Open this shelf over HTTPS in a browser with offline storage to save a copy.');return;
+    }
+    $('offlineHelp').hidden=false;
+    let worker;
+    async function ask(kind){
+      const activeWorker=navigator.serviceWorker.controller || worker;
+      return new Promise((resolve,reject)=>{
+        const mc=new MessageChannel();
+        const timer=setTimeout(()=>{mc.port1.close();reject(new Error('timed out'));},kind==='save'?120000:15000);
+        mc.port1.onmessage=e=>{clearTimeout(timer);mc.port1.close();resolve(e.data);};
+        activeWorker.postMessage({kind,edition},[mc.port2]);
+      });
+    }
+    function reflect(result){
+      save.hidden=!!result.ready;
+      save.disabled=false;
+      if(result.ready){note('✓  Saved for offline reading',true);}
+      else if(result.refresh){note('A new edition is available. Reopen the shelf online to save it.');}
+      else if(result.previous){note('Your earlier copy is saved. Save again to update it.');}
+      else{note('');}
+    }
+    try{
+      const reg=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
+      worker=(await navigator.serviceWorker.ready).active;
+      if(!worker)throw Error('not active');
+      save.onclick=async()=>{
+        if(save.disabled)return;
+        save.disabled=true;note('Saving the books and pictures…');
+        try {
+          const result=await ask('save');
+          if(!result.ready&&!result.refresh)throw Error('not saved');
+          reflect(result);
+          if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
+        }catch{note('The download didn’t finish. Check your connection and free space, then try again.');save.disabled=false;}
+      };
+      async function check() {
+        if(save.disabled)return;
+        try{reflect(await ask('check'));}catch{save.hidden=false;note('Unable to confirm the offline copy. Try saving again.');}
+      }
+      navigator.serviceWorker.addEventListener('controllerchange',check);
+      window.addEventListener('pageshow',check);
+      window.addEventListener('online',check);
+      await check();
+    }catch{note('Offline storage is unavailable. Reopen this page online to save the books.');}
+  }
+  offline();
+})();
+</script>
+</body>
+</html>
