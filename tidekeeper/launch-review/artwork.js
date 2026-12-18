@@ -33,7 +33,7 @@ const DATA = {
     {"n":4,"id":"LessonFeed","num":"19","title":"Free classroom lesson","sub":"Feed post","w":1080,"h":1350,"family":"Lesson"},
     {"n":4,"id":"LessonReel","num":"20","title":"Free classroom lesson","sub":"Reel cover","w":1080,"h":1920,"family":"Lesson"},
     {"n":4,"id":"LessonStory","num":"21","title":"Free classroom lesson","sub":"Story","w":1080,"h":1920,"family":"Lesson"},
-    {"n":4,"id":"WeeklyFeed","num":"22","title":"Weekly template","sub":"Feed post","w":1080,"h":1350,"family":"Weekly"},
+    {"n":4,"id":"WeeklyFeed","num":"22","title":"Weekly template","sub":"Feed post","w":1080,"h":1350,"family":"Weekly","revised":true},
     {"n":4,"id":"WeeklyReel","num":"23","title":"Weekly template","sub":"Reel cover • Coastal Core","w":1080,"h":1920,"family":"Weekly","revised":true},
     {"n":4,"id":"WeeklyStory","num":"24","title":"Weekly template","sub":"Story • balloon raft","w":1080,"h":1920,"family":"Weekly","revised":true},
     {"n":5,"id":"YouTubeEndCard","num":"25","title":"YouTube end card","sub":"Video and subscribe button on the left","w":1920,"h":1080,"revised":true},
@@ -85,10 +85,14 @@ const DATA = {
   "lines": {"A":"Now out of Early Access","B":"The full adventure is here","C":"Version 1.0 is here","D":"Full release now available"}
 };
 
-// The GitHub Pages gallery and the team review share one set of image previews.
-// A replacement at the same URL takes effect on the next load.
+// Only these designs use the new screenshots. Include every headline, layout and thumbnail.
+const updatedShots = new Set(['06', '10', '12', '16', '17', '22', '24', '25', '27', '28', '67', '69']);
 const ART_ROOT = 'https://tidekeeper-launch-review.tranquilsorbet6.chatgpt.site/art/';
-const imageURL = name => ART_ROOT + name + '.webp?v=' + (/^(?:02|07L?s?|35s?|mini|mid)$/.test(name) ? 4 : 3);
+function imageURL(name) {
+  let version = /^(?:02|07L?s?|35s?|mini|mid)$/.test(name) ? 4 : 3;
+  if (updatedShots.has(name.slice(0, 2)) && !name.endsWith('O')) version = 5;
+  return ART_ROOT + name + '.webp?v=' + version;
+}
 
 const IM = {mini: imageURL('mini'), mid: imageURL('mid')};
 for (const item of DATA.items) {

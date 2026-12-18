@@ -455,16 +455,17 @@ function render() {
     return (
       q.every((w) => term.includes(w)) &&
       (filter === 'all' ||
+        (filter === 'screenshots' && updatedShots.has(a.num)) ||
         (filter === 'revised' && a.revised) ||
         (filter === 'note' && (notes(a.id).trim() || feedback(a.id).favorite)) ||
         state(a.id) === filter)
     );
   });
-  $('changed').setAttribute('aria-pressed', String(filter === 'revised'));
-  $('changed').textContent =
-    filter === 'revised'
-      ? 'Show all designs'
-      : DATA.items.filter((a) => a.revised).length + ' revised designs';
+  const showingUpdates = filter === 'revised' || filter === 'screenshots';
+  $('changed').setAttribute('aria-pressed', String(showingUpdates));
+  $('changed').textContent = showingUpdates
+    ? 'Show all designs'
+    : DATA.items.filter((a) => a.revised).length + ' revised designs';
   let html = '',
     menu = '',
     opts = '<option value="top">Jump to…</option>';
@@ -659,6 +660,7 @@ function step(k) {
 }
 
 function resetFilters() {
+  clearReviewFilterLink();
   $('search').value = '';
   $('sort').value = 'all';
   render();
@@ -737,8 +739,12 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') step(-1);
   if (e.key === 'ArrowRight') step(1);
 });
+function clearReviewFilterLink() {
+  if (location.hash === '#revised' || location.hash === '#screenshots')
+    history.replaceState(null, '', location.pathname + location.search);
+}
 $('search').oninput = $('sort').onchange = () => {
-  if (location.hash === '#revised') history.replaceState(null, '', location.pathname + location.search);
+  clearReviewFilterLink();
   render();
   window.scrollTo(0, Math.min(window.scrollY, document.querySelector('header').offsetHeight));
 };
@@ -754,8 +760,8 @@ $('mobileNav').onchange = (e) => {
 };
 $('changed').onclick = () => {
   let v = $('sort').value;
-  if (location.hash === '#revised') history.replaceState(null, '', location.pathname + location.search);
-  $('sort').value = v === 'revised' ? 'all' : 'revised';
+  clearReviewFilterLink();
+  $('sort').value = v === 'revised' || v === 'screenshots' ? 'all' : 'revised';
   $('search').value = '';
   render();
   $('gallery').scrollIntoView({ block: 'start' });
@@ -776,8 +782,8 @@ function deepLink() {
       if (!visible.some((b) => b.id === a.id)) resetFilters();
       show(a.id, a.primary && m[2]);
     }
-  } else if (location.hash === '#revised') {
-    $('sort').value = 'revised';
+  } else if (location.hash === '#revised' || location.hash === '#screenshots') {
+    $('sort').value = location.hash.slice(1);
     $('search').value = '';
     render();
     $('gallery').scrollIntoView({ block: 'start' });
