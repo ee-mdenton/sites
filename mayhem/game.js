@@ -1,0 +1,708 @@
+/* Pool Soccer Mayhem | local two-player and offline Arcade controller */
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),$$=s=>Array.from(document.querySelectorAll(s));
+const {heroes,balls,Match,MAX,R}=Mayhem;
+const team=k=>k?'Blue':'Red',side=k=>team(k).toLowerCase(),icon=n=>'<i aria-hidden="true" data-icon="'+n+'"></i>';
+const button=(id,value,cl='plain')=>'<button type="button" class="'+cl+'" id="'+id+'">'+value+'</button>';
+const ballImg=n=>'<span class="ball b'+n+'"></span>';
+const pressed=(el,on)=>el.setAttribute('aria-pressed',on?'true':'false');
+const click=(id,fn)=>$(id).onclick=fn;
+function icons(){
+ $$('i[data-icon]:empty').forEach(el=>{el.innerHTML='<svg focusable="false" aria-hidden="true"><use href="#ic-'+el.dataset.icon+'" xlink:href="#ic-'+el.dataset.icon+'"></use></svg>'})
+}
+const defaults={master:85,music:40,sfx:90,voice:84};
+const prefs={...defaults,classicCamera:false,low:false,mild:matchMedia('(prefers-reduced-motion: reduce)').matches,
+ to:3,mayhem:true,stadium:true,classicStadium:false,ball:0,replays:true,next:Math.random()<.5?0:1};
+try{
+ const saved=JSON.parse(localStorage.getItem('mayhemOptions1')||'{}');
+ for(const k of Object.keys(prefs)){
+  if(k in defaults){
+   const v=saved[k];
+   if(v===false)prefs[k]=0;
+   else if(Number.isFinite(v))prefs[k]=Math.min(100,Math.max(0,Math.round(v)))
+  }else if(typeof saved[k]===typeof prefs[k])prefs[k]=saved[k]
+ }
+}catch(e){}
+const targets=[1,3,5,7];
+if(!targets.includes(prefs.to))prefs.to=3;
+if(![0,1,2,3,4,5,6,7].includes(prefs.ball))prefs.ball=0;
+prefs.next=prefs.next===1?1:0;
+function save(){
+ try{localStorage.setItem('mayhemOptions1',JSON.stringify(prefs))}catch(e){}
+ Music.set(prefs);Announcer.set(prefs.master>0&&prefs.voice>0);
+ document.body.classList.toggle('mild',prefs.mild)
+}
+save();icons();
+let page,modal=null,first,picker,picks,chosen,match,field,show,aim=null;
+let frame=0,lastFrame=0,slowFor=0,autoLow=false,rollTick=0,paused=false,booting=false;
+let lastFocus,run=null;
+const stage=$('game'),canvas=$('effects');
+function unlock(){
+ Music.unlock();
+ if(!paused)Music.scene(page==='match'&&match&&match.phase!=='win'?(match.clutch?'clutch':'game'):'menu')
+}
+// The opening tap can be on the stadium as well as on a button.
+document.addEventListener('pointerup',()=>{if(!document.hidden)unlock()},{once:true});
+document.addEventListener('click',e=>{
+ if(e.target.closest('button')&&!e.target.closest('button').disabled){unlock();Music.fx('tap')}
+},true);
+function sparks(container,n,colors){
+ const outer=document.createElement('div');outer.className='sparks';outer.setAttribute('aria-hidden','true');
+ for(let i=0;i<n;i++){
+  const el=document.createElement('b');
+  el.style.cssText='top:'+Math.random()*122+'%;left:'+Math.random()*100+'%;animation-delay:-'+Math.random()*5+'s;animation-duration:'+(1.7+Math.random()*3)+'s;background:'+colors[i%colors.length];
+  outer.appendChild(el)
+ }
+ container.appendChild(outer)
+}
+sparks($('title'),28,['#fff','#ffdf45','#49deff','#ff3d37']);
+function go(next){
+ page=next;stage.dataset.page=page;
+ $$('.page').forEach(e=>{e.hidden=e.id!==next});
+ $$('.tools')[0].hidden=next==='match';$('back').hidden=next==='title';
+ if(next!=='match'){
+  cancel();cpu=null;cancelAnimationFrame(frame);frame=0;match=null;
+  Music.scene('menu');
+  if(next!=='setup'){Announcer.stop();Music.stopCrowd()}
+ }
+ close()
+}
+let solo=false,cpu=null,checkpoint=null,park=null;
+const stadiumKey=()=>prefs.mayhem?'stadium':'classicStadium';
+const cupKey='mayhemArcade1';
+function validSave(s){
+ const v=s&&s.rules;
+ return Arcade.valid(s)&&v&&targets.includes(v.to)&&typeof v.mayhem==='boolean'&&
+   typeof v.replays==='boolean'&&(v.effects===undefined||typeof v.effects==='boolean')&&Number.isInteger(v.ball)&&v.ball>=0&&v.ball<balls.length
+}
+try{
+ const prior=JSON.parse(localStorage.getItem(cupKey));
+ if(validSave(prior))checkpoint=prior
+}catch(e){}
+function saveCup(r){
+ checkpoint=r&&JSON.parse(JSON.stringify(r));
+ try{
+  if(r)localStorage.setItem(cupKey,JSON.stringify(r));else localStorage.removeItem(cupKey)
+ }catch(e){}
+}
+function home(){
+ solo=false;run=null;
+ const resume=$('continueRun');resume.hidden=!checkpoint;
+ if(checkpoint)resume.innerHTML=icon('play')+'Continue • '+heroes[checkpoint.player].name+' • '+(checkpoint.level+1)+'/7';
+ go('title')
+}
+function pickStart(single=false){
+ solo=single;run=null;park=null;
+ first=picker=solo?0:prefs.next;chosen=first;picks=[-1,-1];go('draft');draft()
+}
+async function enter(single,resume=false){
+ if(booting)return;booting=true;
+ await Art.ready;booting=false;
+ if(page!=='title'||modal)return;
+ if(resume&&checkpoint){
+  solo=true;run=JSON.parse(JSON.stringify(checkpoint));first=picker=0;
+  Object.assign(prefs,{mayhem:run.rules.mayhem,ball:run.rules.ball,to:run.rules.to,replays:run.rules.replays});
+  prefs[stadiumKey()]=!!run.rules.effects;ladder()
+ }else pickStart(single)
+}
+function choose(i){
+ if(picks.includes(i))return;
+ chosen=i;Music.fx('select');updateDraft(true)
+}
+function draft(){
+ $('draft').querySelector('h1').innerHTML=solo?'Pick your <em>captain</em>':'Pick your <em>champions</em>';
+ $('roster').textContent='';
+ heroes.forEach((hero,i)=>{
+  const b=document.createElement('button');
+  b.className='pick';b.style.setProperty('--tint',hero.tint+'bc');
+  b.setAttribute('aria-label',hero.name+' — '+hero.power);
+  b.appendChild(Art.thumb(i,Number(i===1),0,true));
+  b.insertAdjacentHTML('beforeend','<span class="name">'+hero.name+'</span>');
+  if(picks.includes(i)){
+   const k=picks.indexOf(i);b.disabled=true;
+   b.insertAdjacentHTML('beforeend','<span class="badge '+side(k)+'">'+icon('check')+' '+team(k)+'</span>')
+  }
+  b.onclick=()=>choose(i);$('roster').appendChild(b)
+ });
+ icons();updateDraft()
+}
+function updateDraft(act=false){
+ $('first').innerHTML=solo?'Arcade cup • <em>7 rivals</em>':'<em>'+team(picker)+'</em> '+(first===picker?'picks first':'picks next');
+ $('talent').textContent=heroes[chosen].tip;
+ $$('.pick').forEach((b,i)=>{b.classList.toggle('active',chosen===i);pressed(b,chosen===i)});
+ $('confirm').className='cta '+side(picker);$('confirm').innerHTML=icon('check')+'Lock in';
+ $('teams').textContent='';
+ for(let k=0;k<2;k++){
+  const idx=k===picker?chosen:picks[k],hero=heroes[idx];
+  const el=document.createElement('div');el.className='side '+side(k);
+  el.innerHTML='<b>'+(solo?(k?'Boss':'You'):team(k))+(picks[k]>=0?' ✓':'')+'</b>';
+  if(solo&&k){
+   if(chosen<2){el.appendChild(Art.thumb(1-chosen,1,1));el.insertAdjacentHTML('beforeend','<strong>'+heroes[1-chosen].name+'</strong><small>Final boss</small>')}
+   else el.insertAdjacentHTML('beforeend','<span class="question">?</span><small>Rexton or Bevin</small>')
+  }else if(hero){
+   const portrait=Art.thumb(idx,k,picks[k]>=0?3:0);
+   el.appendChild(portrait);
+   if(act&&k===picker&&!prefs.mild){
+    const pose=f=>{
+     if(page!=='draft'||!portrait.isConnected)return;
+     const ctx=portrait.getContext('2d');ctx.clearRect(0,0,352,352);
+     Art.paint(ctx,idx,k,f,176,352,352)
+    };
+    setTimeout(()=>pose(1),70);setTimeout(()=>pose(2),240);setTimeout(()=>pose(0),615)
+   }
+   el.insertAdjacentHTML('beforeend','<strong>'+hero.name+'</strong><small>'+hero.power+'</small>')
+  }else el.insertAdjacentHTML('beforeend','<span class="question">?</span>');
+  $('teams').appendChild(el)
+ }
+ icons()
+}
+click('play',()=>enter(false));
+click('single',()=>enter(true));
+click('continueRun',()=>enter(true,true));
+click('confirm',()=>{
+ if(picks.includes(chosen))return;
+ picks[picker]=chosen;Announcer.pick(chosen);
+ if(solo){go('setup');setup()}
+ else if(first===picker){
+  picker=1-picker;chosen=picks.includes(picker)?first:picker;draft()
+ }else{go('setup');setup()}
+});
+function back(){
+ if(page==='ladder'){go('setup');setup()}
+ else if(page==='setup'&&solo){chosen=picks[0];run=null;picker=0;picks=[-1,-1];go('draft');draft()}
+ else if(page==='setup'){
+  picker=1-first;chosen=picks[picker];picks[picker]=-1;go('draft');draft()
+ }else if(page==='draft'&&first!==picker){
+  Announcer.stop();Music.stopCrowd();picker=first;chosen=picks[first];picks[first]=-1;draft()
+ }else if(page==='draft')home()
+}
+click('back',back);
+const ballButtons=balls.map((b,i)=>{
+ const el=document.createElement('button');el.setAttribute('aria-label',i?b.name:'Ball Roulette');
+ el.innerHTML=i?ballImg(i):icon('shuffle');
+ el.onclick=()=>{prefs.ball=i;setup();if(i)Music.fx('ball',.7,i)};
+ $('ballChoice').appendChild(el);return el
+});
+$('ballChoice').insertAdjacentHTML('afterend','<div id="lastBall" aria-live="polite"></div>');
+function setup(){
+ $('kickoff').innerHTML=icon(solo?'trophy':'play')+(solo?'See lineup':'Kick off');icons();
+ pressed($('classic'),!prefs.mayhem);pressed($('mayhem'),prefs.mayhem);
+ pressed($('replays'),prefs.replays);
+ pressed($('stadiumFx'),prefs[stadiumKey()]);
+ $('choosePark').hidden=solo;
+ $('choosePark').innerHTML=icon('gamepad-2')+(park==null?'Stadium: Random':Field.homes[park].name);
+ icons();
+ $('goalUnit').textContent=prefs.to===1?'goal':'goals';
+ $$('#goals button').forEach(el=>pressed(el,Number(el.textContent)===prefs.to));
+ $('ballChoice').hidden=!prefs.mayhem;
+ ballButtons.forEach((el,i)=>pressed(el,prefs.ball===i));
+ const b=balls[prefs.ball];
+ $('lastBall').textContent=prefs.mayhem?(prefs.ball?b.name+' • '+b.tip:'A new ball after every goal!'):'No powers. Just aim and shoot!';
+ save()
+}
+click('stadiumFx',()=>{prefs[stadiumKey()]=!prefs[stadiumKey()];setup()});
+click('choosePark',()=>{
+ const options=[null,7,0,6,1,2,3,4,5],active=prefs[stadiumKey()];
+ dialog('Choose stadium','<div class="parkList"></div>');
+ const grid=$('dialog').querySelector('.parkList');
+ for(const id of options){
+  const home=Field.homes[id],rule=Mayhem.grounds[id],el=document.createElement('button');
+  el.style.setProperty('--park',home?home.light:'#ffea49');
+  el.style.setProperty('--shade',home?home.dark:'#393583');
+  el.setAttribute('aria-pressed',park===id);
+  if(home){
+   el.appendChild(Field.preview(id,active));
+   el.appendChild(Art.thumb(id,Number(id===1),0,true))
+  }else el.innerHTML='<i aria-hidden="true">?</i>';
+  const title=home?home.name:'Random';
+  const detail=!home?'Any of 8 stadiums':!rule?'Standard pitch':active?rule.tip:rule.name+' • Off';
+  el.insertAdjacentHTML('beforeend','<strong>'+title+'</strong><span>'+detail+'</span>');
+  el.onclick=()=>{park=id;close();setup()};
+  grid.appendChild(el)
+ }
+});
+click('classic',()=>{prefs.mayhem=false;setup()});
+click('mayhem',()=>{prefs.mayhem=true;setup()});
+click('replays',()=>{prefs.replays=!prefs.replays;setup()});
+$$('#goals button').forEach(el=>el.onclick=()=>{prefs.to=Number(el.textContent);setup()});
+function ladder(){
+ const n=run.level,id=run.order[n],boss=n===6;
+ picks=[run.player,id];go('ladder');
+ $('ladder').classList.toggle('boss',boss);
+ $('ladder').style.setProperty('--venue',Field.homes[id].main);
+ $('levelText').innerHTML=(boss?'Final boss':'Match '+(n+1)+' of 7')+' • <em>'+run.points+' pts</em> • '+Field.homes[id].name;
+ $('levelRule').textContent=(prefs.mayhem?'Mayhem':'Classic')+(prefs.to===1?' • 1 goal wins':' • First to '+prefs.to);
+ for(let k=0;k<2;k++){
+  const e=$(k?'theirHero':'yourHero'),i=picks[k],h=heroes[i];
+  e.classList.toggle('longName',h.name.length>12);
+  e.textContent='';e.appendChild(Art.thumb(i,k,k?1:3));
+  e.insertAdjacentHTML('beforeend','<div><b>'+(k?(boss?'Boss':'CPU'):'You')+'</b><strong>'+h.name+'</strong></div><small>'+(prefs.mayhem?h.power:'')+'</small>')
+ }
+ $('venueTip').textContent=run.rules.effects&&Mayhem.grounds[id]?Mayhem.grounds[id].tip:'';
+ const path=$('path');path.textContent='';
+ run.order.forEach((idx,i)=>{
+  const li=document.createElement('li'),won=i<n;
+  li.className=won?'done':n===i?'now':'';
+  if(i===n)li.setAttribute('aria-current','step');
+  li.setAttribute('aria-label',(won?'Won':i===n?'Next':'Rival')+': '+heroes[idx].name);
+  li.appendChild(Art.thumb(idx,1,won?5:0,true));
+  li.insertAdjacentHTML('beforeend','<b>'+(won?icon('check'):i===6?icon('crown'):i+1)+'</b>');
+  path.appendChild(li)
+ });
+ $('fight').innerHTML=icon(boss?'crown':'play')+(boss?'Beat the boss':'Kick off');
+ icons();Announcer.pick(id)
+}
+function rules(){return {effects:prefs[stadiumKey()],mayhem:prefs.mayhem,to:prefs.to,ball:prefs.ball,replays:prefs.replays}}
+function startCup(){
+ run.rules=rules();saveCup(run);ladder()
+}
+click('fight',()=>start({...run.rules,first:0,picks:picks.slice(),stage:run.level}));
+click('cupSettings',()=>{go('setup');setup()});
+click('kickoff',()=>{
+ if(solo){
+  if(!run)run=Arcade.bracket(picks[0]);
+  if(checkpoint&&checkpoint.level>0&&!run.rules){
+   dialog('New arcade cup?','<p>This replaces your saved run at match '+(checkpoint.level+1)+'.</p><div class="actions">'+button('no','Go back')+button('yes','Start','cta')+'</div>');
+   click('no',close);click('yes',startCup)
+  }else startCup()
+ }else{
+  prefs.next=1-first;save();start({...rules(),first:1-first,picks:picks.slice()})
+ }
+});
+
+function dialog(title,body){
+ if(!modal)lastFocus=document.activeElement;
+ cancel();Music.charge(0);paused=true;Announcer.stop();modal=title;$('overlay').hidden=false;
+ $('dialog').classList.toggle('optionsPanel',title==='Settings');
+ $('dialog').classList.toggle('stadiumPanel',title==='Choose stadium');
+ $('dialog').innerHTML=button('closeDialog',icon('x'),'icon close')+'<h2 id="dialogTitle">'+title+'</h2>'+body;
+ $('closeDialog').setAttribute('aria-label','Close');click('closeDialog',close);
+ $('dialog').scrollTop=0;icons();
+ const focus=$('dialog').querySelector('.cta')||$('closeDialog');
+ focus.focus({preventScroll:true})
+}
+function close(){
+ $('overlay').hidden=true;modal=null;paused=false;
+ if(lastFocus&&lastFocus.isConnected&&!lastFocus.closest('[hidden]'))lastFocus.focus({preventScroll:true});
+ lastFocus=null;
+ if(match&&page==='match'&&match.phase!=='win')wake()
+}
+function settings(){
+ const sliders=[['master','volume-2','Master volume'],['music','music','Music'],['sfx','audio-lines','Sound effects'],['voice','mic','Announcer']];
+ const switches=[['classicCamera','orbit','Classic camera'],['low','gamepad-2','Light mode'],['mild','sparkles','Less motion']];
+ dialog('Settings','<div class="options">'+
+  '<section class="mixer" aria-label="Sound mixer"><h3>Sound mixer</h3>'+
+  sliders.map(([key,i,title])=>'<div class="level" data-level="'+key+'"><label for="'+key+'">'+icon(i)+title+'</label>'+
+   '<output for="'+key+'" id="'+key+'Read"></output>'+
+   '<input type="range" min="0" max="100" step="1" id="'+key+'"></div>').join('')+'</section>'+
+  '<section class="videoPrefs" aria-label="Game settings"><h3>Gameplay</h3>'+
+  switches.map(([key,i,title])=>button(key,icon(i)+title+'<b aria-hidden="true"></b>','toggle')).join('')+
+  '<p class="caption">Light mode saves power on older iPads.</p></section></div>'+
+  '<div class="mixActions">'+button('resetAudio',icon('rotate-ccw')+'Reset sound')+button('done','Done','cta')+'</div>');
+ function draw(key){
+  const slider=$(key),v=prefs[key];
+  slider.value=v;
+  slider.style.setProperty('--fill',v+'%');
+  slider.setAttribute('aria-valuetext',v===0?'Muted':v+'%');
+  $(key+'Read').textContent=v===0?'Off':v+'%';
+  slider.parentNode.classList.toggle('muted',v===0)
+ }
+ for(const [key] of sliders){
+  const slider=$(key);draw(key);
+  slider.oninput=()=>{
+   prefs[key]=Number(slider.value);draw(key);save()
+  };
+  slider.onchange=()=>{
+   if(key==='sfx'||key==='master')Music.fx('kick',.85);
+   if(key==='voice'&&prefs.voice)Announcer.say('shot',true)
+  }
+ }
+ click('resetAudio',()=>{
+  Object.assign(prefs,defaults);
+  for(const [key] of sliders)draw(key);
+  save();Music.fx('select')
+ });
+ for(const [key] of switches){
+  pressed($(key),prefs[key]);
+  click(key,()=>{
+   prefs[key]=!prefs[key];pressed($(key),prefs[key]);save();
+   autoLow=false;slowFor=0;resize()
+  })
+ }
+ click('done',match?pause:close)
+}
+function help(){
+ const steps=['Pick a puck','Pull back','Let go!'].map((line,i)=>{
+  const x=i===2?97:70,y=i===2?63:78;
+  return '<div><svg viewBox="0 0 190 130" aria-hidden="true"><rect height="130" width="190" fill="#1a9b61"/><path d="M145 0 V130 M120 27 H190 V103 H120 Z" stroke="#ffffff88" fill="none" stroke-width="3"/>'+
+   (i===1?'<circle r="55" cx="70" cy="78" fill="#ff172f66"/><path d="M30 105 L122 48" stroke-width="6" stroke-dasharray="8,4" stroke="white"/>':'')+
+   (i===2?'<path d="M14 85 L60 66 M33 99 L69 80" stroke="#ffdf2c" stroke-width="6"/>':'')+
+   '<circle cx="'+x+'" cy="'+y+'" r="25" fill="#ff2144" stroke="#081237" stroke-width="5"/><text fill="white" font-size="32" x="'+x+'" y="'+(y+11)+'" text-anchor="middle">R</text>'+
+   (!i?'<circle cx="70" cy="78" r="32" stroke="#fff" stroke-width="4" stroke-dasharray="4 7" fill="none"/>':'')+
+   '<circle cx="'+(i===2?148:137)+'" cy="'+(i===2?32:41)+'" r="17" fill="white" stroke="#15254f" stroke-width="2"/><path d="M136 32 L145 38 L142 48 L132 48 L129 38 Z" fill="#041335" transform="translate('+(i===2?'11 -9':'0 0')+')"/>'+
+   (i<2?'<use href="#ic-pointer" x="'+(i===0?53:12)+'" y="'+(i===0?63:86)+'" width="56" height="56" color="#fff77d"/>':'')+
+   '</svg><strong>'+line+'</strong></div>'
+ }).join('');
+ dialog('How to play','<div class="howsteps">'+steps+'</div><p>Take turns. Hit the ball into the other goal!</p>'+
+ '<p class="caption">Pull farther for more power. Slide back to cancel.<br>In Mayhem, tap your full super, then shoot!</p><div class="actions">'+button('guide',icon('sparkles')+'Balls')+button('superGuide',icon('zap')+'Supers')+button('gotIt','Got it','cta')+'</div>');
+ click('guide',ballGuide);click('superGuide',superGuide);click('gotIt',match?pause:close)
+}
+function ballGuide(){
+ const tips=['No special powers.','Burn every puck you hit and blast it away!','Freeze the first puck. Bump it free! All five? The oldest thaws.','Send pucks flying. Each one zaps the next!','Speed up on the first four bounces!','The first rival you hit joins you for your next turn.','Pull pucks along behind the ball!','Bounce harder off the walls!'];
+ const guide=balls.map((b,i)=>'<div>'+ballImg(i)+'<span><strong>'+b.name+'</strong>'+tips[i]+'</span></div>').join('');
+ dialog('Ball guide','<div class="guide">'+guide+'</div><div class="actions">'+button('superGuide',icon('zap')+'Supers')+button('done','Got it','cta')+'</div>');
+ click('superGuide',superGuide);click('done',close)
+}
+function superGuide(){
+ const guide=heroes.map(h=>'<div><span><strong>'+h.power+'</strong>'+h.tip+'</span></div>').join('');
+ dialog('Super guide','<div class="guide superGuide">'+guide+'</div><div class="actions">'+button('guide',icon('sparkles')+'Balls')+button('done','Got it','cta')+'</div>');
+ $$('.superGuide div').forEach((el,i)=>{
+  el.prepend(Art.thumb(i,i===1?1:0,0,true));el.setAttribute('aria-label',heroes[i].name+': '+el.textContent)
+ });
+ click('guide',ballGuide);click('done',close)
+}
+function matchSetup(){
+ const opt=match.opt;
+ picks=opt.picks.slice();first=1-opt.first;picker=opt.first;
+ if(run){picks[0]=run.player;first=picker=0}
+ prefs.to=opt.to;prefs.ball=opt.ball;prefs.mayhem=opt.mayhem;prefs.replays=opt.replays;
+ prefs[stadiumKey()]=!!opt.effects;
+ Announcer.stop();Music.stopCrowd();go('setup');setup()
+}
+function playerSelect(){
+ const single=!!run;
+ pickStart(single)
+}
+function pause(){
+ if(!match||match.phase==='win')return;
+ dialog('Paused','<div class="ground">'+Field.homes[match.opt.host].name+(match.venue<0?'':' • '+Mayhem.grounds[match.venue].tip)+'</div><div class="pauseGrid">'+button('resume',icon('play')+'Resume','cta')+
+  button('restart',icon('rotate-ccw')+'Restart')+button('quit',icon('house')+'Home')+
+  button('matchSetup',icon('gamepad-2')+'Match setup')+button('playerSelect',icon('users')+'Player select')+
+  button('learn',icon('circle-help')+'How to play')+button('gear2',icon('settings')+'Settings')+'</div>'+
+  (match.opt.mayhem?'<p class="hint">'+heroes[match.hero].power+' • '+heroes[match.hero].tip+'</p>':''));
+ click('resume',close);click('learn',help);click('gear2',settings);
+ click('matchSetup',()=>ask('Match setup?',matchSetup));
+ click('playerSelect',()=>ask('Player select?',playerSelect));
+ click('restart',()=>ask('Restart match?',()=>start(match.opt)));click('quit',()=>ask('Leave match?',home))
+}
+function ask(title,yes){
+ dialog(title,'<p>The score will reset.</p><div class="actions">'+button('no','Go back')+button('yes','Yes','cta')+'</div>');
+ click('no',pause);click('yes',yes)
+}
+click('how',help);click('gear',settings);click('pause',pause);click('ballInfo',ballGuide);
+click('skipBtn',()=>{if(match)match.advance()});
+$('overlay').onclick=e=>{if(e.target===$('overlay'))close()};
+window.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){
+  if(modal)close();else if(aim)cancel();else if(match)pause();else back()
+ }
+ if(modal&&e.key==='Tab'){
+  const btns=$$('#dialog button,#dialog input');
+  if(!e.shiftKey&&document.activeElement===btns[btns.length-1]){e.preventDefault();btns[0].focus()}
+  else if(e.shiftKey&&document.activeElement===btns[0]){e.preventDefault();btns[btns.length-1].focus()}
+ }
+});
+function resize(){
+ if(!field)return;
+ const w=stage.clientWidth,h=stage.clientHeight;
+ cancel();field.resize(w,h,prefs.low||autoLow);show.resize(w,h,prefs.mild);
+ if(match&&!document.hidden&&w>=h&&match.phase!=='win')render(0)
+}
+function start(options){
+ // A restart keeps the ground; a new two-player match draws a fresh host.
+ if(options.host==null)options={...options,host:solo?options.picks[1]:park==null?Math.floor(Math.random()*Field.homes.length):park};
+ cpu=null;Music.charge(0);go('match');$('winner').hidden=true;
+ if(!field){
+  field=new Field($('arena'));show=new Show(canvas,field);
+  field.onFallback=()=>{resize();wake()}
+ }
+ match=new Match(options,event);show.clear();field.setMatch(match);
+ $('powers').hidden=!options.mayhem;
+ $('powers').innerHTML=[0,1].map(k=>button('power'+k,icon('zap')+'<span></span><small><b></b></small>','power '+side(k))).join('');
+ for(const k of [0,1]){
+  const hero=heroes[options.picks[k]];
+  $(side(k)+'Name').textContent=hero.name;
+  $(side(k)+'Name').classList.toggle('longName',hero.name.length>12);
+  click('power'+k,()=>{
+   if(computerTurn()||match.turn!==k||!match.canPower||aim||modal)return;
+   show.seenTurn=true;
+   if(match.arm())Music.fx('select')
+   hud()
+  })
+ }
+ Music.scene('game');Music.fx('start');Announcer.kickoff();
+ match.kickoff();resize();wake()
+}
+function hud(){
+ const m=match,k=m.turn,p=m.phase,h=heroes[m.hero],r=m.phase==='replay';
+ $('hud').hidden=r||p==='win';$('skip').hidden=!r;
+ $('score').textContent=m.score[0]+' : '+m.score[1];
+ $('target').textContent=(solo?(run.level===6?'Boss':'Cup '+(run.level+1)+'/7')+' • ':'')+(m.clutch?'Next goal wins!':m.score.includes(m.opt.to-1)?'Match point!':'First to '+m.opt.to);
+ $('ballInfo').hidden=p==='roll';
+ $('ballInfo').innerHTML=ballImg(m.ballType)+balls[m.ballType].name+icon('circle-help');
+ for(let i=0;i<2;i++){
+  $(side(i)+'Name').classList.toggle('on',i===(p==='goal'?m.scorer:k));
+  const b=$('power'+i),ready=m.canPower&&k===i,charged=m.meters[i]>=100;
+  b.setAttribute('aria-disabled',!ready||computerTurn());b.tabIndex=ready&&!computerTurn()?0:-1;
+  b.classList.toggle('armed',ready&&m.ready);b.classList.toggle('charged',charged);pressed(b,ready&&m.ready);
+  b.querySelector('span').textContent=ready?(m.ready?'Super on!':computerTurn()?'CPU ready!':'Tap super!'):charged?'Ready!':'Super '+m.meters[i]+'%';
+  b.querySelector('b').style.width=m.meters[i]+'%';
+  b.setAttribute('aria-label',team(i)+' '+heroes[m.opt.picks[i]].power+' '+m.meters[i]+'%')
+ }
+ const bar=$('ticker');bar.className=side(k);
+ if(p==='aim'){
+  const name=h.name+(h.name.endsWith('s')?'’ turn':'’s turn');
+  bar.innerHTML=computerTurn()?'<b>CPU</b> • '+(m.ready?h.power:h.name+' is aiming'):m.ready?'<em>'+h.tip+'</em>':'<b>'+(solo?'You':team(k))+'</b> • '+(m.canPower?'Tap super!':m.round===1&&!m.played?'Pull back & release':name)
+  if(!m.played&&m.venue>=0&&!m.ready&&!computerTurn()){
+   bar.innerHTML='<b>'+team(k)+'</b> • <em>'+Mayhem.grounds[m.venue].tip+'</em>'
+  }
+ }else if(p==='moving'&&m.shot.power>=0){
+  bar.innerHTML='<b>'+icon('zap')+h.power+'</b>'
+ }else bar.textContent='';
+ icons()
+}
+
+function event(name,q){
+ const m=match;
+ field.rig.event(name,q,m);
+ show.event(name,q,m);
+ if(name==='replayHit'){if(q.force)Music.fx('slowKick',q.force/1400);return}
+ if(name==='replayGoal'){Music.fx('replayBoom',.9,q);return}
+ if(name==='points'){
+  const key=q.key,a=Mayhem.awards[key];
+  if(key==='hits'||key==='goals'||key==='banks'||m.shot.credit.goals)return;
+  const badge=document.createElement('span');
+  badge.className='awarded '+side(q.team);
+  badge.textContent=a.label+' +'+q.points;
+  const plate=$(side(q.team)+'Name'),old=plate.querySelector('.awarded');
+  if(old)old.remove();
+  plate.appendChild(badge);
+  setTimeout(()=>badge.remove(),1310);
+  return
+ }
+ if(name==='phase'){
+  if(q==='aim'||q==='win')cpu=null;
+  if(q==='roll')rollTick=-1;
+  if(q==='reveal'){
+   Music.fx('reveal');Music.fx('ball',.65,m.ballType);
+
+  }
+  if(q==='aim'){
+   Music.scene(m.clutch?'clutch':'game');Music.fx(m.canPower&&!computerTurn()?'ready':'turn',.82,m.turn);
+   if(m.lastAnnounce!==m.round){
+    m.lastAnnounce=m.round;
+    if(m.clutch&&m.opt.to!==1)Announcer.say('sudden',true);
+
+   }
+  }
+  if(q==='goal'){
+   $$('.awarded').forEach(a=>a.remove());
+   const n=m.opt.picks[m.scorer];Music.fx('goal');Music.fx('burst',1,n);Music.cheer('cheergoal');
+   if(n===6)Music.fx('chicken');
+   Announcer.say(m.shot.rail&&m.scorer===m.turn?'bank':'goal',true)
+  }
+  if(q==='replay')Music.fx('replay')
+  if(q==='win')result();
+  hud();return
+ }
+ if(name==='shot'){m.played=true;Music.fx('shoot',Math.min(1,q));return}
+ if(name==='kick'||name==='hit'||name==='wall'){
+  Music.fx(name,Math.min(1,q.v/950));
+  if(name==='kick'&&q.drive&&q.v>=1360){
+   field.rig.event('bigHit',q,m);show.event('bigHit',q,m);
+   Music.fx('crush',Math.min(1,q.v/1680))
+  }
+  if(name==='kick'&&m.ballType&&m.shot.hit&&!m.shot.sound){
+   m.shot.sound=true;Music.fx('ball',.85,m.ballType)
+  }
+ }else if(name==='super'||name==='ready'){
+  Music.fx(name,1,q);if(name==='super')hud()
+ }
+ else if(name==='near'||name==='save')Music.fx(name);
+ else if(name==='bolt'&&q.chain)Music.fx('chain',.69,q.chain);
+ else if(name==='burn'||name==='pierce')Music.fx('flame',.8);
+ else if(name==='ice'||name==='thaw')Music.fx('ball',.75,2);
+ else if(name==='ghost')Music.fx('ball',.9,5);
+ else if(name==='turbo')Music.fx('flame',.7);
+ else if(name==='flock')Music.fx('chicken');
+ else if(name==='rise')Music.fx('shoot',.9);
+ else if(name==='denied')Music.fx('crush',.62);
+ else if(name==='block')Music.fx('crush',.65);
+ else if(name==='reaction')Announcer.say(q)
+}
+function result(){
+ const w=$('winner'),k=match.winner,stats=match.stats;
+ const champion=heroes[match.opt.picks[k]].name;
+ const won=solo&&k===0,champ=won&&run.level===6;
+ if(won){
+  run.points+=stats[0].points;
+  if(champ)saveCup(null);
+  else{run.level++;saveCup(run)}
+ }
+ const action=!solo?'Rematch':champ?'New cup':won?'Next rival':'Try again';
+ Music.scene('menu');Music.fx('win');Music.cheer('cheerwin');Announcer.say(match.clutchFinish?'win':'over',true);
+ w.hidden=false;w.className=side(k)+(solo?' cupResult':'')+(champ?' cupChamp':'');
+ const high=stats[0].points===stats[1].points?-1:stats[0].points>stats[1].points?0:1;
+ const badges={goals:'goal',shots:'target',saves:'shield',tackles:'zap',banks:'sparkles',hits:'circle-play'};
+ const rows=Object.keys(Mayhem.awards).map(key=>{
+  const a=Mayhem.awards[key];
+  return '<div class="statLine '+key+'" role="row"><strong role="cell">'+stats[0][key]+'</strong>'+
+   '<div role="rowheader">'+icon(badges[key])+a.title+'<small>+'+a.pts+'</small></div>'+
+   '<strong role="cell">'+stats[1][key]+'</strong></div>'
+ }).join('');
+ const points=i=>'<strong role="cell">'+stats[i].points+'</strong>';
+ w.innerHTML=button('home',icon('house'),'icon')+
+  '<h2 id="champion">'+icon('trophy')+'<span>'+champion+(champ?' <em>wins the cup!</em>':' <em>wins!</em>')+'</span>'+icon('trophy')+'</h2>'+
+  '<div class="result"><div id="stats" role="table" aria-label="Match stats">'+
+  '<div class="columns" role="row"><span role="columnheader">Red</span><span role="columnheader">Match stats</span><span role="columnheader">Blue</span></div>'+
+  rows+'<div class="statLine totals" role="row">'+points(0)+'<div role="rowheader">Points</div>'+points(1)+'</div></div>'+
+  '<div class="actions gameActions">'+button('rematch',action,'cta')+button('endSetup','Match setup')+button('newPicks','Player select')+'</div></div>';
+ $('home').setAttribute('aria-label','Home');
+ for(let i=0;i<2;i++){
+  const h=match.opt.picks[i],winner=k===i;
+  const wing=document.createElement('div');
+  wing.className='wing '+side(i)+(winner?' champ':' runner');
+  wing.innerHTML='<div class="podium"></div><strong>'+heroes[h].name+'</strong>'+
+   (i===high?'<div class="medal">'+icon('star')+'Top points</div>':'');
+  const portrait=Art.thumb(h,i,winner?3:5);
+  wing.appendChild(portrait);w.appendChild(wing)
+ }
+ sparks(w,prefs.low||autoLow?28:64,['#fff','#ffc600','#a3eeff','#ff2476']);icons();
+ if(solo){
+  const line=champ?'Champion':won?'Match '+run.level+' won':'Match '+(run.level+1)+' of 7';
+  w.insertAdjacentHTML('beforeend','<div class="cupTotal">'+line+' • '+run.points+' cup pts</div>')
+ }
+ click('home',home);
+ click('rematch',()=>{
+  if(!solo)start({...match.opt,first:1-match.opt.first,host:null});
+  else if(champ){run=Arcade.bracket(run.player);startCup()}
+  else if(won)ladder();
+  else start(match.opt)
+ });
+ click('newPicks',playerSelect);
+ click('endSetup',()=>{
+  if(champ)run=Arcade.bracket(run.player);
+  matchSetup()
+ })
+}
+function cancel(){
+ if(!aim)return;
+ const id=aim.pointerId;aim=null;Music.charge(0);
+ if(canvas.hasPointerCapture&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)
+}
+function touchDown(e){
+ if(!match||paused||aim||computerTurn()||e.button!==0||!e.isPrimary)return;
+ const m=match,p=m.phase;
+ if(p!=='aim'){
+  if(p==='replay'||p==='reveal'&&m.t>.18||p==='roll'&&m.t>.12||p==='goal'&&m.t>.55)m.advance();
+  return
+ }
+ const pt=field.table(e.clientX,e.clientY),puck=m.nearest(pt.x,pt.y,Math.max(44,25/field.scale));
+ if(!puck)return;
+ e.preventDefault();unlock();Music.fx('tap');
+ if(canvas.setPointerCapture)try{canvas.setPointerCapture(e.pointerId)}catch(e){}
+ show.seenTurn=true;
+ aim={id:puck.id,pointerId:e.pointerId,x:e.clientX,y:e.clientY,grip:field.rig.grip(puck),dx:0,dy:0}
+}
+function pull(e){
+ if(!aim||e.pointerId!==aim.pointerId)return;
+ e.preventDefault();
+ const g=aim.grip;
+ aim.dy=(aim.y-e.clientY)/(g.scale*g.slope);
+ aim.dx=(aim.x-e.clientX)/g.scale-g.shear*aim.dy;
+ Music.charge(Math.min(1,Math.hypot(aim.dx,aim.dy)/MAX))
+}
+function release(e){
+ if(!aim||e.pointerId!==aim.pointerId)return;
+ pull(e);const a=aim;cancel();
+ if(match&&!paused)match.fire(a.id,a.dx,a.dy)
+}
+if(window.PointerEvent){
+ canvas.addEventListener('pointerdown',touchDown);
+ window.addEventListener('pointermove',pull,{passive:false});
+ window.addEventListener('pointerup',release);
+ canvas.addEventListener('lostpointercapture',e=>{if(aim&&aim.pointerId===e.pointerId)cancel()});
+ window.addEventListener('pointercancel',e=>{if(aim&&aim.pointerId===e.pointerId)cancel()});
+}else{
+ // Safari on the earliest iPads uses Touch Events. Preserve a single finger
+ // across the whole shot, including when it crosses a HUD control.
+ function finger(fn){
+  return e=>{
+   for(let i=0;i<e.changedTouches.length;i++){
+    const p=e.changedTouches[i];
+    if(aim&&aim.pointerId!==p.identifier)continue;
+    if(fn===touchDown&&e.touches.length>1)return;
+    e.preventDefault();
+    fn({clientX:p.clientX,clientY:p.clientY,pointerId:p.identifier,isPrimary:true,button:0,preventDefault(){}});
+    break
+   }
+  }
+ }
+ for(const [eventName,fn] of [['touchstart',touchDown],['touchmove',pull],['touchend',release],['touchcancel',cancel]]){
+  canvas.addEventListener(eventName,finger(fn),{passive:false})
+ }
+}
+window.addEventListener('blur',cancel);
+window.addEventListener('resize',()=>{resize();wake()});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){cancel();Music.suspend();Announcer.stop();if(match&&!modal&&match.phase!=='win')pause()}
+ else {Music.resume();wake()}
+});
+function computerTurn(){return !!(solo&&match&&match.turn===1&&match.phase==='aim')}
+function cpuTick(){
+ if(!computerTurn()){cpu=null;return}
+ const m=match;
+ if(!cpu)cpu={think:Arcade.plan(m,run.level),cmd:null,aim:null};
+ const bot=cpu;
+ if(!bot.cmd){bot.cmd=bot.think();if(!bot.cmd)return}
+ const a=bot.cmd,wait=a.boost?1.30:.89;
+ if(m.t<wait)return;
+ if(a.boost&&!m.ready){m.arm();Music.fx('select');hud()}
+ const u=clamp01((m.t-wait)/.57),pull=u*u*(3-2*u);
+ bot.aim={id:a.id,dx:a.dx*pull,dy:a.dy*pull};
+ Music.charge(Math.min(1,Math.hypot(bot.aim.dx,bot.aim.dy)/MAX));
+ if(m.t<wait+.84)return;
+ Music.charge(0);cpu=null;
+ m.fire(a.id,a.dx,a.dy)
+}
+function clamp01(x){return Math.max(0,Math.min(1,x))}
+function render(dt){
+ const guide=aim||(cpu&&cpu.aim);
+ const power=guide?Math.min(1,Math.hypot(guide.dx,guide.dy)/MAX):0;
+ field.prepare(match,dt,power,prefs.mild,prefs.classicCamera);field.render(match);show.draw(match,guide,dt)
+}
+function wake(){
+ if(!match||frame||paused||match.phase==='win'||document.hidden)return;
+ lastFrame=0;frame=requestAnimationFrame(tick)
+}
+function tick(now){
+ frame=0;
+ if(!match||paused||document.hidden||field.w<field.h||match.phase==='win')return;
+ const sec=lastFrame?(now-lastFrame)*.001:1/60;
+ if(lastFrame&&(prefs.low||autoLow||match.phase==='aim'&&!aim&&match.t>1.25)&&sec<.030){
+  frame=requestAnimationFrame(tick);return
+ }
+ lastFrame=now;
+ if(!prefs.low&&!autoLow){
+  slowFor=Math.max(0,slowFor+(sec>.045?Math.min(.1,sec):-sec*.5));
+  if(slowFor>1.4&&!aim){autoLow=true;resize()}
+ }
+ const dt=Math.min(.067,sec);
+ // Bend presentation time only. The collision solver still steps at 180 Hz
+ // and replay samples retain their original simulation timestamps.
+ const age=field.rig.bigAge;
+ const slow=!prefs.mild&&match.phase==='moving'?Math.max(0,Math.min(dt,.128-age)):0;
+ match.update(dt-slow*.78);
+ if(solo)cpuTick();
+ if(match.phase==='roll'&&Math.floor(match.t*13)!==rollTick){
+  rollTick=Math.floor(match.t*13);Music.fx('roll',match.t/1.13)
+ }
+
+ if(match.phase!=='win'){
+  render(dt);frame=requestAnimationFrame(tick)
+ }
+}
+home();
+})();

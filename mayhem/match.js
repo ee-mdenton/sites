@@ -1,0 +1,661 @@
+/* Pool Soccer Mayhem. The simulation is independent of drawing and input. */
+(function (root) {
+'use strict';
+const heroes = [
+ ['Rexton','Rocket Rush','Blast through two blockers!','R','#ff7321'],
+ ['Bevin','Thunder Lock','Zap two guards aside and stun them!','B','#44eaff'],
+ ['Rex Rampage','Meteor Stomp','Blast rivals away from the ball!','X','#aeff27'],
+ ['Captain Nova','Star Shield','Block the next shot on your goal!','N','#ea65ff'],
+ ['King Jam','Royal Dunk','Hit forward. Carry it down a clear lane!','K','#ffb82c'],
+ ['Trey Buckets','Three Pointer','Lob the ball over a whole crowd!','3','#28f1cd'],
+ ['Scratch McButts','Magic Curve','Bend the ball toward an open corner!','S','#ef89ff'],
+ ['Chomper','Tidal Wave','Sweep rivals to the sidelines!','C','#2fcdff']
+].map(([name,power,tip,letter,tint])=>({name,power,tip,letter,tint}));
+const balls = [
+ ['Classic','Normal speed and bounce.','#ffffff'],
+ ['Fireball','Send pucks flying in flames!','#ff6227'],
+ ['Ice Ball','Freeze the first puck. Bump to thaw!','#84faff'],
+ ['Lightning','Hit a puck to start a zap chain!','#ffec32'],
+ ['Rainbow','Speed up with each bounce!','#ff77dc'],
+ ['Ghost','Borrow a rival for your next shot!','#dbcaff'],
+ ['Black Hole','Drag pucks in your trail!','#bb66ff'],
+ ['Basketball','Big wall bounces!','#ff922f']
+].map(([name,tip,color])=>({name,tip,color}));
+// Match points are a separate contest. No influence on turns, powers or the score.
+const awards=Object.freeze({
+ goals:{title:'Goals',label:'Goal',pts:100},
+ shots:{title:'On target',label:'On target',pts:30},
+ saves:{title:'Saves',label:'Save',pts:100},
+ tackles:{title:'Tackles',label:'Tackle',pts:50},
+ banks:{title:'Bank goals',label:'Bank goal',pts:50},
+ hits:{title:'Ball hits',label:'Ball hit',pts:10}
+});
+function sheet(){return {goals:0,shots:0,saves:0,tackles:0,banks:0,hits:0,points:0,turns:0}}
+const W=500,H=284,G=121,R=28,S=20,STEP=1/180,MAX=144,CELEBRATE=2.26;
+const norm=Math.hypot,abs=Math.abs,sign=Math.sign;
+function body(x,y,team,id) {
+ return {x,y,team,id,vx:0,vy:0,h:0,r:team===2?S:R,m:team===2?1.52:2,spin:0,ice:false}
+}
+function lineup(){
+ const out=[];
+ for(let k=0;k<2;k++) {
+  const positions=[[436,0],[323,-154],[323,154],[180,-78],[180,78]];
+  positions.forEach(([x,y],i)=>out.push(body(k?x:-x,y,k,i+k*5)));
+ }
+ out.push(body(0,0,2,10));
+ return out
+}
+function limit(p,cap){
+ const v=norm(p.vx,p.vy);
+ if(v>cap){p.vx*=cap/v;p.vy*=cap/v}
+}
+const grounds={
+ 0:{name:'Turbo Rails',tip:'Bank off orange rails for speed!',start:115,end:350},
+ 6:{name:'Chicken Run',tip:'Hit a coop to send chickens across!',width:86,duration:.96,spread:t=>32+49*Math.sin(Math.PI*t)},
+ 7:{name:'Shallow Water',tip:'Pucks slide farther. The ball slows down.',puck:1.56,ball:1.15}
+};
+class Match {
+ constructor(options,send=()=>{}){
+  this.opt=options;this.send=send;this.score=[0,0];this.stats=[sheet(),sheet()];this.meters=[50,50];
+  this.turn=options.first||0;this.phase='new';this.t=0;this.bag=[];
+  this.ballType=-1;this.pieces=lineup();this.ready=false;this.round=0;this.move=0;this.freezeCount=0;this.shields=[false,false];
+ }
+ // An on-target ball has to be going our way and actually have the range.
+ // Integrate dv/dt = -drag*v - 76 using the current surface.
+ threat(x,y,vx,vy){
+  const dir=this.turn?-1:1,forward=vx*dir;
+  if(forward<=0)return false;
+  const dx=W-dir*x,d=norm(vx,vy);
+  if(abs(y+vy*dx/forward)>G-S)return false;
+  const drag=this.venue===7?grounds[7].ball:1;
+  return dx<=(d-76/drag*Math.log1p(d*drag/76))/drag*forward/d
+ }
+ award(k,key){
+  const s=this.shot,stats=this.stats[k],value=awards[key].pts;
+  if(s.credit[key])return;
+  s.credit[key]=true;stats[key]++;stats.points+=value;
+  s.earned[k]+=value;
+  this.send('points',{team:k,key,points:value,total:stats.points})
+ }
+ get hero(){return this.opt.picks[this.turn]}
+ get ball(){return this.pieces[10]}
+ get clutch(){return this.score.every(n=>n===this.opt.to-1)}
+ get canPower(){return this.opt.mayhem&&this.meters[this.turn]>=100&&this.phase==='aim'}
+ phaseTo(p){this.t=0;this.phase=p;this.send('phase',p)}
+ kickoff(){
+  this.round++;this.freezeCount=0;this.shields=[false,false];this.pieces=lineup();this.ready=false;this.replay=null;this.shot=null;this.cut=null;
+  if(!this.opt.mayhem){this.ballType=0;this.aim();return}
+  if(this.opt.ball>0){this.ballType=this.opt.ball;this.phaseTo('reveal');return}
+  if(!this.bag.length){
+   this.bag=[1,2,3,4,5,6,7];
+   for(let i=6;i>0;i--){let j=Math.floor(Math.random()*(i+1));[this.bag[i],this.bag[j]]=[this.bag[j],this.bag[i]]}
+   if(this.bag[6]===this.ballType)this.bag.reverse()
+  }
+  this.ballType=this.bag.pop();this.phaseTo('roll')
+ }
+ // Ownership is temporary for a haunted puck. Keep the original side on
+ // the piece so that returning it never depends on the order of events.
+ owner(p){return p.borrow==null?p.team:p.borrow}
+ playable(p,k=this.turn){return this.owner(p)===k&&!p.ice&&!p.stun}
+ thaw(p){
+  if(!p.ice)return;
+  p.ice=false;p.frozenAt=0;this.send('thaw',p)
+ }
+ ensureMove(k){
+  let oldest=null,locked=null;
+  for(const p of this.pieces){
+   if(this.owner(p)!==k)continue;
+   if(this.playable(p,k))return;
+   if(p.ice&&(!oldest||p.frozenAt<oldest.frozenAt))oldest=p;
+   if(p.stun)locked=p
+  }
+  if(oldest){this.thaw(oldest);oldest.stun=false}
+  else if(locked)locked.stun=false
+ }
+ freeze(p){
+  if(p.ice)return;
+  p.ice=true;p.frozenAt=++this.freezeCount;p.vx=p.vy=0;
+  this.send('ice',p);this.ensureMove(this.owner(p))
+ }
+ // Effects end on the specified player's shot, never on a wall-clock
+ // timer. Skipping a replay, pausing and slow devices get the same rules.
+ finishEffects(){
+  for(const p of this.pieces){
+   if(p.team===2)continue;
+   p.m=2;
+   if(p.stun&&this.owner(p)===this.turn)p.stun=false;
+   if(p.borrow===this.turn&&p.borrowedAt<this.move){
+    p.borrow=null;this.send('returned',p)
+   }
+  }
+  this.shields[1-this.turn]=false;
+  this.ensureMove(1-this.turn)
+ }
+ borrow(p){
+  if(this.pieces.filter(q=>this.playable(q,1-this.turn)).length<=1)return;
+  p.borrow=this.turn;p.borrowedAt=this.move;p.stun=false;
+  this.send('ghost',p)
+ }
+ aim(){this.ensureMove(this.turn);this.shot=null;this.ready=false;this.phaseTo('aim')}
+ arm(){if(this.canPower)this.ready=!this.ready;return this.ready}
+ nearest(x,y,reach){
+  let best=null,d=reach;
+  for(const p of this.pieces)if(this.playable(p)){
+   const dist=norm(p.x-x,p.y-y);if(dist<d){d=dist;best=p}
+  }
+  return best
+ }
+ // Use the same target selection for the aiming preview and the shot.
+ guards(){
+  const x=this.turn?-W:W,rank=q=>norm(x-q.x,q.y);
+  const list=this.pieces.filter(q=>this.playable(q,1-this.turn));
+  list.sort((a,b)=>rank(a)-rank(b));
+  return list.slice(0,Math.max(0,Math.min(2,list.length-1)))
+ }
+ // Only these three home grounds have rules. Layout is shared with the art.
+ get venue(){return this.opt.effects&&grounds[this.opt.host]?this.opt.host:-1}
+ rail(p,side,impact){
+  const s=this.shot,x=abs(p.x);
+  if(this.venue===0&&x>=grounds[0].start&&x<=grounds[0].end&&impact>95){
+   const hits=s.boosts||(s.boosts=[]);
+   if(hits[p.id]>=2)return;
+   hits[p.id]=(hits[p.id]||0)+1;
+   p.vx*=1.45;p.vy*=1.45;
+   limit(p,p===this.ball?2450:2550);
+   this.send('turbo',{x:p.x,y:side*H})
+  }else if(this.venue===6&&x<=grounds[6].width&&impact>60&&!s.flock){
+   s.flock={start:s.elapsed,side,touched:[]};
+   this.send('flock',{x:0,y:side*H})
+  }
+ }
+ runFlock(){
+  const flock=this.shot.flock,t=(this.shot.elapsed-flock.start)/grounds[6].duration;
+  if(t>=1)return;
+  const side=flock.side,y=side*H*(1-2*t),spread=grounds[6].spread(t);
+  for(const p of this.pieces){
+   if(p.team===2||flock.touched[p.id]||abs(p.y-y)>43||p.h>25)continue;
+   const lane=Math.max(-2,Math.min(2,Math.round(p.x/spread)));
+   if(norm(p.x-lane*spread,p.y-y)>43)continue;
+   flock.touched[p.id]=true;this.thaw(p);
+   p.vx+=lane*105;p.vy-=side*670;
+   this.send('feathers',p)
+  }
+ }
+ // A cut picks a corner; a straight shot still has to beat the keeper.
+ dunkTarget(nx,ny,y=this.ball.y){
+  const dir=this.turn?-1:1;
+  const projected=y+ny*(W-dir*this.ball.x)/Math.max(.18,dir*nx);
+  return abs(projected)<14?0:sign(projected)*64
+ }
+ dunkLane(t){return t*t*(3-2*t)}
+ launchDunk(){
+  const s=this.shot,b=this.ball,p=this.pieces[s.id],hit=s.impact,dir=this.turn?-1:1;
+  if(hit.id!==p.id||s.dunkAim==null||hit.force<55)return;
+  const x=dir*W,y=s.dunkAim,distance=norm(x-b.x,y-b.y);
+  if(distance<36||W-dir*b.x<35&&abs(b.y)>G-S)return;
+  const time=Math.max(.28,Math.min(.86,distance/1000+.11));
+  s.dunk={start:s.elapsed,time,px:p.x,py:p.y,bx:b.x,by:b.y,x,y,dir};
+  this.send('rise',p)
+ }
+ flyDunk(){
+  const s=this.shot,d=s.dunk,b=this.ball,p=this.pieces[s.id];
+  const u=Math.min(1,(s.elapsed-d.start)/d.time),height=Math.sin(u*Math.PI);
+  // Steer both bodies through real space in small steps. They can be
+  // intercepted throughout the jump; the regular goal and shield rules apply.
+  const to=(q,x,y,h)=>{
+   q.vx=(x-q.x)/STEP;q.vy=(y-q.y)/STEP;q.h=h
+  };
+  to(b,u===1?d.x:d.bx+(d.x-d.bx)*u,d.by+(d.y-d.by)*this.dunkLane(u),height*117);
+  // Gather the ball above the carrier rather than dragging the trailing shoulder through the next lane.
+  const gather=Math.min(1,u*5);
+  to(p,d.bx+(d.x-d.bx)*u+(d.px-d.bx)*(1-gather)-d.dir*28*gather,
+     d.by+(d.y-d.by)*this.dunkLane(Math.max(0,u-28*gather/Math.max(100,abs(d.x-d.bx))))+(d.py-d.by)*(1-gather),height*80);
+  b.x+=b.vx*STEP;b.y+=b.vy*STEP;b.spin+=b.vx*STEP/S;
+  p.x+=p.vx*STEP;p.y+=p.vy*STEP
+ }
+ dropDunk(blocker){
+  const s=this.shot,d=s.dunk;
+  if(!d)return;
+  const p=this.pieces[s.id],b=this.ball;
+  s.dunk=null;s.contactFrame=true;
+  p.h=b.h=0;
+  // If a shoulder clips the carrier first, knock the ball loose too.
+  if(blocker){
+   b.vx=-d.dir*320;b.vy=(b.y>=blocker.y?1:-1)*410;
+   if(this.owner(blocker)!==this.turn)s.tackle=true
+  }
+  this.send('denied',b)
+ }
+ corner(){
+  const dir=this.turn?-1:1;
+  let bias=0;
+  for(const q of this.pieces)if(this.owner(q)===1-this.turn){
+   bias+=q.y/(.12+Math.hypot(W-dir*q.x,q.y)/160)
+  }
+  return bias>0?-80:80
+ }
+ fire(id,dx,dy){
+  const d=norm(dx,dy), p=this.pieces[id];
+  if(this.phase!=='aim'||!p||!this.playable(p)||d<10||!Number.isFinite(d))return false;
+  const power=this.canPower&&this.ready?this.hero:-1;
+  const v=(130+Math.min(d/MAX,1)*1720)*(power===0?1.39:1);
+  this.move++;
+  const s=this.shot={id,power,elapsed:0,hit:false,first:false,used:false,
+    bolts:[],fire:[],zaps:0,banks:0,curve:false,save:false,near:false,settle:0,tick:0,
+    rail:false,reaction:null,reacted:false,credit:{},earned:[0,0],tackle:false};
+  this.stats[this.turn].turns++;
+  this.ready=false;this.replay=[];this.acc=0;this.record();
+  p.vx=dx/d*v; p.vy=dy/d*v;
+  this.phaseTo('moving');
+  if(power>=0){
+   this.meters[this.turn]=0;
+   const b=this.ball,dir=this.turn?-1:1;
+   const rivals=this.pieces.filter(q=>this.owner(q)===1-this.turn);
+   if(power===0){
+    s.rockets=2;s.rocketed=[];p.m=7
+   }else if(power===1){
+    // Disable the guards closest to their own net, but leave a legal move.
+    for(const q of this.guards()){
+     q.stun=true;
+     q.vy=(sign(q.y)||(q.id%2?1:-1))*465;
+     this.send('bolt',{x:p.x,y:p.y,tx:q.x,ty:q.y,id:q.id})
+    }
+   }else if(power===2){
+    this.wave(b,450,1750,true,'meteor')
+   }else if(power===3){
+    this.shields[this.turn]=true;this.send('shield',{side:this.turn})
+   }else if(power===7){
+    s.tide=[];
+    for(const q of rivals){
+     s.tide[q.id]=true;
+     this.thaw(q);q.vy=(sign(q.y)||(q.id%2?1:-1))*940;
+     q.vx=dir*-260
+    }
+    this.send('wave',{x:b.x,y:b.y,kind:'tide'})
+   }
+   this.send('super',power)
+  }
+  this.send('shot',d/MAX);
+  return true
+ }
+ wave(center,radius,force,rivals,kind){
+  this.send('wave',{x:center.x,y:center.y,kind});
+  for(const p of this.pieces){
+   if(p.team===2||(rivals&&this.owner(p)===this.turn))continue;
+   const dx=p.x-center.x,dy=p.y-center.y,d=norm(dx,dy);
+   if(d>0&&d<radius){
+    this.thaw(p);const push=force*(1-.72*d/radius)/d;p.vx+=dx*push;p.vy+=dy*push;
+    if(kind==='bolt')this.send('bolt',{x:center.x,y:center.y,tx:p.x,ty:p.y})
+   }
+  }
+ }
+ record(){
+  const f=new Float32Array(45);
+  for(const p of this.pieces){const i=p.id*4;f[i]=p.x;f[i+1]=p.y;f[i+2]=p.h;f[i+3]=p.spin}
+  f[44]=this.shot.elapsed;this.replay.push(f)
+ }
+
+ sample(t,out){
+  const a=this.replay;
+  let j=a.length-1;while(j>1&&a[j-1][44]>t)j--;
+  const l=a[j-1],h=a[j],blend=Math.min(1,Math.max(0,(t-l[44])/(h[44]-l[44]||1)));
+  for(let i=0;i<44;i++)out[i]=l[i]+blend*(h[i]-l[i]);
+  return out
+ }
+ specialHit(){
+  const s=this.shot,b=this.ball;
+  if(s.first)return;
+  s.first=true;
+  if(s.power===0){
+   b.vx*=1.19;b.vy*=1.19
+  }
+  if(s.power===4)this.launchDunk();
+  if(s.power===5){
+   s.jumpTime=s.elapsed;
+   this.send('jump',b)
+  }
+  if(s.power===6){s.curve=true;s.corner=this.corner()}
+  if(this.ballType===1){b.vx*=1.45;b.vy*=1.45;this.send('wave',{x:b.x,y:b.y,kind:'fire'})}
+ }
+ // Only a ball already in flight applies a payload. The launcher is
+ // not its first target. A real second impact may hit either team.
+ payload(p,nx,ny,wasIce){
+  const s=this.shot,b=this.ball;
+  if(this.ballType===2&&!s.used){
+   s.used=true;
+   if(!wasIce)this.freeze(p)
+  }else if(this.ballType===3){
+   this.zap(b,p,nx,ny)
+  }else if(this.ballType===1&&s.fire[p.id]==null){
+   s.fire[p.id]=s.elapsed;
+   this.thaw(p);
+   this.kickAway(p,nx,ny,1910);
+   this.send('burn',p)
+  }else if(this.ballType===5&&!s.used&&this.owner(p)!==this.turn){
+   s.used=true;this.borrow(p)
+  }
+ }
+ kickAway(p,nx,ny,speed){
+  const gain=Math.max(0,speed-p.vx*nx-p.vy*ny);
+  p.vx+=nx*gain;p.vy+=ny*gain;limit(p,2550)
+ }
+ zap(from,to,nx,ny){
+  const s=this.shot;
+  if(s.bolts[to.id]!=null)return;
+  this.thaw(to);s.bolts[to.id]=s.elapsed;
+  this.kickAway(to,nx,ny,Math.max(975,1550-s.zaps*72));
+  this.send('bolt',{x:from.x,y:from.y,tx:to.x,ty:to.y,id:to.id,from:from.id,chain:++s.zaps})
+ }
+ collide(a,b){
+  const dx=b.x-a.x,dy=b.y-a.y,rr=a.r+b.r,d2=dx*dx+dy*dy;
+  if(d2>=rr*rr)return;
+  const s=this.shot,isBall=b.team===2,rival=this.owner(a)!==this.turn;
+  if(s.dunk){
+   if(isBall&&a.id===s.id)return;
+   if(isBall)this.dropDunk();
+   else if(a.id===s.id||b.id===s.id)this.dropDunk(a.id===s.id?b:a)
+  }
+  if(isBall&&s.rocketed&&s.elapsed-s.rocketed[a.id]<.078&&this.phase==='moving')return;
+  if(isBall&&s.jumpTime!=null&&s.elapsed-s.jumpTime<.235&&this.phase==='moving')return;
+  const d=Math.sqrt(d2),nx=d?dx/d:1,ny=d?dy/d:0;
+  const rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny,wasIce=a.ice;
+  if(isBall&&s.power===4&&!s.hit&&a.id===s.id&&rel>55){
+   // Rewind the tiny penetration to the exact contact shown by the aim guide.
+   const vx=a.vx-b.vx,vy=a.vy-b.vy,v=norm(vx,vy);
+   const along=(dx*vx+dy*vy)/v,back=(Math.sqrt(along*along+rr*rr-d2)-along)/v;
+   const fx=(dx+vx*back)/rr,fy=(dy+vy*back)/rr;
+   if(fx*(this.turn?-1:1)>=.18)s.dunkAim=this.dunkTarget(fx,fy)
+  }
+  if(rel>8){
+   this.thaw(a);this.thaw(b)
+  }
+  const ia=a.ice?0:1/a.m,ib=b.ice?0:1/b.m;
+  if(!ia&&!ib)return;
+  const sep=(rr-d)/(ia+ib);
+  a.x-=nx*sep*ia;a.y-=ny*sep*ia;b.x+=nx*sep*ib;b.y+=ny*sep*ib;
+  if(rel<=0)return;
+  const impulse=(isBall?1.99:1.91)*rel/(ia+ib);
+  const oldX=b.vx,oldY=b.vy,drive=isBall&&!s.hit&&!rival;
+  const incoming=isBall&&(s.hit||oldX*nx+oldY*ny< -8)&&!drive;
+  a.vx-=impulse*nx*ia;a.vy-=impulse*ny*ia;
+  b.vx+=impulse*nx*ib;b.vy+=impulse*ny*ib;
+  if(rel>8&&isBall&&incoming){
+   if(s.rockets>0&&rival&&s.rocketed[a.id]==null){
+    s.rockets--;s.rocketed[a.id]=s.elapsed;
+    // Peel the blocker off the shot line; give it time to clear the ball.
+    const side=nx*oldY-ny*oldX>=0?1:-1;
+    a.vx=ny*side*1650;a.vy=-nx*side*1650;
+    this.kickAway(a,-nx,-ny,1590);
+    b.vx=oldX*.94;b.vy=oldY*.94;
+    this.send('pierce',a)
+   }
+   this.payload(a,-nx,-ny,wasIce)
+  }else if(!isBall&&rel>8&&this.ballType===3){
+   if(s.bolts[a.id]!=null)this.zap(a,b,nx,ny);
+   else if(s.bolts[b.id]!=null)this.zap(b,a,-nx,-ny)
+  }
+  if(isBall&&(!s.touch||drive&&rel>25)){
+   const mark={at:s.elapsed,id:a.id,x:b.x,y:b.y,nx,ny,force:rel};
+   if(!s.touch)s.touch=mark;
+   if(drive&&rel>25)s.impact=mark;
+   s.contactFrame=true
+  }
+  if(isBall&&rel>25){
+   if(!s.hit&&!rival){
+    s.hit=true;this.specialHit();
+    if(rel>110)this.award(this.turn,'hits')
+   }
+   if(!rival&&s.hit&&this.threat(b.x,b.y,b.vx,b.vy)){
+    this.award(this.turn,'shots');
+    if(drive&&rel>1120)this.react('shot',1)
+   }
+   if(rival&&s.hit){
+    const stopped=oldX*(this.turn?-1:1)>0&&b.vx*oldX<=0;
+    const nearGoal=a.x*(this.turn?-1:1)>W-155&&abs(a.y)<G+R;
+    const onFrame=this.threat(b.x,b.y,oldX,oldY);
+    if(onFrame)this.award(this.turn,'shots');
+    if(!s.save&&nearGoal&&onFrame&&!this.threat(b.x,b.y,b.vx,b.vy)){
+     s.save=true;this.send('save',a);this.react('save',4)
+    }else if(stopped&&rel>430&&abs(oldX)>340){
+     s.tackle=true;this.react('tackle',2)
+    }
+   }
+  }
+  if(rel>65)this.send(isBall?'kick':'hit',{x:a.x+nx*a.r,y:a.y+ny*a.r,v:rel,drive})
+ }
+ // A direct shot, block or save can all occur in a fraction of a second.
+ // Hold the call briefly so the better play wins, and goals take priority.
+ react(key,rank){
+  const s=this.shot;
+  if(!s.reacted&&(!s.reaction||rank>s.reaction.rank))
+   s.reaction={key,rank,at:s.elapsed+(rank===1?.62:.30)}
+ }
+ walls(p){
+  const ball=p.team===2,s=this.shot,side=sign(p.x),bounce=ball?(this.ballType===7?1.06:.94):.84;
+  let impact=0;
+  if(abs(p.y)>H-p.r){
+   const dir=sign(p.y);p.y=dir*(H-p.r);
+   if(p.vy*dir>0){
+    impact=abs(p.vy);
+    if(s.tide&&s.tide[p.id]){
+     p.vy*=-.12;s.tide[p.id]=false
+    }else p.vy*=-bounce;
+    if(ball&&s.hit&&impact>70)s.rail=true;
+    if(this.opt.effects&&!s.landing)this.rail(p,dir,impact)
+   }
+  }
+  if(ball&&abs(p.x)>W-S-5&&abs(p.y)<=G){
+   // Round posts close the gap to the end boards.
+   const dx=p.x-side*W,dy=p.y-(sign(p.y)||1)*G,d=norm(dx,dy);
+   if(d<S+4&&d>0){
+    const nx=dx/d,ny=dy/d,rel=p.vx*nx+p.vy*ny;
+    p.x+=nx*(S+4-d);p.y+=ny*(S+4-d);
+    if(rel<0){if(s.dunk)this.dropDunk();impact=-rel;p.vx-=1.94*nx*rel;p.vy-=1.94*ny*rel;
+     if(!s.near&&impact>120){s.near=true;this.send('near',p);this.react('post',3)}
+    }
+   }
+   const goalTeam=side>0?1:0;
+   if(abs(p.x)>=W-S&&abs(p.y)<G-S+1&&this.shields[goalTeam]&&side*p.vx>0){
+    if(s.dunk)this.dropDunk();
+    this.shields[goalTeam]=false;p.x=side*(W-S-1);p.vx=-side*Math.max(660,abs(p.vx)*1.07);
+    this.send('block',{side:goalTeam,x:p.x,y:p.y});
+    if(goalTeam!==this.turn){s.save=true;this.send('save',p);this.react('save',4)}
+    return
+   }
+   if(abs(p.x)>=W&&abs(p.y)<G-S+1){this.goal(p.x>0?0:1);return}
+  }else if(abs(p.x)>W-p.r){
+   p.x=side*(W-p.r);
+   if(ball&&s.dunk)this.dropDunk();
+   if(p.vx*side>0){impact=abs(p.vx);p.vx*=-bounce}
+  }
+  if(impact>70){
+   this.send('wall',{x:p.x,y:p.y,v:impact,ball});
+   if(ball){
+    s.banks++;
+    if(s.hit&&this.threat(p.x,p.y,p.vx,p.vy))this.award(this.turn,'shots');
+    if(this.ballType===4&&s.banks<=4){p.vx*=1.28;p.vy*=1.28}
+   }
+  }
+ }
+ step(){
+  const s=this.shot,b=this.ball;
+  s.tick++;s.elapsed=s.tick*STEP;
+  if(s.flock)this.runFlock();
+  if(s.dunk)this.flyDunk();
+  if(s.hit&&s.curve){
+   const targetX=this.turn===0?W:-W,dir=sign(targetX),speed=norm(b.vx,b.vy);
+   const goal=Math.atan2(s.corner-b.y,targetX-b.x),current=Math.atan2(b.vy,b.vx);
+   const turn=Math.atan2(Math.sin(goal-current),Math.cos(goal-current));
+   const angle=current+Math.min(.036,Math.max(-.036,turn));
+   if(speed>75&&s.elapsed-s.impact.at<.72){b.vx=Math.cos(angle)*speed;b.vy=Math.sin(angle)*speed}
+  }
+  if(s.hit&&!s.dunk&&this.ballType===6){
+   // Gravity Trail: pull the wake, not the defenders directly in front.
+   // Ease out before the final roll so a swarm cannot keep batting it away.
+   const speed=norm(b.vx,b.vy);
+   s.gravity=Math.min(1,Math.max(0,(speed-190)/280));
+   if(s.gravity>0)for(const p of this.pieces)if(p!==b){
+    const dx=b.x-p.x,dy=b.y-p.y,d=norm(dx,dy);
+    if(d<=R+S||d>=260)continue;
+    const behind=(dx*b.vx+dy*b.vy)/(speed*d);
+    const wake=Math.min(1,Math.max(0,1.8*behind+.2));
+    const f=STEP*3760*s.gravity*wake*(1-d/260)/d;
+    p.vx+=dx*f;p.vy+=dy*f
+   }
+  }
+  if(s.jumpTime!=null)b.h=95*Math.sin(Math.PI*Math.min(1,(s.elapsed-s.jumpTime)/.31));
+  for(const p of this.pieces){
+   const ball=p===b;
+   if(s.dunk&&(ball||p.id===s.id))continue;
+   limit(p,ball?2450:2550);
+   const v=norm(p.vx,p.vy);
+   // Let the ball carry farther without changing the shot or its final stop.
+   const drag=this.venue===7?(ball?grounds[7].ball:grounds[7].puck):(ball?1:2.14);
+   // Apply rolling friction without erasing small per-step accelerations
+   // from a black hole before they have had a chance to accumulate.
+   const damp=v>0?Math.max(0,1-STEP*(drag+76/v)):0;
+   p.x+=p.vx*STEP;p.y+=p.vy*STEP;
+   if(ball)p.spin+=(p.vx+.45*p.vy)*STEP/S;
+   p.vx*=damp;p.vy*=damp;
+  }
+  for(let i=0;i<10;i++)for(let j=i+1;j<=10;j++)this.collide(this.pieces[i],this.pieces[j]);
+  for(const p of this.pieces)this.walls(p);
+  if(this.phase!=='moving')return;
+  if(s.reaction&&!s.reacted&&s.elapsed>=s.reaction.at){
+   s.reacted=true;
+   if(abs(b.x)<W-110||b.vx*b.x<=0||abs(b.y)>G)this.send('reaction',s.reaction.key)
+  }
+  if(s.tick%3===0||s.contactFrame){this.record();s.contactFrame=false}
+  const moving=this.pieces.some(p=>abs(p.vx)>6||abs(p.vy)>6);
+  s.settle=moving||s.dunk||s.flock&&s.elapsed-s.flock.start<grounds[6].duration?0:s.settle+STEP;
+  if(s.settle>.11||s.elapsed>6)this.endTurn()
+ }
+
+ refill(){
+  if(!this.opt.mayhem)return;
+  const k=this.turn,s=this.shot,was=this.meters[k];
+  if(s.power<0)this.meters[k]=Math.min(100,was+22+(s.hit?12:0)+(this.score[k]<this.score[1-k]?13:0));
+  if(this.meters[k]===100&&was<100)this.send('ready',k)
+ }
+ endTurn(){
+  const k=this.turn,s=this.shot;
+  for(const p of this.pieces){
+   p.h=p.vx=p.vy=0;
+   if(p.team!==2)p.m=2
+  }
+  // Land a lob cleanly even when the ball stopped on a defender.
+  s.landing=true;s.dunk=null;s.jumpTime=null;s.rocketed=null;s.used=true;
+  for(let n=0;n<16;n++){
+   for(let i=0;i<10;i++)for(let j=i+1;j<=10;j++)this.collide(this.pieces[i],this.pieces[j]);
+   for(const p of this.pieces)this.walls(p);
+   if(this.phase!=='moving')return
+  }
+  // One defensive bonus per attempt, credited to the actual defending
+  // side only after play settles. No 'save' for a ball that trickled in.
+  if(s.save)this.award(1-k,'saves');
+  else if(s.tackle)this.award(1-k,'tackles');
+  this.refill();this.finishEffects();this.turn=1-k;this.aim()
+ }
+ goal(k){
+  if(this.phase!=='moving')return;
+  if(this.shot.dunk){this.shot.slam=true;this.ball.h=this.pieces[this.shot.id].h=0}
+  this.clutchFinish=this.clutch;this.scorer=k;this.score[k]++;
+  this.award(k,'goals');
+  if(k===this.turn&&this.shot.hit){
+   this.award(k,'shots');
+   if(this.shot.rail)this.award(k,'banks')
+  }
+  this.record();this.refill();
+  this.meters[1-k]=Math.min(100,this.meters[1-k]+20);
+  this.winner=this.score[k]>=this.opt.to?k:null;
+  this.phaseTo('goal')
+ }
+ // Build the replay clock from the recorded hit and the ball's path, not
+ // from the last N seconds. A bank or a winding curve keeps its wind-up.
+ planReplay(){
+  const s=this.shot,end=s.elapsed,a=this.replay;
+  const contact=s.impact||s.touch||{at:0,id:s.id,x:a[0][40],y:a[0][41],force:0};
+  const hit=Math.min(contact.at,end);
+  let total=0,prevX=contact.x,prevY=contact.y,prevT=hit;
+  const spans=[];
+  for(const f of a){
+   if(f[44]<=hit+.000001)continue;
+   const ds=norm(f[40]-prevX,f[41]-prevY);
+   if(ds>.00001)spans.push({t:prevT,end:f[44],ds,start:total});
+   total+=ds;prevX=f[40];prevY=f[41];prevT=f[44]
+  }
+  let half=(end+hit)/2;
+  for(const p of spans)if(p.start+p.ds>=total/2){
+   half=p.t+(p.end-p.t)*(total*.5-p.start)/p.ds;break
+  }
+  half=Math.min(end,Math.max(hit,half));
+  // Time in the recording (source) vs time on screen (wall). A small
+  // interval around the collision plays at about 1/7 speed. Ease out of
+  // the close-up, then accelerate through the halfway marker.
+  const from=this.from=Math.max(0,hit-.32),inPoint=Math.max(from,hit-.048);
+  const outPoint=Math.min(hit+.070,hit+(half-hit)*.65);
+  const keys=[[0,from]];
+  let wall=0;
+  const add=(source,duration)=>{
+   if(source<=keys[keys.length-1][1]+1e-7)return;
+   wall+=duration;keys.push([wall,source])
+  };
+  add(inPoint,.105+(inPoint-from)*1.31);
+  add(hit,Math.min(.32,.09+5*(hit-inPoint)));
+  const impactAt=wall;
+  add(outPoint,Math.min(.46,.19+4.1*(outPoint-hit)));
+  add(half,Math.min(.84,(half-outPoint)*1.6+.105));
+  const halfAt=wall===impactAt?wall+.24:wall;
+  add(end,Math.min(.90,.102+(end-half)*.65));
+  // A puck can push the ball across the line in the collision tick
+  // itself. Let that contact read before the goal sound and shockwave.
+  if(wall===impactAt){wall+=.42;keys.push([wall,end])}
+  const velocities=keys.map(([t,y],i)=>{
+   const l=keys[i-1],r=keys[i+1];
+   const pre=l?(y-l[1])/(t-l[0]):0,post=r?(r[1]-y)/(r[0]-t):0;
+   return !l?post:!r?pre:2*pre*post/(pre+post)
+  });
+  this.cut={contact,hit,half,keys,velocities,impactAt,halfAt,goalAt:wall};
+  this.duration=wall+CELEBRATE;
+ }
+ // Shape-preserving cubic interpolation avoids popping at speed changes.
+ replayTime(t){
+  const {keys,velocities,goalAt}=this.cut;
+  if(t>=goalAt)return this.shot.elapsed;
+  if(t<=0)return this.from;
+  let i=0;while(i<keys.length-2&&keys[i+1][0]<t)i++;
+  const a=keys[i],b=keys[i+1],dt=b[0]-a[0],u=(t-a[0])/dt;
+  return a[1]+(b[1]-a[1])*u*u*(3-2*u)+dt*u*(1-u)*((1-u)*velocities[i]-u*velocities[i+1])
+ }
+ advance(){
+  switch(this.phase){
+   case 'roll':this.phaseTo('reveal');break;
+   case 'reveal':this.aim();break;
+   case 'goal':
+    if(this.opt.replays){
+     this.planReplay();
+     this.phaseTo('replay');break
+    }
+    this.after();break;
+   case 'replay':this.after();break
+  }
+ }
+ after(){
+  if(this.winner!=null){this.phaseTo('win');return}
+  this.turn=1-this.turn;this.kickoff()
+ }
+ update(dt){
+  const before=this.t;
+  this.t+=dt;
+  if(this.phase==='replay'){
+   if(before<=this.cut.impactAt&&this.t>this.cut.impactAt)this.send('replayHit',this.cut.contact);
+   if(before<=this.cut.goalAt&&this.t>this.cut.goalAt)this.send('replayGoal',this.opt.picks[this.scorer])
+  }
+  if(this.phase==='moving'){
+   this.acc+=dt;
+   while(this.phase==='moving'&&this.acc>=STEP){this.acc-=STEP;this.step()}
+  }else if(this.t>=({roll:1.13,reveal:1.36,goal:CELEBRATE,replay:this.duration}[this.phase]||Infinity))this.advance()
+ }
+}
+root.Mayhem={Match,grounds,heroes,balls,awards,W,H,G,R,S,MAX,STEP,CELEBRATE};
+})(typeof window==='undefined'?module.exports:window);

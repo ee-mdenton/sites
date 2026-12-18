@@ -1,0 +1,105 @@
+/* Offline Arcade. Each CPU plays one legal drag through the same Match
+   controller as a human. No access to future shots or hidden bonuses. */
+(function(root){
+'use strict';
+const {Match,heroes,W,H,G,R,S,MAX}=root.Mayhem||require('./match.js').Mayhem;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),dist=Math.hypot;
+function bracket(player,random=Math.random){
+ const boss=player<2?1-player:Number(random()<.5);
+ const order=[];
+ for(let i=2;i<heroes.length;i++)if(i!==player)order.push(i);
+ for(let i=order.length-1;i>0;i--){
+  const j=Math.floor(random()*(i+1));
+  [order[i],order[j]]=[order[j],order[i]]
+ }
+ if(player>=2)order.push(1-boss);
+ order.push(boss);
+ return {player,order,level:0,points:0}
+}
+function valid(r){
+ const hero=n=>Number.isInteger(n)&&n>=0&&n<heroes.length;
+ if(!r||!hero(r.player)||!Array.isArray(r.order)||r.order.length!==7||
+    !r.order.every(hero)||new Set([r.player,...r.order]).size!==8||
+    !Number.isInteger(r.level)||r.level<0||r.level>6||
+    !Number.isSafeInteger(r.points)||r.points<0)return false;
+ return r.order[6]<2&&(r.player<2||r.order[5]<2)
+}
+// Number of attempts considered, max angular wobble in degrees, chance to
+// deliberately bank, probability of spending a charged Super.
+const skills=[
+ [1,16,.02,.37],[2,9.4,.10,.53],[2,6.1,.15,.64],
+ [3,6.4,.20,.73],[3,5.1,.27,.80],[4,4.35,.33,.88],[5,3.55,.38,.95]
+];
+function route(m,rnd,level,trial){
+ const k=m.turn,b=m.ball,goal=k?-W:W,dir=k?-1:1;
+ const bank=trial>0&&(trial%4===3||rnd()<skills[level][2]);
+ let y=(rnd()<.5?-1:1)*(32+rnd()*56);
+ if(bank)y=(rnd()<.5?-1:1)*2*(H-S)-y;
+ const phi=Math.atan2(y-b.y,goal-b.x);
+ const candidates=[];
+ for(const p of m.pieces){
+  if(!m.playable(p))continue;
+  const dx=b.x-p.x,dy=b.y-p.y,d=dist(dx,dy);
+  const diff=Math.cos(phi-Math.atan2(dy,dx));
+  const cut=diff>.19&&(trial>0||rnd()<.55+.061*level);
+  const tx=dx-(cut?Math.cos(phi)*(R+S):0),ty=dy-(cut?Math.sin(phi)*(R+S):0);
+  let cost=d-diff*154+(diff<.18?270:0)+rnd()*(trial===0?125:240);
+  // Price blocked approaches and avoid vacating the keeper casually.
+  if(dir*p.x< -360&&Math.abs(p.y)<G&&dir*b.x> -225)cost+=95;
+  for(const q of m.pieces){
+   if(p===q||q===b)continue;
+   const rx=q.x-p.x,ry=q.y-p.y,l=dist(tx,ty)||1,u=(rx*tx+ry*ty)/l;
+   if(u>0&&u<l&&Math.abs(rx*ty-ry*tx)<l*2*R)cost+=380
+  }
+  candidates.push({id:p.id,angle:Math.atan2(ty,tx),cost})
+ }
+ candidates.sort((a,b)=>a.cost-b.cost);
+ const chosen=candidates[trial%5===4&&candidates.length>1?1:0];
+ if(!chosen)return null;
+ let angle=chosen.angle;
+ if(trial%4===1)angle+=(rnd()-.5)*.12;
+ const power=clamp(.32+.57*rnd()+level*.047,level ? .54 : .35,1)*MAX;
+ return {id:chosen.id,angle,power}
+}
+// Score a short independent preview. No rendering, recording or real-world
+// side effects. At most one trial per animation frame on the live board.
+function value(m,a,superOn){
+ const k=m.turn,dir=k?-1:1;
+ const sim=new Match(m.opt);
+ sim.record=()=>{};
+ sim.turn=k;sim.phase='aim';sim.ballType=m.ballType;
+ sim.pieces=m.pieces.map(p=>({...p}));sim.meters=m.meters.slice();
+ sim.move=m.move;sim.freezeCount=m.freezeCount;sim.shields=m.shields.slice();
+ sim.ready=superOn;
+ if(!sim.fire(a.id,a.power*Math.cos(a.angle),a.power*Math.sin(a.angle)))return -1e6;
+ const s=sim.shot,b=sim.ball;
+ for(let i=0;i<188&&sim.phase==='moving';i++)sim.step();
+ if(sim.phase==='goal')return sim.scorer===k?1100:-1750;
+ const progress=dir*(b.x-m.ball.x);
+ const threat=sim.threat(b.x,b.y,b.vx,b.vy);
+ return progress*.66+(s.hit?82:-116)+(s.credit.shots?45:0)
+   +dir*b.vx*.093-Math.abs(b.y)*.15+(threat?dir*b.vx>0?155:-260:0)
+   +(s.zaps||0)*5
+}
+function plan(m,level,rnd=Math.random){
+ const [count,noise,,chance]=skills[level];
+ const boost=m.canPower&&rnd()<chance;
+ let trial=0,best=null,high=-Infinity;
+ return function consider(){
+  const a=route(m,rnd,level,trial++);
+  if(!a)return null;
+  // Reject whiffs and own goals caused by aiming error, too. Leave some
+  // uncertainty at release so the CPU is not a perfect trick-shot solver.
+  const drift=(rnd()*2-1)*noise*Math.PI/180;
+  const planned=level===1 ? .3*drift : level ? .39*drift : 0;
+  a.angle+=planned;
+  const score=count>1?value(m,a,boost):0;
+  a.angle+=drift-planned;
+  if(score>high){best=a;high=score}
+  if(trial<count&&high<1000)return null;
+  const angle=best.angle;
+  return {id:best.id,dx:best.power*Math.cos(angle),dy:best.power*Math.sin(angle),boost}
+ }
+}
+root.Arcade={bracket,valid,plan};
+})(typeof window==='undefined'?module.exports:window);
