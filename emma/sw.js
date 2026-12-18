@@ -1,5 +1,5 @@
 'use strict';
-const edition = 'e6627d3b2c58f8b1';
+const edition = 'b7a12ff35dc0d9a0';
 const files = {
   "art/meeting-ed9de0d706b6.webp": "ed9de0d706b65fcba4fa14e2c640645f767a659758ffe556d95ad69c304d02e7",
   "art/tuck-fa36499b3d2a.webp": "fa36499b3d2a78db000201a392bedc50a81be87e93ef399175e9161244274f45",
@@ -22,7 +22,7 @@ const files = {
   "icons/emma-192-7d3df262.png": "7d3df262a9ab9c5d19f54c89fcd4563880a2f4a1ccb4ce0acd23c41791c5611e",
   "icons/emma-512-40c4ec00.png": "40c4ec001b8246b1de23a54c5d4c5dd3d012e1fabbb9a11b0863b2c9ce837bc1",
   "manifest.webmanifest": "d186e4ad07f3fd718b6c2cf889bb6908a827785e1470ff39ccaf5acb9dffda31",
-  "index.html": "74c615e3fd2a0f916db23842fda715bf9506c512b9ef0b7573d6108bdf53b089"
+  "index.html": "81794b59b8d5c7229360f665fd0c79b95a9d0a623fb715c2d7d97ebe3b3765b6"
 };
 const root = self.registration.scope;
 const url = key => new URL(key,root).href;

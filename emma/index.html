@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Emma’s Books">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="edition" content="e6627d3b2c58f8b1">
+<meta name="edition" content="b7a12ff35dc0d9a0">
 <title>The Adventures of Emma in Fantasy Land</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/emma-180-8b9c950b.png">
@@ -48,9 +48,12 @@ footer{max-width:34rem;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",s
 body.reading{overflow:hidden;background:#1b2226}
 #reader{background:#1b2226;position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overscroll-behavior:none}
 #paper{position:relative;isolation:isolate;outline:none;background:var(--paper);color:#2f2234;overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;box-shadow:0 0 25px #03080b60}
-#spread,.art,.tint,.fold,.leaf,.pageEdge{position:absolute}
-#spread,.fold,.art.full{inset:0}
-#spread{pointer-events:none}
+#spread,.sheet,.art,.tint,.fold,.leaf,.pageEdge{position:absolute}
+#spread,.sheet,.fold,.art.full{inset:0}
+#spread,.sheet{pointer-events:none;transform:translateZ(0)}
+#spread.keep-left{clip-path:inset(0 50% 0 0)}
+#spread.keep-right{clip-path:inset(0 0 0 50%)}
+.turn-stage.preparing{opacity:0}
 .art{display:block;object-fit:contain;pointer-events:none}
 .art.full{height:100%;width:100%;object-fit:cover}
 .leaf{top:0;width:50%;height:100%}
@@ -73,14 +76,14 @@ body.reading{overflow:hidden;background:#1b2226}
 @media(prefers-contrast:more){.words{background:#fffcf1;color:#19142b!important;text-shadow:none!important}}
 /* A thick board pivots at the spine. Stationary pages stay flat throughout. */
 .turn-stage{position:absolute;inset:0;pointer-events:none;z-index:1;perspective:560em;perspective-origin:50% 68%}
-.turn-window,.turn-leaf,.turn-side,.turn-cast,.turn-core,.turn-face{position:absolute;top:0;height:100%}
-.turn-window,.turn-leaf{width:50%}
+.turn-leaf,.turn-side,.turn-cast,.turn-core,.turn-face{position:absolute;top:0;height:100%}
+.turn-leaf{width:50%}
 .turn-face{width:200%}
-.turn-window,.turn-side{overflow:hidden;background:#fff8eb}
+.turn-side{overflow:hidden;background:#fff8eb}
 .turn-face.left-side{left:0}
 .turn-face.right-side{left:-100%}
-.turn-window.forwards,.turn-leaf.forwards{left:50%;transform-origin:0 50%}
-.turn-window.backwards,.turn-leaf.backwards{left:0;transform-origin:100% 50%}
+.turn-leaf.forwards{left:50%;transform-origin:0 50%}
+.turn-leaf.backwards{left:0;transform-origin:100% 50%}
 .turn-cast{top:-2%;height:104%;width:28%;left:0;background:linear-gradient(90deg,transparent,#34201021 26%,#23130b98 49%,#27130c61 62%,transparent 100%);will-change:opacity,transform}
 .turn-leaf{-webkit-transform-style:preserve-3d;transform-style:preserve-3d;will-change:transform}
 .turn-side{width:100%;left:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}
@@ -92,7 +95,6 @@ body.reading{overflow:hidden;background:#1b2226}
 .turn-glaze{position:absolute;inset:0;background:linear-gradient(90deg,#33170873 0%,#38230e47 18%,#35210f21 65%,#fff9d924 98.8%,#fff9eb96 100%);will-change:opacity}
 .turn-side .left-side+.turn-glaze{transform:scaleX(-1)}
 @media(prefers-reduced-motion:reduce){.turn-stage{display:none}}
-
 </style>
 </head>
 <body>
@@ -133,7 +135,8 @@ body.reading{overflow:hidden;background:#1b2226}
   const $ = id => document.getElementById(id);
   const {books,art,portable} = JSON.parse($('book-data').textContent);
   const edition = document.querySelector('meta[name="edition"]').content;
-  const paper = $('paper'), reader = $('reader'), spread = $('spread');
+  const paper = $('paper'), reader = $('reader');
+  let spread = $('spread');
   let active = null, position = 0, drag = null;
   const covers = [], warm = new Map();
   function node(tag, cls, content) {
@@ -146,6 +149,7 @@ body.reading{overflow:hidden;background:#1b2226}
     const img = new Image();
     img.alt = alt || '';
     img.draggable = false;
+    img.decoding = 'sync';
     img.src = art[src];
     return img;
   }
@@ -185,7 +189,8 @@ body.reading{overflow:hidden;background:#1b2226}
     document.body.classList.add('reading');
     document.title = active.title;
     fit();
-    turnTo(0);
+    paint(spread,0);
+    settle(0);
     paper.focus({preventScroll:true});
   }
   function closeBook() {
@@ -236,17 +241,29 @@ body.reading{overflow:hidden;background:#1b2226}
     frag.append(node('div','fold'));
     layer.replaceChildren(frag);
   }
-  function turnTo(n) {
-    if (!active) return;
-    if(n < 0 || n >= active.spreads.length) {closeBook();return;}
-    position = n;
-    paint(spread,n);
+  // Keep a decoded copy of each neighbor. On a slow connection the page
+  // stays readable until the actual destination and both leaf faces are ready.
+  async function decoded(layer){
+    try{
+      await Promise.all(Array.from(layer.querySelectorAll('img'),img=>img.decode()));
+      return true;
+    }catch{return false;}
+  }
+  function prepare(n){
+    if(!warm.has(n)){
+      const target=node('article','sheet');
+      target.setAttribute('aria-hidden','true');
+      paint(target,n);
+      warm.set(n,{target,ready:decoded(target)});
+    }
+    return warm.get(n);
+  }
+  function settle(n) {
+    position=n;
     $('back').setAttribute('aria-label',n===0?'Return to bookshelf':'Previous two pages');
     $('forward').setAttribute('aria-label',n===active.spreads.length-1?'Return to bookshelf':'Next two pages');
-    // Decode only the adjacent illustrations in advance.
-    const upcoming = new Set([n-1,n+1].flatMap(i=>active.spreads[i]?.pictures.map(p=>p[0])||[]));
-    for(const key of warm.keys()) if(!upcoming.has(key))warm.delete(key);
-    for(const key of upcoming) if(!warm.has(key)) warm.set(key,picture(key,''));
+    for(const i of warm.keys())if(Math.abs(i-n)!==1)warm.delete(i);
+    for(const i of [n-1,n+1])if(active.spreads[i])prepare(i);
   }
   // A moving page has the current outer face and the next inner face.
   // A fixed half-page underneath is revealed as the board lifts.
@@ -258,34 +275,56 @@ body.reading{overflow:hidden;background:#1b2226}
     face.className='turn-face '+(right?'right-side':'left-side');
     return face;
   }
-  function beginTurn(dir){
-    if(!active||reduced.matches)return false;
-    const next=position+dir;
-    if(next<0||next>=active.spreads.length)return false;
-    const stage=node('div','turn-stage');
-    stage.setAttribute('aria-hidden','true');
-    const direction=dir===1?'forwards':'backwards';
-    const under=node('div','turn-window '+direction);
-    const cast=node('div','turn-cast');
-    const hinge=node('div','turn-leaf '+direction);
-    const front=node('div','turn-side recto'),rear=node('div','turn-side verso');
-    const frontLight=node('div','turn-glaze'),backLight=node('div','turn-glaze');
-    const target=node('div');
-    paint(target,next);
-    under.append(surface(target,dir===1));
-    front.append(surface(spread,dir===1),frontLight);
-    rear.append(surface(target,dir!==1),backLight);
-    hinge.append(front,rear,node('div','turn-core'));
-    stage.append(under,cast,hinge);
-    paper.append(stage);
-    turn={dir,next,stage,hinge,cast,front,rear,frontLight,backLight,progress:0,raf:0,end:0};
-    moveTo(0);
+  function beginTurn(dir,next=position+dir,instant=reduced.matches){
+    if(!active||next<0||next>=active.spreads.length||next===position)return false;
+    const {target,ready}=prepare(next);
+    const t=turn={dir,next,target,stage:null,progress:0,raf:0,end:null,ready:false};
+    paper.setAttribute('aria-busy','true');
+    // This full spread stays mounted in the same place after landing.
+    paper.insertBefore(target,spread);
+    const waiting=[ready];
+    if(!instant){
+      const stage=node('div','turn-stage preparing');
+      stage.setAttribute('aria-hidden','true');
+      const direction=dir===1?'forwards':'backwards';
+      const cast=node('div','turn-cast');
+      const hinge=node('div','turn-leaf '+direction);
+      const front=node('div','turn-side recto'),rear=node('div','turn-side verso');
+      const frontLight=node('div','turn-glaze'),backLight=node('div','turn-glaze');
+      front.append(surface(spread,dir===1),frontLight);
+      rear.append(surface(target,dir!==1),backLight);
+      hinge.append(front,rear,node('div','turn-core'));
+      stage.append(cast,hinge);
+      paper.append(stage);
+      Object.assign(t,{stage,hinge,cast,front,rear,frontLight,backLight});
+      moveTo(0);
+      waiting.push(decoded(stage));
+    }
+    Promise.all(waiting).then(results=>{
+      if(turn!==t)return;
+      if(results.includes(false)){
+        warm.delete(next);
+        finish(false);
+        return;
+      }
+      // Give the compositor a full paint with the old page still covering
+      // the destination. Never expose a fresh cream-colored image box.
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(turn!==t)return;
+        t.ready=true;
+        if(instant||reduced.matches){finish(t.end!==0);return;}
+        spread.classList.add(dir===1?'keep-left':'keep-right');
+        t.stage.classList.remove('preparing');
+        if(t.end!==null)glide(!!t.end);
+      }));
+    });
     return true;
   }
   function moveTo(p){
     const t=turn;
     if(!t)return;
     t.progress=p;
+    if(!t.stage)return;
     // WebKit may flatten the two clipped faces while compositing the hinge.
     // Select the visible side explicitly at the edge-on point, in both directions.
     const showRear=p>=.5;
@@ -308,12 +347,31 @@ body.reading{overflow:hidden;background:#1b2226}
     const t=turn;
     if(!t)return;
     cancelAnimationFrame(t.raf);turn=null;
-    if(complete&&active)turnTo(t.next);
-    t.stage.remove();
+    if(complete&&active&&t.ready){
+      const old=spread;
+      old.remove();
+      old.removeAttribute('id');
+      old.className='sheet';
+      old.setAttribute('aria-hidden','true');
+      warm.set(position,{target:old,ready:decoded(old)});
+      spread=t.target;
+      spread.id='spread';
+      spread.removeAttribute('aria-hidden');
+      spread.setAttribute('aria-live','polite');
+      spread.setAttribute('aria-atomic','true');
+      settle(t.next);
+    }else{
+      spread.classList.remove('keep-left','keep-right');
+      t.target.remove();
+    }
+    t.stage?.remove();
+    paper.removeAttribute('aria-busy');
   }
   function glide(complete){
     const t=turn;
     if(!t)return;
+    t.end=complete?1:0;
+    if(!t.ready){if(!complete)finish(false);return;}
     const start=t.progress,goal=complete?1:0,remain=Math.abs(goal-start);
     if(remain<.008||reduced.matches){finish(complete);return;}
     const ms=(start===0)?555:Math.min(450,140+remain*330);
@@ -335,11 +393,12 @@ body.reading{overflow:hidden;background:#1b2226}
   }
   function advance(dir){
     if(!active)return;
+    const next=(turn?.end?turn.next:position)+dir;
     interrupt();
-    if(beginTurn(dir))glide(true);
-    else turnTo(position+dir);
+    if(!active.spreads[next]){closeBook();return;}
+    if(beginTurn(dir,next))glide(true);
   }
-  if(reduced.addEventListener)reduced.addEventListener('change',interrupt);
+  if(reduced.addEventListener)reduced.addEventListener('change',()=>{if(turn?.stage)interrupt();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt();});
   window.addEventListener('blur',interrupt);
   press($('shelfTab'),closeBook);
@@ -397,7 +456,8 @@ body.reading{overflow:hidden;background:#1b2226}
     }else if(['Home','End','Escape'].includes(e.key)){
       e.preventDefault();interrupt();
       if(e.key!=='Escape')paper.focus({preventScroll:true});
-      if(e.key==='Escape')closeBook();else turnTo(e.key==='Home'?0:active.spreads.length-1);
+      if(e.key==='Escape')closeBook();
+      else if(beginTurn(1,e.key==='Home'?0:active.spreads.length-1,true))glide(true);
     }
   });
   // Offline storage is always initiated from the bookshelf.
