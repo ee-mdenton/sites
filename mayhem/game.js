@@ -410,7 +410,9 @@ function playerSelect(){
 }
 function pause(){
  if(!match||match.phase==='win')return;
- dialog('Paused','<div class="ground">'+Field.homes[match.opt.host].name+(match.venue<0?'':' • '+groundTip(Mayhem.grounds[match.venue]))+'</div><div class="pauseGrid">'+button('resume',icon('play')+'Resume','cta')+
+ const rule=Mayhem.grounds[match.venue];
+ const tip=match.venue===3?'Score through a portal! +'+Mayhem.awards.portals.pts+' pts':rule&&groundTip(rule);
+ dialog('Paused','<div class="ground">'+Field.homes[match.opt.host].name+(tip?' • '+tip:'')+'</div><div class="pauseGrid">'+button('resume',icon('play')+'Resume','cta')+
   button('restart',icon('rotate-ccw')+'Restart')+button('quit',icon('house')+'Home')+
   button('matchSetup',icon('gamepad-2')+'Match setup')+button('playerSelect',icon('users')+'Player select')+
   button('learn',icon('circle-help')+'How to play')+button('gear2',icon('settings')+'Settings')+'</div>'+
@@ -585,8 +587,9 @@ function result(){
  Music.scene('menu');Music.fx('win');Music.cheer('cheerwin');Announcer.say(match.clutchFinish?'win':'over',true);
  w.hidden=false;w.className=side(k)+(solo?' cupResult':'')+(champ?' cupChamp':'');
  const high=stats[0].points===stats[1].points?-1:stats[0].points>stats[1].points?0:1;
- const badges={goals:'goal',shots:'target',saves:'shield',tackles:'zap',banks:'sparkles',hits:'circle-play'};
- const rows=Object.keys(Mayhem.awards).map(key=>{
+ const badges={goals:'goal',shots:'target',saves:'shield',tackles:'zap',banks:'sparkles',portals:'orbit',hits:'circle-play'};
+ const hasPortal=stats.some(s=>s.portals>0);
+ const rows=Object.keys(Mayhem.awards).filter(key=>key!=='portals'||hasPortal).map(key=>{
   const a=Mayhem.awards[key];
   return '<div class="statLine '+key+'" role="row"><strong role="cell">'+stats[0][key]+'</strong>'+
    '<div role="rowheader">'+icon(badges[key])+a.title+'<small>+'+a.pts+'</small></div>'+
@@ -595,7 +598,7 @@ function result(){
  const points=i=>'<strong role="cell">'+stats[i].points+'</strong>';
  w.innerHTML=button('home',icon('house'),'icon')+
   '<h2 id="champion">'+icon('trophy')+'<span>'+champion+(champ?' <em>wins the cup!</em>':' <em>wins!</em>')+'</span>'+icon('trophy')+'</h2>'+
-  '<div class="result"><div id="stats" role="table" aria-label="Match stats">'+
+  '<div class="result"><div id="stats" class="'+(hasPortal?'hasPortal':'')+'" role="table" aria-label="Match stats">'+
   '<div class="columns" role="row"><span role="columnheader">Red</span><span role="columnheader">Match stats</span><span role="columnheader">Blue</span></div>'+
   rows+'<div class="statLine totals" role="row">'+points(0)+'<div role="rowheader">Points</div>'+points(1)+'</div></div>'+
   '<div class="actions gameActions">'+button('rematch',action,'cta')+button('endSetup','Match setup')+button('newPicks','Player select')+'</div></div>';
@@ -605,7 +608,8 @@ function result(){
   const wing=document.createElement('div');
   wing.className='wing '+side(i)+(winner?' champ':' runner');
   wing.innerHTML='<div class="podium"></div><strong>'+heroes[h].name+'</strong>'+
-   (i===high?'<div class="medal">'+icon('star')+'Top points</div>':'');
+   (i===high?'<div class="medal">'+icon('star')+'Top points</div>':'')+
+   (stats[i].portals?'<div class="portalMedal">'+icon('orbit')+'Portal Pro</div>':'');
   const portrait=Art.thumb(h,i,winner?3:5);
   wing.appendChild(portrait);w.appendChild(wing)
  }

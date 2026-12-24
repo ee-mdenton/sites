@@ -882,12 +882,11 @@ class Show {
   let first=null,distance=Math.min(495,(W-R-Math.sign(nx)*p.x)/(abs(nx)||.00001),(H-R-Math.sign(ny)*p.y)/(abs(ny)||.00001));
   for(const obj of m.pieces){
    if(obj===p)continue;
-   const dx=obj.x-p.x,dy=obj.y-p.y,dot=dx*nx+dy*ny,offset=dx*ny-dy*nx;
-   const rr=R+obj.r;
-   if(dot<=0||abs(offset)>rr)continue;
-   const t=dot-Math.sqrt(rr*rr-offset*offset);
-   if(t<distance){distance=Math.max(t,0);first=obj}
+   const t=Mayhem.alongRay(p,nx,ny,obj,R+obj.r);
+   if(t<distance){distance=t;first=obj}
   }
+  const gate=m.venue===3?m.portalHint(p,nx,ny,d,first,distance):null;
+  if(gate&&!gate.ball){distance=gate.distance;first=null}
   const ex=p.x+nx*distance,ey=p.y+ny*distance,b=this.screen(ex,ey,13.6);
   const col=first===m.ball?sun:white;
   if(distance>41){
@@ -903,10 +902,10 @@ class Show {
     }
     c.strokeStyle=col;c.lineWidth=2.5*b.scale;c.stroke()
    }
-   else this.arrow(b.x,b.y,b.x-a.x,b.y-a.y,16*b.scale,col)
+   else if(!gate)this.arrow(b.x,b.y,b.x-a.x,b.y-a.y,16*b.scale,col)
   }
   if(first===m.ball){
-   const bx=(first.x-ex)/(R+S),by=(first.y-ey)/(R+S);
+   const bx=gate?gate.nx:(first.x-ex)/(R+S),by=gate?gate.ny:(first.y-ey)/(R+S);
    if(m.ready&&m.hero===4&&bx*(m.turn?-1:1)>=.18){
     const x=m.turn?-W:W,y=m.dunkTarget(bx,by);
     const a=this.screen(first.x,first.y,20),end=this.screen(x,y,16);
@@ -919,17 +918,31 @@ class Show {
     c.strokeStyle='#663201';c.lineWidth=8*s;c.stroke();c.strokeStyle=sun;c.lineWidth=4*s;c.stroke();
     c.restore();ring(c,end.x,end.y,18*end.scale,white,3*end.scale);return
    }
-   const span=Math.min(366,(W-Math.sign(bx)*first.x)/(abs(bx)||.00001),(H-Math.sign(by)*first.y)/(abs(by)||.00001));
+   const span=gate?gate.distance:Math.min(366,(W-Math.sign(bx)*first.x)/(abs(bx)||.00001),(H-Math.sign(by)*first.y)/(abs(by)||.00001));
    const end=this.screen(first.x+bx*span,first.y+by*span,20);
    for(let l=32;l<span-10;l+=15){
     const g=this.screen(first.x+bx*l,first.y+by*l,20);
     ring(c,g.x,g.y,s*4.6,ink);ring(c,g.x,g.y,s*3.4,sun)
    }
-   if(span>50){
+   if(!gate&&span>50){
     const start=this.screen(first.x,first.y,20);
     this.arrow(end.x,end.y,end.x-start.x,end.y-start.y,16*end.scale,sun)
    }
   }
+  if(gate)this.exitCue(m,gate)
+ }
+ exitCue(m,gate){
+  // A single notch on the exit rim, not a trajectory or a landing spot.
+  const c=this.c,{nx,ny,exit}=gate,p=m.marks[exit];
+  const r=Mayhem.grounds[3].radius+21;
+  const a=this.screen(p.x,p.y),b=this.screen(p.x+nx*r,p.y+ny*r);
+  const size=Math.max(5,9*b.scale);
+  c.save();c.translate(b.x,b.y);c.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+  c.globalAlpha=.88;c.lineJoin='round';c.lineCap='round';
+  c.beginPath();c.moveTo(-size,-size);c.lineTo(0,0);c.lineTo(-size,size);
+  c.strokeStyle=ink;c.lineWidth=.83*size;c.stroke();
+  c.strokeStyle=gateArt(exit).ice;c.lineWidth=.47*size;c.stroke();
+  c.restore()
  }
  arrow(x,y,nx,ny,size,color){
   const c=this.c;c.save();c.translate(x,y);c.rotate(Math.atan2(ny,nx));c.beginPath();
@@ -1159,7 +1172,19 @@ class Show {
   text(c,s.slam?'SLAM DUNK!':'GOAL!',0,-u*.036,u*(s.slam?.143:.189),sun);
   ribbon(c,0,u*.099,u*.556,u*.084,team[k]);
   text(c,heroes[n].name.toUpperCase(),0,u*.093,u*.064);
-  if(s.credit.banks)text(c,'BANK SHOT!',0,-u*.19,u*.058,white);
+  if(s.credit.portals){
+   // A pair of mini wormholes flank the medal. Keep the usual goal
+   // total below so a bank and portal combo still reads as one goal.
+   c.save();c.translate(0,-u*.203);
+   ribbon(c,0,0,u*.54,u*.078,'#3d146e','#aaffff');c.scale(u,u);
+   for(let i=0;i<2;i++){
+    c.save();c.translate(i?.277:-.277,0);c.scale(.00089,.00089);
+    paintGate(c,i,this.mild?0:t,0,true);c.restore()
+   }
+   c.restore();
+   text(c,'PORTAL PRO  +'+Mayhem.awards.portals.pts,0,-u*.207,u*.056,'#c2ffff');
+   if(s.credit.banks)text(c,'BANK SHOT!',0,-u*.291,u*.045,white)
+  }else if(s.credit.banks)text(c,'BANK SHOT!',0,-u*.19,u*.058,white);
   text(c,'+'+s.earned[k]+' PTS',0,u*.185,u*.058,sun);
   c.restore()
  }

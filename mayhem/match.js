@@ -28,11 +28,20 @@ const awards=Object.freeze({
  saves:{title:'Saves',label:'Save',pts:100},
  tackles:{title:'Tackles',label:'Tackle',pts:50},
  banks:{title:'Bank goals',label:'Bank goal',pts:50},
+ portals:{title:'Portal Pro',label:'Portal Pro',pts:50},
  hits:{title:'Ball hits',label:'Ball hit',pts:10}
 });
-function sheet(){return {goals:0,shots:0,saves:0,tackles:0,banks:0,hits:0,points:0,turns:0}}
+function sheet(){return {goals:0,shots:0,saves:0,tackles:0,banks:0,portals:0,hits:0,points:0,turns:0}}
 const W=500,H=284,G=121,R=28,S=20,STEP=1/180,MAX=144,CELEBRATE=2.26;
 const norm=Math.hypot,abs=Math.abs,sign=Math.sign;
+const PAD_SPEED=115,PUCK_DRAG=2.14,BALL_DRAG=1,ROLL=76,BALL_HIT=1.99;
+function launchSpeed(d,power){return (130+Math.min(d/MAX,1)*1720)*(power===0?1.39:1)}
+const ROCKET_BOOST=1.19,FIRE_BOOST=1.45;
+function alongRay(p,nx,ny,obj,r){
+ const x=obj.x-p.x,y=obj.y-p.y,proj=x*nx+y*ny,off=x*ny-y*nx;
+ if(proj<=0||abs(off)>r)return Infinity;
+ return Math.max(0,proj-Math.sqrt(r*r-off*off))
+}
 function body(x,y,team,id) {
  return {x,y,team,id,vx:0,vy:0,h:0,r:team===2?S:R,m:team===2?1.52:2,spin:0,ice:false}
 }
@@ -222,9 +231,63 @@ class Match {
    if(this.venue===1)this.send('bolt',{x:at.x,y:at.y,tx:p.x,ty:p.y})
   }
  }
+ // Trace just the two straight legs of the guide. Step a scalar speed
+ // at the solver's cadence so short pulls, grazing cuts and slow rolls
+ // don't advertise a portal they cannot activate. Never change the board.
+ portalHint(p,nx,ny,pull,first,distance){
+  if(this.venue!==3||this.phase!=='aim'||pull<10)return null;
+  const power=this.canPower&&this.ready?this.hero:-1;
+  // Stomp, Thunder Lock and Tidal Wave move defenders before contact.
+  // Leave the exit unmarked when those supers are changing the lane.
+  if(power===1||power===2||power===7)return null;
+  let obj=p,v=Math.min(2550,launchSpeed(pull,power));
+  for(let leg=0;leg<2;leg++){
+   const ball=leg===1,drag=ball?BALL_DRAG:PUCK_DRAG;
+   let entry=distance,from=-1;
+   for(let j=0;j<2;j++){
+    const a=this.marks[j],r=grounds[3].radius;
+    const t=norm(obj.x-a.x,obj.y-a.y)<r?0:alongRay(obj,nx,ny,a,r);
+    if(t<entry){entry=t;from=j}
+   }
+   if(from===-1&&(ball||first!==this.ball||power===4||power===5||power===6))return null;
+   let travel=0;
+   while(v>0&&travel<=entry){
+    const speed=v;
+    travel+=v*STEP;v=Math.max(0,v-STEP*(drag*v+ROLL));
+    if(from!==-1){
+     if(speed<PAD_SPEED)return null;
+     if(travel>=entry){
+      const a=this.marks[from];
+      if(norm(obj.x+nx*travel-a.x,obj.y+ny*travel-a.y)>grounds[3].radius)return null;
+      return {ball,exit:1-from,nx,ny,distance:entry}
+     }
+    }
+   }
+   if(travel<=entry||ball||from!==-1)return null;
+   // Match the slight penetration on the first collision tick. This
+   // matters for narrow cuts, since the guide uses ideal contact.
+   const b=this.ball,dx=b.x-p.x-nx*travel,dy=b.y-p.y-ny*travel,d=norm(dx,dy);
+   if(!d||d>=p.r+b.r)return null;
+   const bx=dx/d,by=dy/d,rel=v*(nx*bx+ny*by);
+   if(rel<=0)return null;
+   const mass=power===0?7:p.m,share=mass/(mass+b.m);
+   v=BALL_HIT*rel*share;
+   if(power===0)v*=ROCKET_BOOST;
+   if(this.ballType===1)v*=FIRE_BOOST;
+   v=Math.min(2450,v);
+   const push=(p.r+b.r-d)*share;
+   obj={x:b.x+bx*push,y:b.y+by*push};
+   nx=bx;ny=by;
+   distance=Math.min(366,(W-S-sign(nx)*obj.x)/(abs(nx)||.00001),(H-S-sign(ny)*obj.y)/(abs(ny)||.00001));
+   for(const q of this.pieces)if(q!==p&&q!==b){
+    distance=Math.min(distance,alongRay(obj,nx,ny,q,S+q.r))
+   }
+  }
+  return null
+ }
  pads(p){
   const s=this.shot;
-  if(p.h>0||p.ice||s.usedPads[p.id]||norm(p.vx,p.vy)<115)return;
+  if(p.h>0||p.ice||s.usedPads[p.id]||norm(p.vx,p.vy)<PAD_SPEED)return;
   const pads=this.venue===3?this.marks:grounds[5].pads;
   for(let j=0;j<2;j++){
    const a=pads[j];
@@ -334,7 +397,7 @@ class Match {
   const d=norm(dx,dy), p=this.pieces[id];
   if(this.phase!=='aim'||!p||!this.playable(p)||d<10||!Number.isFinite(d))return false;
   const power=this.canPower&&this.ready?this.hero:-1;
-  const v=(130+Math.min(d/MAX,1)*1720)*(power===0?1.39:1);
+  const v=launchSpeed(d,power);
   this.move++;
   const s=this.shot={id,power,elapsed:0,hit:false,first:false,used:false,
     bolts:[],fire:[],zaps:0,banks:0,curve:false,save:false,near:false,settle:0,tick:0,
@@ -405,7 +468,7 @@ class Match {
   if(s.first)return;
   s.first=true;
   if(s.power===0){
-   b.vx*=1.19;b.vy*=1.19
+   b.vx*=ROCKET_BOOST;b.vy*=ROCKET_BOOST
   }
   if(s.power===4)this.launchDunk();
   if(s.power===5){
@@ -413,7 +476,7 @@ class Match {
    this.send('jump',b)
   }
   if(s.power===6){s.curve=true;s.corner=this.corner()}
-  if(this.ballType===1){b.vx*=1.45;b.vy*=1.45;this.send('wave',{x:b.x,y:b.y,kind:'fire'})}
+  if(this.ballType===1){b.vx*=FIRE_BOOST;b.vy*=FIRE_BOOST;this.send('wave',{x:b.x,y:b.y,kind:'fire'})}
  }
  // Only a ball already in flight applies a payload. The launcher is
  // not its first target. A real second impact may hit either team.
@@ -472,7 +535,7 @@ class Match {
   const sep=(rr-d)/(ia+ib);
   a.x-=nx*sep*ia;a.y-=ny*sep*ia;b.x+=nx*sep*ib;b.y+=ny*sep*ib;
   if(rel<=0)return;
-  const impulse=(isBall?1.99:1.91)*rel/(ia+ib);
+  const impulse=(isBall?BALL_HIT:1.91)*rel/(ia+ib);
   const oldX=b.vx,oldY=b.vy,drive=isBall&&!s.hit&&!rival;
   const incoming=isBall&&(s.hit||oldX*nx+oldY*ny< -8)&&!drive;
   a.vx-=impulse*nx*ia;a.vy-=impulse*ny*ia;
@@ -611,10 +674,10 @@ class Match {
    limit(p,ball?2450:2550);
    const v=norm(p.vx,p.vy);
    // Let the ball carry farther without changing the shot or its final stop.
-   const drag=this.venue===7?(ball?grounds[7].ball:grounds[7].puck):(ball?1:2.14);
+   const drag=this.venue===7?(ball?grounds[7].ball:grounds[7].puck):(ball?BALL_DRAG:PUCK_DRAG);
    // Apply rolling friction without erasing small per-step accelerations
    // from a black hole before they have had a chance to accumulate.
-   const damp=v>0?Math.max(0,1-STEP*(drag+76/v)):0;
+   const damp=v>0?Math.max(0,1-STEP*(drag+ROLL/v)):0;
    p.x+=p.vx*STEP;p.y+=p.vy*STEP;
    if(p.flight!=null){
     const u=(s.elapsed-p.flight)/.36;
@@ -687,6 +750,9 @@ class Match {
    this.award(k,'shots');
    if(this.shot.rail)this.award(k,'banks')
   }
+  // The ball itself must warp on the scoring turn. Pads also launch
+  // pieces in Splash City; neither jumps nor own goals earn this medal.
+  if(k===this.turn&&this.venue===3&&this.shot.usedPads[this.ball.id])this.award(k,'portals');
   this.record();this.refill();
   if(!this.shields[1-k])this.meters[1-k]=Math.min(100,this.meters[1-k]+20);
   this.winner=this.score[k]>=this.opt.to?k:null;
@@ -779,5 +845,5 @@ class Match {
   }else if(this.t>=({roll:1.13,reveal:1.36,goal:CELEBRATE,replay:this.duration}[this.phase]||Infinity))this.advance()
  }
 }
-root.Mayhem={Match,Kickoffs,formations,grounds,heroes,balls,awards,W,H,G,R,S,MAX,STEP,CELEBRATE};
+root.Mayhem={Match,Kickoffs,formations,grounds,heroes,balls,awards,alongRay,W,H,G,R,S,MAX,STEP,CELEBRATE};
 })(typeof window==='undefined'?module.exports:window);
