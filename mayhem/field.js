@@ -99,14 +99,22 @@ function stadiumRules(c,id){
    }
    c.lineWidth=19;c.strokeStyle='#00faff10';c.stroke()
   }
-  for(let i=0;i<210;i++){
-   const x=rng()*2*W-W,y=rng()*2*H-H,d=12+rng()*46;
-   c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+d*.45,y+9,x+d,y-3);
-   c.lineWidth=1+rng()*3;c.strokeStyle=Math.abs(y)/H>.74?'#caffff73':'#6eefff30';c.stroke()
-  }
-  for(let i=0;i<72;i++){
-   const x=rng()*2*W-W,y=rng()*2*H-H;
-   line(c,x,y,x+6+14*rng(),y-1,'#bcffff4d',1.7)
+  // Broken pools of refracted light. Stamp a tiny soft caustic into
+  // the static texture instead of stroking a repeating wave pattern.
+  const fleck=paper(96,64,ctx=>{
+   const glow=ctx.createRadialGradient(48,32,0,48,32,31);
+   glow.addColorStop(0,'#baffff85');glow.addColorStop(.42,'#56fff870');glow.addColorStop(1,'#42dfff00');
+   ctx.fillStyle=glow;ctx.fillRect(0,0,96,64);
+   for(let i=0;i<32;i++){
+    const u=rng(),x=14+u*70,y=35+Math.sin(5*u)*6+rng()*9;
+    circle(ctx,x,y,1+rng()*5,i%4?'#9affff50':'#eeffff95')
+   }
+  });
+  for(let i=0;i<220;i++){
+   const x=rng()*2*W-W,y=rng()*2*H-H,d=18+rng()*77;
+   c.save();c.translate(x,y);c.rotate((rng()-.5)*1.34);
+   c.globalAlpha=(.15+rng()*.37)*(.52+Math.abs(y)/H);
+   c.drawImage(fleck,-d/2,-d*.22,d,d*.44);c.restore()
   }
  }else if(id===4){
   circle(c,0,0,g.radius,'#ffbe2555','#ffec67',8);

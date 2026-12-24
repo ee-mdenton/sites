@@ -69,7 +69,7 @@ function value(m,a,superOn){
  sim.record=()=>{};
  sim.turn=k;sim.phase='aim';sim.ballType=m.ballType;
  sim.pieces=m.pieces.map(p=>({...p}));sim.meters=m.meters.slice();
- sim.round=m.round;sim.marks=m.marks;sim.move=m.move;sim.freezeCount=m.freezeCount;sim.shields=m.shields.slice();
+ sim.round=m.round;sim.formation=m.formation;sim.marks=m.marks;sim.move=m.move;sim.freezeCount=m.freezeCount;sim.shields=m.shields.slice();
  sim.ready=superOn;
  if(!sim.fire(a.id,a.power*Math.cos(a.angle),a.power*Math.sin(a.angle)))return -1e6;
  const s=sim.shot,b=sim.ball;

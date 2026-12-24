@@ -5,7 +5,7 @@ const heroes = [
  ['Rexton','Rocket Rush','Blast through two blockers!','R','#ff7321'],
  ['Bevin','Thunder Lock','Zap two guards aside and stun them!','B','#44eaff'],
  ['Rex Rampage','Meteor Stomp','Blast rivals away from the ball!','X','#aeff27'],
- ['Captain Nova','Star Shield','Block the next shot on your goal!','N','#ea65ff'],
+ ['Captain Nova','Star Shield','Stops one ball. Recharges after the block!','N','#ea65ff'],
  ['King Jam','Royal Dunk','Hit forward. Carry it down a clear lane!','K','#ffb82c'],
  ['Trey Buckets','Three Pointer','Lob the ball over a whole crowd!','3','#28f1cd'],
  ['Scratch McButts','Magic Curve','Bend the ball toward an open corner!','S','#ef89ff'],
@@ -36,10 +36,39 @@ const norm=Math.hypot,abs=Math.abs,sign=Math.sign;
 function body(x,y,team,id) {
  return {x,y,team,id,vx:0,vy:0,h:0,r:team===2?S:R,m:team===2?1.52:2,spin:0,ice:false}
 }
-function lineup(){
- const out=[];
+// One half of the pitch. Mirroring gives both captains the same lanes.
+// Keep the original exactly as it was, including piece IDs.
+const formations=[
+ {name:'Classic',spots:[[436,0],[323,-154],[323,154],[180,-78],[180,78]]},
+ {name:'Front three',spots:[[436,0],[310,0],[132,0],[88,-92],[88,92]]},
+ {name:'Diamond',spots:[[436,0],[314,0],[154,0],[230,-158],[230,158]]},
+ {name:'Deep wings',spots:[[436,0],[305,-175],[305,175],[248,-90],[248,90]]},
+ {name:'Twin guards',spots:[[442,-58],[442,58],[180,-90],[180,90],[125,0]]},
+ {name:'Wide attack',spots:[[436,0],[330,-102],[330,102],[158,-158],[158,158]]}
+];
+// Four portal pairs per formation. The second portal is reflected through center.
+const portalPairs=[
+ [[112,148],[264,-92],[0,174],[280,80]],
+ [[120,172],[260,-116],[0,174],[295,106]],
+ [[112,148],[284,-92],[0,174],[295,106]],
+ [[112,148],[220,-172],[0,174],[336,92]],
+ [[112,148],[260,-120],[0,174],[295,106]],
+ [[76,132],[244,-116],[0,174],[244,104]]
+];
+class Kickoffs {
+ constructor(){this.left=[];this.last=-1}
+ next(){
+  if(!this.left.length)this.left=formations.map((_,i)=>i);
+  // This also prevents a repeat across a bag boundary or one-goal rematch.
+  const choices=this.left.filter(i=>i!==this.last);
+  this.last=choices[Math.floor(Math.random()*choices.length)];
+  this.left.splice(this.left.indexOf(this.last),1);
+  return this.last
+ }
+}
+function lineup(index=0){
+ const out=[],positions=formations[index].spots;
  for(let k=0;k<2;k++) {
-  const positions=[[436,0],[323,-154],[323,154],[180,-78],[180,78]];
   positions.forEach(([x,y],i)=>out.push(body(k?x:-x,y,k,i+k*5)));
  }
  out.push(body(0,0,2,10));
@@ -54,13 +83,14 @@ const grounds={
  2:{name:'Dino Crossing',tip:'Watch the footprint. Stomp incoming!',radius:112,delay:.62},
  3:{name:'Wormholes',tip:'In one portal, out the other!',radius:46},
  4:{name:'King of the Hill',tip:'Hold center for +20 Super!',classic:'Hold center for +20 points!',radius:88},
- 5:{name:'Jump Pads',tip:'Hit a pad to jump over defenders!',radius:49,pads:[{x:-86,y:146},{x:86,y:-146}]},
+ 5:{name:'Jump Pads',tip:'Hit a pad to jump over defenders!',radius:49,pads:[{x:-72,y:178},{x:72,y:-178}]},
  0:{name:'Turbo Rails',tip:'Bank off orange rails for speed!',start:115,end:350},
  6:{name:'Chicken Run',tip:'Hit a coop to send chickens across!',width:86,duration:.96,spread:t=>32+49*Math.sin(Math.PI*t)},
  7:{name:'Shallow Water',tip:'Pucks slide farther. The ball slows down.',puck:1.56,ball:1.15}
 };
 class Match {
- constructor(options,send=()=>{}){
+ constructor(options,send=()=>{},kickoffs=new Kickoffs()){
+  this.kickoffs=kickoffs;
   this.opt=options;this.send=send;this.score=[0,0];this.stats=[sheet(),sheet()];this.meters=[50,50];
   this.turn=options.first||0;this.phase='new';this.t=0;this.bag=[];
   this.ballType=-1;this.pieces=lineup();this.ready=false;this.round=0;this.move=0;this.freezeCount=0;this.shields=[false,false];
@@ -85,10 +115,11 @@ class Match {
  get hero(){return this.opt.picks[this.turn]}
  get ball(){return this.pieces[10]}
  get clutch(){return this.score.every(n=>n===this.opt.to-1)}
- get canPower(){return this.opt.mayhem&&this.meters[this.turn]>=100&&this.phase==='aim'}
+ get canPower(){return this.opt.mayhem&&!this.shields[this.turn]&&this.meters[this.turn]>=100&&this.phase==='aim'}
  phaseTo(p){this.t=0;this.phase=p;this.send('phase',p)}
  kickoff(){
-  this.round++;this.freezeCount=0;this.shields=[false,false];this.pieces=lineup();this.ready=false;this.replay=null;this.shot=null;this.cut=null;
+  this.round++;this.freezeCount=0;this.formation=this.kickoffs.next();
+  this.pieces=lineup(this.formation);this.ready=false;this.replay=null;this.shot=null;this.cut=null;
   if(!this.opt.mayhem){this.ballType=0;this.aim();return}
   if(this.opt.ball>0){this.ballType=this.opt.ball;this.phaseTo('reveal');return}
   if(!this.bag.length){
@@ -133,7 +164,6 @@ class Match {
     p.borrow=null;this.send('returned',p)
    }
   }
-  this.shields[1-this.turn]=false;
   this.ensureMove(1-this.turn)
  }
  borrow(p){
@@ -168,7 +198,8 @@ class Match {
    return {x:Math.max(-346,Math.min(346,target.x)),y:Math.max(-166,Math.min(166,target.y))}
   }
   if(v===3){
-   const [x,y]=[[112,148],[260,-116],[0,174],[295,106]][(this.round-1)%4];
+   // Never spawn inside a puck. Use the opening spots, not current puck positions.
+   const [x,y]=portalPairs[this.formation][(this.round-1)%4];
    return [{x:-x,y:-y},{x,y}]
   }
  }
@@ -203,7 +234,9 @@ class Match {
     const exit=pads[1-j];
     const x=exit.x+p.x-a.x,y=exit.y+p.y-a.y;
     s.warpMask=(s.warpMask||0)|(1<<p.id);
-    this.send('warp',{x:p.x,y:p.y,tx:x,ty:y});
+    if(!s.transitions)s.transitions=[];
+    s.transitions.push({from:j,at:s.elapsed});
+    this.send('warp',{x:p.x,y:p.y,tx:x,ty:y,from:j});
     p.x=x;p.y=y;s.contactFrame=true
    }else{
     p.flight=s.elapsed;p.h=1;
@@ -520,7 +553,7 @@ class Match {
     }
    }
    const goalTeam=side>0?1:0;
-   if(abs(p.x)>=W-S&&abs(p.y)<G-S+1&&this.shields[goalTeam]&&side*p.vx>0){
+   if(abs(p.x)>=W-S&&abs(p.y)<G-S+1&&this.shields[goalTeam]&&(side*p.vx>0||abs(p.x)>=W)){
     if(s.dunk)this.dropDunk();
     this.shields[goalTeam]=false;p.x=side*(W-S-1);p.vx=-side*Math.max(660,abs(p.vx)*1.07);
     this.send('block',{side:goalTeam,x:p.x,y:p.y});
@@ -615,6 +648,8 @@ class Match {
    return
   }
   const k=this.turn,s=this.shot,was=this.meters[k];
+  // Super energy is in the active barrier. Never bank a second shield.
+  if(this.shields[k])return;
   if(s.power<0)this.meters[k]=Math.min(100,was+22+(s.hit?12:0)+(this.score[k]<this.score[1-k]?13:0));
   const king=this.venue===4&&s.landing&&this.king();
   if(king&&this.owner(king)===k){
@@ -653,7 +688,7 @@ class Match {
    if(this.shot.rail)this.award(k,'banks')
   }
   this.record();this.refill();
-  this.meters[1-k]=Math.min(100,this.meters[1-k]+20);
+  if(!this.shields[1-k])this.meters[1-k]=Math.min(100,this.meters[1-k]+20);
   this.winner=this.score[k]>=this.opt.to?k:null;
   this.phaseTo('goal')
  }
@@ -744,5 +779,5 @@ class Match {
   }else if(this.t>=({roll:1.13,reveal:1.36,goal:CELEBRATE,replay:this.duration}[this.phase]||Infinity))this.advance()
  }
 }
-root.Mayhem={Match,grounds,heroes,balls,awards,W,H,G,R,S,MAX,STEP,CELEBRATE};
+root.Mayhem={Match,Kickoffs,formations,grounds,heroes,balls,awards,W,H,G,R,S,MAX,STEP,CELEBRATE};
 })(typeof window==='undefined'?module.exports:window);

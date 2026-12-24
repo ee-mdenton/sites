@@ -443,6 +443,7 @@ function resize(){
  cancel();field.resize(w,h,prefs.low||autoLow);show.resize(w,h,prefs.mild);
  if(match&&!document.hidden&&w>=h&&match.phase!=='win')render(0)
 }
+const kickoffs=new Mayhem.Kickoffs();
 function start(options){
  // A restart keeps the ground; a new two-player match draws a fresh host.
  if(options.host==null)options={...options,host:solo?options.picks[1]:park==null?Math.floor(Math.random()*Field.homes.length):park};
@@ -451,7 +452,7 @@ function start(options){
   field=new Field($('arena'));show=new Show(canvas,field);
   field.onFallback=()=>{resize();wake()}
  }
- match=new Match(options,event);show.clear();field.setMatch(match);
+ match=new Match(options,event,kickoffs);show.clear();field.setMatch(match);
  $('powers').hidden=!options.mayhem;
  $('powers').innerHTML=[0,1].map(k=>button('power'+k,icon('zap')+'<span></span><small><b></b></small>','power '+side(k))).join('');
  for(const k of [0,1]){
@@ -477,12 +478,12 @@ function hud(){
  $('ballInfo').innerHTML=ballImg(m.ballType)+balls[m.ballType].name+icon('circle-help');
  for(let i=0;i<2;i++){
   $(side(i)+'Name').classList.toggle('on',i===(p==='goal'?m.scorer:k));
-  const b=$('power'+i),ready=m.canPower&&k===i,charged=m.meters[i]>=100;
+  const b=$('power'+i),ready=m.canPower&&k===i,charged=!m.shields[i]&&m.meters[i]>=100;
   b.setAttribute('aria-disabled',!ready||computerTurn());b.tabIndex=ready&&!computerTurn()?0:-1;
   b.classList.toggle('armed',ready&&m.ready);b.classList.toggle('charged',charged);pressed(b,ready&&m.ready);
-  b.querySelector('span').textContent=ready?(m.ready?'Super on!':computerTurn()?'CPU ready!':'Tap super!'):charged?'Ready!':'Super '+m.meters[i]+'%';
-  b.querySelector('b').style.width=m.meters[i]+'%';
-  b.setAttribute('aria-label',team(i)+' '+heroes[m.opt.picks[i]].power+' '+m.meters[i]+'%')
+  b.querySelector('span').textContent=m.shields[i]?'Shield up!':ready?(m.ready?'Super on!':computerTurn()?'CPU ready!':'Tap super!'):charged?'Ready!':'Super '+m.meters[i]+'%';
+  b.querySelector('b').style.width=(m.shields[i]?100:m.meters[i])+'%';
+  b.setAttribute('aria-label',team(i)+' '+heroes[m.opt.picks[i]].power+(m.shields[i]?' active':' '+m.meters[i]+'%'))
  }
  const bar=$('ticker');bar.className=side(k);
  if(p==='aim'){
@@ -568,7 +569,7 @@ function event(name,q){
  else if(name==='flock')Music.fx('chicken');
  else if(name==='rise')Music.fx('shoot',.9);
  else if(name==='denied')Music.fx('crush',.62);
- else if(name==='block')Music.fx('crush',.65);
+ else if(name==='block'){Music.fx('crush',.65);hud()}
  else if(name==='reaction')Announcer.say(q)
 }
 function result(){
