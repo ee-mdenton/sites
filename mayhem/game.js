@@ -322,6 +322,7 @@ function dialog(title,body){
  if(!modal)lastFocus=document.activeElement;
  cancel();Music.charge(0);paused=true;Announcer.stop();modal=title;$('overlay').hidden=false;
  $('dialog').classList.toggle('optionsPanel',title==='Settings');
+ $('dialog').classList.toggle('guidePanel',title==='Ball guide'||title==='Super guide');
  $('dialog').classList.toggle('bookPanel',title==='Rivalry tracker'||title==='Stadium medals');
  $('dialog').classList.toggle('stadiumPanel',title==='Choose stadium');
  $('dialog').innerHTML=button('closeDialog',icon('x'),'icon close')+'<h2 id="dialogTitle">'+title+'</h2>'+body;
