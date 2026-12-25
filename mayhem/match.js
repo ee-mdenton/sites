@@ -19,8 +19,30 @@ const balls = [
  ['Rainbow','Speed up with each bounce!','#ff77dc'],
  ['Ghost','Borrow a rival for your next shot!','#dbcaff'],
  ['Black Hole','Drag pucks in your trail!','#bb66ff'],
- ['Basketball','Big wall bounces!','#ff922f']
+ ['Basketball','Big wall bounces!','#ff922f'],
+ ['Bomb Ball','Every third shot blasts nearby pucks!','#ffab30'],
+ ['Bubblegum Ball','Stick to a rival. Bump to pop!','#ff73b8'],
+ ['Chicken Ball','Bank to hatch up to three runners!','#ffda41'],
+ ['Wrecking Ball','Twice the size. Plow through defenders!','#a5cbef']
 ].map(([name,tip,color])=>({name,tip,color}));
+const modes={
+ classic:['Classic','No powers. Just aim and shoot!','circle-play'],
+ mayhem:['Mayhem','Super powers and wild balls!','zap'],
+ tag:['Tag Team','Draft two each. Swap after goals. Share one Super meter.','users'],
+ ko:['Knockout','Sink rivals in their net until kickoff. Clear all five to score!','target'],
+ double:['Double Trouble','Fire + Ice. Both can score! A tie at the target plays on.','sparkles'],
+ tour:['World Tour','New stadium and ball after every goal. First to five!','orbit']
+};
+const medals=[
+ ['Speed Demon','Hit the ball and fire up a turbo rail in one turn.','zap'],
+ ['Live Wire','Trigger the electric fence on your turn.','zap'],
+ ['Dino Rider','Get the stomp to launch a rival on your turn.','target'],
+ ['Portal Pro','Send the ball through a portal and score in one turn.','orbit'],
+ ['Hill Hero','Hold the center when your shot settles.','crown'],
+ ['Air Ace','Launch the ball off a jump pad on your turn.','sparkles'],
+ ['Fowl Play','Get the coop chickens to bump a rival.','star'],
+ ['Shark Attack','Bank the ball off a side rail and score in one turn.','circle-play']
+].map(([name,tip,icon])=>({name,tip,icon}));
 // Match points are a separate contest. No influence on turns, powers or the score.
 const awards=Object.freeze({
  goals:{title:'Goals',label:'Goal',pts:100},
@@ -97,51 +119,90 @@ const grounds={
  6:{name:'Chicken Run',tip:'Hit a coop to send chickens across!',width:86,duration:.96,spread:t=>32+49*Math.sin(Math.PI*t)},
  7:{name:'Shallow Water',tip:'Pucks slide farther. The ball slows down.',puck:1.56,ball:1.15}
 };
+// A full deck is dealt before a repeat. A new deck cannot start on
+// the same draw, even in a nine-kickoff World Tour.
+function drawBag(bag,first,end,last){
+ if(!bag.length)for(let i=first;i<end;i++)bag.push(i);
+ const choices=bag.filter(n=>n!==last),id=choices[Math.floor(Math.random()*choices.length)];
+ bag.splice(bag.indexOf(id),1);return id
+}
 class Match {
  constructor(options,send=()=>{},kickoffs=new Kickoffs()){
   this.kickoffs=kickoffs;
-  this.opt=options;this.send=send;this.score=[0,0];this.stats=[sheet(),sheet()];this.meters=[50,50];
+  this.mode=options.mode||(options.mayhem?'mayhem':'classic');
+  this.double=this.mode==='double';
+  this.squads=[options.picks.slice(),(options.bench||[]).slice()];
+  this.opt={...options,picks:options.picks.slice()};
+  if(this.mode==='tour'){this.opt.to=5;this.opt.ball=0}
+  this.appearances=[heroes.map(()=>0),heroes.map(()=>0)];
+  this.parks=[];this.medals=[[],[]];this.focus=10;this.fuse=3;
+  this.send=send;this.score=[0,0];this.stats=[sheet(),sheet()];this.meters=[50,50];
   this.turn=options.first||0;this.phase='new';this.t=0;this.bag=[];
   this.ballType=-1;this.pieces=lineup();this.ready=false;this.round=0;this.move=0;this.freezeCount=0;this.shields=[false,false];
  }
  // An on-target ball has to be going our way and actually have the range.
  // Integrate dv/dt = -drag*v - 76 using the current surface.
- threat(x,y,vx,vy){
+ threat(x,y,vx,vy,r=this.ball.r){
   const dir=this.turn?-1:1,forward=vx*dir;
   if(forward<=0)return false;
   const dx=W-dir*x,d=norm(vx,vy);
-  if(abs(y+vy*dx/forward)>G-S)return false;
-  const drag=this.venue===7?grounds[7].ball:1;
+  if(abs(y+vy*dx/forward)>G-r)return false;
+  const drag=this.dragBall;
   return dx<=(d-76/drag*Math.log1p(d*drag/76))/drag*forward/d
  }
- award(k,key){
+ get dragBall(){return (this.venue===7?grounds[7].ball:BALL_DRAG)*(this.ballType===11?.55:1)}
+ earn(k){
+  const id=this.venue;
+  if(id<0||this.medals[k].includes(id))return;
+  this.medals[k].push(id);
+  this.send('medal',{team:k,id})
+ }
+ award(k,key,repeat=false){
   const s=this.shot,stats=this.stats[k],value=awards[key].pts;
-  if(s.credit[key])return;
+  if(!repeat&&s.credit[key])return;
   s.credit[key]=true;stats[key]++;stats.points+=value;
   s.earned[k]+=value;
   this.send('points',{team:k,key,points:value,total:stats.points})
  }
  get hero(){return this.opt.picks[this.turn]}
- get ball(){return this.pieces[10]}
- get clutch(){return this.score.every(n=>n===this.opt.to-1)}
+ get ball(){return this.pieces[this.focus]}
+ get clutch(){return this.score.every(n=>n>=this.opt.to-1)}
  get canPower(){return this.opt.mayhem&&!this.shields[this.turn]&&this.meters[this.turn]>=100&&this.phase==='aim'}
  phaseTo(p){this.t=0;this.phase=p;this.send('phase',p)}
  kickoff(){
+  for(let k=0;k<2;k++)this.appearances[k][this.opt.picks[k]]++;
   this.round++;this.freezeCount=0;this.formation=this.kickoffs.next();
   this.pieces=lineup(this.formation);this.ready=false;this.replay=null;this.shot=null;this.cut=null;
-  if(!this.opt.mayhem){this.ballType=0;this.aim();return}
-  if(this.opt.ball>0){this.ballType=this.opt.ball;this.phaseTo('reveal');return}
-  if(!this.bag.length){
-   this.bag=[1,2,3,4,5,6,7];
-   for(let i=6;i>0;i--){let j=Math.floor(Math.random()*(i+1));[this.bag[i],this.bag[j]]=[this.bag[j],this.bag[i]]}
-   if(this.bag[6]===this.ballType)this.bag.reverse()
+  this.focus=10;this.gum=null;this.fuse=3;this.outMask=0;this.goalActor=null;
+  if(this.mode==='tour'){
+   const prev=this.opt.host;
+   if(this.round===1&&grounds[prev]){
+    this.parks=heroes.map((_,i)=>i).filter(i=>i!==prev)
+   }else this.opt.host=drawBag(this.parks,0,heroes.length,prev);
+   this.played=false;this.send('stadium',this.opt.host)
   }
-  this.ballType=this.bag.pop();this.phaseTo('roll')
+  if(this.double){
+   this.ballType=1;this.ball.type=1;this.ball.y=-32;
+   this.pieces.push({...body(0,32,2,11),type:2})
+  }else{
+   this.ballType=!this.opt.mayhem?0:this.opt.ball>0?this.opt.ball:drawBag(this.bag,1,balls.length,this.ballType);
+   this.ball.type=this.ballType;
+   if(this.ballType===11){this.ball.r=S*2;this.ball.m=5.8}
+  }
+  if(!this.opt.mayhem){this.aim();return}
+  this.phaseTo(this.double||this.opt.ball>0?'reveal':'roll')
+ }
+ tag(k,index){
+  if(this.phase!=='tag'||this.tagSide!==k||!(index===0||index===1)||!heroes[this.squads[index][k]])return false;
+  this.opt.picks[k]=this.squads[index][k];
+  this.send('tagged',k);
+  if(k===this.turn){this.tagSide=1-k;this.phaseTo('tag')}else this.kickoff();
+  return true
  }
  // Ownership is temporary for a haunted puck. Keep the original side on
  // the piece so that returning it never depends on the order of events.
  owner(p){return p.borrow==null?p.team:p.borrow}
- playable(p,k=this.turn){return this.owner(p)===k&&!p.ice&&!p.stun}
+ playable(p,k=this.turn){return !p.out&&!p.stuck&&this.owner(p)===k&&!p.ice&&!p.stun}
  thaw(p){
   if(!p.ice)return;
   p.ice=false;p.frozenAt=0;this.send('thaw',p)
@@ -149,13 +210,19 @@ class Match {
  ensureMove(k){
   let oldest=null,locked=null;
   for(const p of this.pieces){
-   if(this.owner(p)!==k)continue;
+   if(p.out||this.owner(p)!==k)continue;
    if(this.playable(p,k))return;
    if(p.ice&&(!oldest||p.frozenAt<oldest.frozenAt))oldest=p;
    if(p.stun)locked=p
   }
   if(oldest){this.thaw(oldest);oldest.stun=false}
-  else if(locked)locked.stun=false
+  else if(locked)locked.stun=false;
+  else if(this.gum)this.popGum(false);
+  // A borrowed puck may be the only remaining survivor in Knockout.
+  if(this.mode==='ko'&&!this.pieces.some(p=>this.playable(p,k))){
+   const p=this.pieces.find(p=>!p.out&&p.team===k);
+   if(p){p.borrow=null;p.stun=false;this.thaw(p);if(p.stuck)this.popGum(false)}
+  }
  }
  freeze(p){
   if(p.ice)return;
@@ -214,7 +281,7 @@ class Match {
  }
  king(){
   let best=null,d=grounds[4].radius;
-  for(const p of this.pieces)if(p.team!==2){
+  for(const p of this.pieces)if(!p.out&&p.team!==2){
    const r=norm(p.x,p.y);
    if(r<d){best=p;d=r}
   }
@@ -222,9 +289,10 @@ class Match {
  }
  pulse(at,radius,force,except,ball=false){
   for(const p of this.pieces){
-   if(p===except||p.h>12||(!ball&&p.team===2))continue;
+   if(p.out||p===except||p.h>12||(!ball&&p.team===2))continue;
    const dx=p.x-at.x,dy=p.y-at.y,d=norm(dx,dy);
    if(d>=radius)continue;
+   if(this.venue===2&&p.team===1-this.turn)this.earn(this.turn);
    this.thaw(p);
    const a=d?Math.atan2(dy,dx):p.id*2.4,f=force*(1-.58*d/radius);
    p.vx+=f*Math.cos(a);p.vy+=f*Math.sin(a);
@@ -242,14 +310,14 @@ class Match {
   if(power===1||power===2||power===7)return null;
   let obj=p,v=Math.min(2550,launchSpeed(pull,power));
   for(let leg=0;leg<2;leg++){
-   const ball=leg===1,drag=ball?BALL_DRAG:PUCK_DRAG;
+   const ball=leg===1,drag=ball?this.dragBall:PUCK_DRAG;
    let entry=distance,from=-1;
    for(let j=0;j<2;j++){
     const a=this.marks[j],r=grounds[3].radius;
     const t=norm(obj.x-a.x,obj.y-a.y)<r?0:alongRay(obj,nx,ny,a,r);
     if(t<entry){entry=t;from=j}
    }
-   if(from===-1&&(ball||first!==this.ball||power===4||power===5||power===6))return null;
+   if(from===-1&&(ball||!first||first.team!==2||power===4||power===5||power===6))return null;
    let travel=0;
    while(v>0&&travel<=entry){
     const speed=v;
@@ -266,21 +334,21 @@ class Match {
    if(travel<=entry||ball||from!==-1)return null;
    // Match the slight penetration on the first collision tick. This
    // matters for narrow cuts, since the guide uses ideal contact.
-   const b=this.ball,dx=b.x-p.x-nx*travel,dy=b.y-p.y-ny*travel,d=norm(dx,dy);
+   const b=first,dx=b.x-p.x-nx*travel,dy=b.y-p.y-ny*travel,d=norm(dx,dy);
    if(!d||d>=p.r+b.r)return null;
    const bx=dx/d,by=dy/d,rel=v*(nx*bx+ny*by);
    if(rel<=0)return null;
    const mass=power===0?7:p.m,share=mass/(mass+b.m);
    v=BALL_HIT*rel*share;
    if(power===0)v*=ROCKET_BOOST;
-   if(this.ballType===1)v*=FIRE_BOOST;
+   if(b.type===1)v*=FIRE_BOOST;
    v=Math.min(2450,v);
    const push=(p.r+b.r-d)*share;
    obj={x:b.x+bx*push,y:b.y+by*push};
    nx=bx;ny=by;
-   distance=Math.min(366,(W-S-sign(nx)*obj.x)/(abs(nx)||.00001),(H-S-sign(ny)*obj.y)/(abs(ny)||.00001));
-   for(const q of this.pieces)if(q!==p&&q!==b){
-    distance=Math.min(distance,alongRay(obj,nx,ny,q,S+q.r))
+   distance=Math.min(366,(W-b.r-sign(nx)*obj.x)/(abs(nx)||.00001),(H-b.r-sign(ny)*obj.y)/(abs(ny)||.00001));
+   for(const q of this.pieces)if(!q.out&&q!==p&&q!==b){
+    distance=Math.min(distance,alongRay(obj,nx,ny,q,b.r+q.r))
    }
   }
   return null
@@ -303,6 +371,7 @@ class Match {
     p.x=x;p.y=y;s.contactFrame=true
    }else{
     p.flight=s.elapsed;p.h=1;
+    if(p.team===2)this.earn(this.turn);
     this.send('spring',p)
    }
    break
@@ -311,7 +380,7 @@ class Match {
  rail(p,side,impact){
   const s=this.shot,x=abs(p.x);
   if(this.venue===1&&p.team!==2&&impact>100&&!s.charged&&abs(p.x-side*this.marks.offset)<=grounds[1].span){
-   s.charged=true;
+   s.charged=true;this.earn(this.turn);
    p.vy=-side*Math.max(1200,abs(p.vy)*1.35);limit(p,2300);
    this.pulse(p,210,950,p);
    this.send('fence',p)
@@ -320,7 +389,7 @@ class Match {
    if(hits[p.id]>=2)return;
    hits[p.id]=(hits[p.id]||0)+1;
    p.vx*=1.45;p.vy*=1.45;
-   limit(p,p===this.ball?2450:2550);
+   limit(p,p.team===2?2450:2550);
    this.send('turbo',{x:p.x,y:side*H})
   }else if(this.venue===6&&x<=grounds[6].width&&impact>60&&!s.flock){
    s.flock={start:s.elapsed,side,touched:[]};
@@ -332,18 +401,19 @@ class Match {
   if(t>=1)return;
   const side=flock.side,y=side*H*(1-2*t),spread=grounds[6].spread(t);
   for(const p of this.pieces){
-   if(p.team===2||flock.touched[p.id]||abs(p.y-y)>43||p.h>25)continue;
+   if(p.out||p.team===2||flock.touched[p.id]||abs(p.y-y)>43||p.h>25)continue;
    const lane=Math.max(-2,Math.min(2,Math.round(p.x/spread)));
    if(norm(p.x-lane*spread,p.y-y)>43)continue;
    flock.touched[p.id]=true;this.thaw(p);
+   if(p.team===1-this.turn)this.earn(this.turn);
    p.vx+=lane*105;p.vy-=side*670;
    this.send('feathers',p)
   }
  }
  // A cut picks a corner; a straight shot still has to beat the keeper.
- dunkTarget(nx,ny,y=this.ball.y){
+ dunkTarget(nx,ny,y=this.ball.y,x=this.ball.x){
   const dir=this.turn?-1:1;
-  const projected=y+ny*(W-dir*this.ball.x)/Math.max(.18,dir*nx);
+  const projected=y+ny*(W-dir*x)/Math.max(.18,dir*nx);
   return abs(projected)<14?0:sign(projected)*64
  }
  dunkLane(t){return t*t*(3-2*t)}
@@ -351,7 +421,7 @@ class Match {
   const s=this.shot,b=this.ball,p=this.pieces[s.id],hit=s.impact,dir=this.turn?-1:1;
   if(hit.id!==p.id||s.dunkAim==null||hit.force<55)return;
   const x=dir*W,y=s.dunkAim,distance=norm(x-b.x,y-b.y);
-  if(distance<36||W-dir*b.x<35&&abs(b.y)>G-S)return;
+  if(distance<36||W-dir*b.x<35&&abs(b.y)>G-b.r)return;
   const time=Math.max(.28,Math.min(.86,distance/1000+.11));
   s.dunk={start:s.elapsed,time,px:p.x,py:p.y,bx:b.x,by:b.y,x,y,dir};
   this.send('rise',p)
@@ -369,7 +439,7 @@ class Match {
   const gather=Math.min(1,u*5);
   to(p,d.bx+(d.x-d.bx)*u+(d.px-d.bx)*(1-gather)-d.dir*28*gather,
      d.by+(d.y-d.by)*this.dunkLane(Math.max(0,u-28*gather/Math.max(100,abs(d.x-d.bx))))+(d.py-d.by)*(1-gather),height*80);
-  b.x+=b.vx*STEP;b.y+=b.vy*STEP;b.spin+=b.vx*STEP/S;
+  b.x+=b.vx*STEP;b.y+=b.vy*STEP;b.spin+=b.vx*STEP/b.r;
   p.x+=p.vx*STEP;p.y+=p.vy*STEP
  }
  dropDunk(blocker){
@@ -388,7 +458,7 @@ class Match {
  corner(){
   const dir=this.turn?-1:1;
   let bias=0;
-  for(const q of this.pieces)if(this.owner(q)===1-this.turn){
+  for(const q of this.pieces)if(!q.out&&this.owner(q)===1-this.turn){
    bias+=q.y/(.12+Math.hypot(W-dir*q.x,q.y)/160)
   }
   return bias>0?-80:80
@@ -402,6 +472,14 @@ class Match {
   const s=this.shot={id,power,elapsed:0,hit:false,first:false,used:false,
     bolts:[],fire:[],zaps:0,banks:0,curve:false,save:false,near:false,settle:0,tick:0,
     rail:false,reaction:null,reacted:false,credit:{},earned:[0,0],tackle:false};
+  if(this.double){
+   // Aimed ball gets the Super if both launch in the same tick.
+   this.focus=alongRay(p,dx/d,dy/d,this.pieces[11],R+S)<alongRay(p,dx/d,dy/d,this.pieces[10],R+S)?11:10;
+   s.goals=[];s.struck=[];s.rails=[]
+  }
+  if(this.ballType===8){this.fuse--;s.detonate=this.fuse===0}
+  if(this.ballType===9){s.used=!!this.gum;s.gums=[];if(this.gum)s.gums.push({...this.gum,at:0})}
+  if(this.ballType===10)s.runners=[];
   this.stats[this.turn].turns++;
   if(this.venue===3||this.venue===5)s.usedPads=[];
   this.ready=false;this.replay=[];this.acc=0;this.record();
@@ -410,7 +488,7 @@ class Match {
   if(power>=0){
    this.meters[this.turn]=0;
    const b=this.ball,dir=this.turn?-1:1;
-   const rivals=this.pieces.filter(q=>this.owner(q)===1-this.turn);
+   const rivals=this.pieces.filter(q=>!q.out&&this.owner(q)===1-this.turn);
    if(power===0){
     s.rockets=2;s.rocketed=[];p.m=7
    }else if(power===1){
@@ -441,7 +519,7 @@ class Match {
  wave(center,radius,force,rivals,kind){
   this.send('wave',{x:center.x,y:center.y,kind});
   for(const p of this.pieces){
-   if(p.team===2||(rivals&&this.owner(p)===this.turn))continue;
+   if(p.out||p.team===2||(rivals&&this.owner(p)===this.turn))continue;
    const dx=p.x-center.x,dy=p.y-center.y,d=norm(dx,dy);
    if(d>0&&d<radius){
     this.thaw(p);const push=force*(1-.72*d/radius)/d;p.vx+=dx*push;p.vy+=dy*push;
@@ -450,17 +528,18 @@ class Match {
   }
  }
  record(){
-  const f=new Float32Array(45);
+  const n=this.pieces.length*4,f=new Float32Array(n+1);
   for(const p of this.pieces){const i=p.id*4;f[i]=p.x;f[i+1]=p.y;f[i+2]=p.h;f[i+3]=p.spin}
   if(this.shot.warpMask){f.warp=this.shot.warpMask;this.shot.warpMask=0}
-  f[44]=this.shot.elapsed;this.replay.push(f)
+  if(this.outMask)f.mask=this.outMask;
+  f[n]=this.shot.elapsed;this.replay.push(f)
  }
-
  sample(t,out){
-  const a=this.replay;
-  let j=a.length-1;while(j>1&&a[j-1][44]>t)j--;
-  const l=a[j-1],h=a[j],blend=Math.min(1,Math.max(0,(t-l[44])/(h[44]-l[44]||1)));
-  for(let i=0;i<44;i++)out[i]=h.warp&(1<<(i>>2))&&blend<1?l[i]:l[i]+blend*(h[i]-l[i]);
+  const a=this.replay,n=this.pieces.length*4;
+  let j=a.length-1;while(j>1&&a[j-1][n]>t)j--;
+  const l=a[j-1],h=a[j],blend=Math.min(1,Math.max(0,(t-l[n])/(h[n]-l[n]||1)));
+  for(let i=0;i<n;i++)out[i]=h.warp&(1<<(i>>2))&&blend<1?l[i]:l[i]+blend*(h[i]-l[i]);
+  out.mask=(blend<1?l:h).mask||0;
   return out
  }
  specialHit(){
@@ -476,24 +555,86 @@ class Match {
    this.send('jump',b)
   }
   if(s.power===6){s.curve=true;s.corner=this.corner()}
-  if(this.ballType===1){b.vx*=FIRE_BOOST;b.vy*=FIRE_BOOST;this.send('wave',{x:b.x,y:b.y,kind:'fire'})}
+  if(b.type===1){b.vx*=FIRE_BOOST;b.vy*=FIRE_BOOST;this.send('wave',{x:b.x,y:b.y,kind:'fire'})}
  }
  // Only a ball already in flight applies a payload. The launcher is
  // not its first target. A real second impact may hit either team.
- payload(p,nx,ny,wasIce){
-  const s=this.shot,b=this.ball;
-  if(this.ballType===2&&!s.used){
+ payload(p,nx,ny,wasIce,b){
+  const s=this.shot;
+  if(b.type===2&&!s.used){
    s.used=true;
    if(!wasIce)this.freeze(p)
-  }else if(this.ballType===3){
+  }else if(b.type===3){
    this.zap(b,p,nx,ny)
-  }else if(this.ballType===1&&s.fire[p.id]==null){
+  }else if(b.type===1&&s.fire[p.id]==null){
    s.fire[p.id]=s.elapsed;
    this.thaw(p);
    this.kickAway(p,nx,ny,1910);
    this.send('burn',p)
-  }else if(this.ballType===5&&!s.used&&this.owner(p)!==this.turn){
+  }else if(b.type===9&&!s.used&&p.team!==this.turn){
+   s.used=true;this.gum={id:p.id,nx,ny};p.stuck=true;
+   s.gums.push({...this.gum,at:s.elapsed});
+   const vx=(p.vx*p.m+b.vx*b.m)/(p.m+b.m),vy=(p.vy*p.m+b.vy*b.m)/(p.m+b.m);
+   b.vx=p.vx=vx;b.vy=p.vy=vy;
+   this.send('stick',p)
+  }else if(b.type===5&&!s.used&&this.owner(p)!==this.turn){
    s.used=true;this.borrow(p)
+  }
+ }
+ popGum(launch=true){
+  if(!this.gum)return;
+  const {id,nx,ny}=this.gum,p=this.pieces[id],s=this.shot;
+  p.stuck=false;this.gum=null;
+  if(s&&s.gums&&s.gums.length)s.gums[s.gums.length-1].until=s.elapsed;
+  if(!launch)return;
+  this.kickAway(p,nx,ny,1640);
+  this.ball.vx-=nx*325;this.ball.vy-=ny*325;
+  this.send('pop',p)
+ }
+ hatch(p){
+  const s=this.shot;
+  if(s.runners.filter(q=>s.elapsed<q.end).length>=3)return;
+  // Run from the struck board back across the pitch, always inland.
+  const side=abs(p.y)>=H-p.r-1;
+  const vx=side?-p.x*.84:-sign(p.x)*840,vy=side?-sign(p.y)*760:-p.y*.9;
+  const t=side?(2*H-p.r)/760:(2*W-p.r)/840;
+  s.runners.push({at:s.elapsed,end:s.elapsed+t,x:p.x,y:p.y,vx,vy,touched:0});
+  this.send('hatch',p)
+ }
+ runners(){
+  const s=this.shot;
+  let active=false;
+  for(const q of s.runners){
+   if(s.elapsed>=q.end)continue;
+   active=true;
+   const t=s.elapsed-q.at,x=q.x+t*q.vx,y=q.y+t*q.vy;
+   for(const p of this.pieces){
+    if(p.out||p.h>26||q.touched&(1<<p.id)||p.team===2&&t<.105)continue;
+    if(norm(p.x-x,p.y-y)>p.r+15)continue;
+    q.touched|=1<<p.id;this.thaw(p);
+    p.vx+=q.vx*.83;p.vy+=q.vy*.83;this.send('feathers',p)
+   }
+  }
+  return active
+ }
+ bomb(){
+  const s=this.shot;
+  s.detonate=false;this.fuse=3;
+  s.blast={x:this.ball.x,y:this.ball.y,at:s.elapsed};
+  this.wave(this.ball,355,2050,false,'bomb');this.send('bomb',s.blast)
+ }
+ remove(p){
+  p.out=true;p.vx=p.vy=p.h=0;p.flight=null;
+  this.outMask|=1<<p.id;this.shot.contactFrame=true
+ }
+ knockout(p){
+  const s=this.shot;
+  if(p.stuck)this.popGum(false);
+  this.remove(p);
+  (s.kos||(s.kos=[])).push({id:p.id,x:p.x,y:p.y,at:s.elapsed});
+  this.send('ko',p);
+  if(!this.pieces.some(q=>q.team===p.team&&!q.out)){
+   this.goalActor=p;this.goal(this.turn)
   }
  }
  kickAway(p,nx,ny,speed){
@@ -508,18 +649,20 @@ class Match {
   this.send('bolt',{x:from.x,y:from.y,tx:to.x,ty:to.y,id:to.id,from:from.id,chain:++s.zaps})
  }
  collide(a,b){
+  if(a.out||b.out||a.stuck&&b.team===2)return;
   const dx=b.x-a.x,dy=b.y-a.y,rr=a.r+b.r,d2=dx*dx+dy*dy;
   if(d2>=rr*rr||a.flight!=null||b.flight!=null)return;
   const s=this.shot,isBall=b.team===2,rival=this.owner(a)!==this.turn;
   if(s.dunk){
-   if(isBall&&a.id===s.id)return;
-   if(isBall)this.dropDunk();
+   if(b===this.ball&&a.id===s.id)return;
+   if(b===this.ball||a===this.ball)this.dropDunk();
    else if(a.id===s.id||b.id===s.id)this.dropDunk(a.id===s.id?b:a)
   }
   if(isBall&&s.rocketed&&s.elapsed-s.rocketed[a.id]<.078&&this.phase==='moving')return;
-  if(isBall&&s.jumpTime!=null&&s.elapsed-s.jumpTime<.235&&this.phase==='moving')return;
+  if((a===this.ball||b===this.ball)&&s.jumpTime!=null&&s.elapsed-s.jumpTime<.235&&this.phase==='moving')return;
   const d=Math.sqrt(d2),nx=d?dx/d:1,ny=d?dy/d:0;
   const rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny,wasIce=a.ice;
+  if(this.double&&isBall&&!s.hit&&!rival&&rel>25)this.focus=b.id;
   if(isBall&&s.power===4&&!s.hit&&a.id===s.id&&rel>55){
    // Rewind the tiny penetration to the exact contact shown by the aim guide.
    const vx=a.vx-b.vx,vy=a.vy-b.vy,v=norm(vx,vy);
@@ -536,10 +679,24 @@ class Match {
   a.x-=nx*sep*ia;a.y-=ny*sep*ia;b.x+=nx*sep*ib;b.y+=ny*sep*ib;
   if(rel<=0)return;
   const impulse=(isBall?BALL_HIT:1.91)*rel/(ia+ib);
-  const oldX=b.vx,oldY=b.vy,drive=isBall&&!s.hit&&!rival;
-  const incoming=isBall&&(s.hit||oldX*nx+oldY*ny< -8)&&!drive;
+  const struck=this.double?s.struck[b.id]:s.hit;
+  const oldX=b.vx,oldY=b.vy,drive=isBall&&!struck&&!rival;
+  const incoming=isBall&&(struck||oldX*nx+oldY*ny< -8)&&!drive;
   a.vx-=impulse*nx*ia;a.vy-=impulse*ny*ia;
   b.vx+=impulse*nx*ib;b.vy+=impulse*ny*ib;
+  if(a.team===2){
+   if(rel>65)this.send('hit',{x:a.x,y:a.y,v:rel});
+   return
+  }
+  // Iron keeps moving through a direct block, but glancing curves,
+  // slow rolls, goal shields and wall bounces still work normally.
+  if(isBall&&b.type===11&&s.hit){
+   const speed=norm(oldX,oldY),keep=.82;
+   if(speed>100&&norm(b.vx,b.vy)<keep*speed){
+    b.vx=oldX*keep;b.vy=oldY*keep
+   }
+  }
+  if(this.gum&&rel>8&&(isBall||a.stuck||b.stuck))this.popGum();
   if(rel>8&&isBall&&incoming){
    if(s.rockets>0&&rival&&s.rocketed[a.id]==null){
     s.rockets--;s.rocketed[a.id]=s.elapsed;
@@ -550,7 +707,7 @@ class Match {
     b.vx=oldX*.94;b.vy=oldY*.94;
     this.send('pierce',a)
    }
-   this.payload(a,-nx,-ny,wasIce)
+   this.payload(a,-nx,-ny,wasIce,b)
   }else if(!isBall&&rel>8&&this.ballType===3){
    if(s.bolts[a.id]!=null)this.zap(a,b,nx,ny);
    else if(s.bolts[b.id]!=null)this.zap(b,a,-nx,-ny)
@@ -558,19 +715,23 @@ class Match {
   if(isBall&&(!s.touch||drive&&rel>25)){
    const mark={at:s.elapsed,id:a.id,x:b.x,y:b.y,nx,ny,force:rel};
    if(!s.touch)s.touch=mark;
-   if(drive&&rel>25)s.impact=mark;
+   if(drive&&rel>25){
+    if(!s.impact)s.impact=mark;
+    if(this.double)s.struck[b.id]=mark
+   }
    s.contactFrame=true
   }
   if(isBall&&rel>25){
-   if(!s.hit&&!rival){
-    s.hit=true;this.specialHit();
+   if(drive){
+    if(!s.hit){s.hit=true;this.specialHit()}
+    else if(b.type===1){b.vx*=FIRE_BOOST;b.vy*=FIRE_BOOST;this.send('wave',{x:b.x,y:b.y,kind:'fire'})}
     if(rel>110)this.award(this.turn,'hits')
    }
    if(!rival&&s.hit&&this.threat(b.x,b.y,b.vx,b.vy)){
     this.award(this.turn,'shots');
     if(drive&&rel>1120)this.react('shot',1)
    }
-   if(rival&&s.hit){
+   if(rival&&struck){
     const stopped=oldX*(this.turn?-1:1)>0&&b.vx*oldX<=0;
     const nearGoal=a.x*(this.turn?-1:1)>W-155&&abs(a.y)<G+R;
     const onFrame=this.threat(b.x,b.y,oldX,oldY);
@@ -592,7 +753,8 @@ class Match {
    s.reaction={key,rank,at:s.elapsed+(rank===1?.62:.30)}
  }
  walls(p){
-  const ball=p.team===2,s=this.shot,side=sign(p.x),bounce=ball?(this.ballType===7?1.06:.94):.84;
+  if(p.out||this.phase!=='moving')return;
+  const r=p.r,ball=p.team===2,s=this.shot,side=sign(p.x),bounce=ball?(this.ballType===7?1.06:.94):.84;
   let impact=0;
   if(abs(p.y)>H-p.r){
    const dir=sign(p.y);p.y=dir*(H-p.r);
@@ -601,34 +763,40 @@ class Match {
     if(s.tide&&s.tide[p.id]){
      p.vy*=-.12;s.tide[p.id]=false
     }else p.vy*=-bounce;
-    if(ball&&s.hit&&impact>70)s.rail=true;
+    if(ball&&s.hit&&impact>70){s.rail=true;if(this.double)s.rails[p.id]=true}
     if(this.opt.effects&&!s.landing)this.rail(p,dir,impact)
    }
   }
-  if(ball&&abs(p.x)>W-S-5&&abs(p.y)<=G){
+  if(ball&&abs(p.x)>W-r-5&&abs(p.y)<=G){
    // Round posts close the gap to the end boards.
    const dx=p.x-side*W,dy=p.y-(sign(p.y)||1)*G,d=norm(dx,dy);
-   if(d<S+4&&d>0){
+   if(d<r+4&&d>0){
     const nx=dx/d,ny=dy/d,rel=p.vx*nx+p.vy*ny;
-    p.x+=nx*(S+4-d);p.y+=ny*(S+4-d);
-    if(rel<0){if(s.dunk)this.dropDunk();impact=-rel;p.vx-=1.94*nx*rel;p.vy-=1.94*ny*rel;
+    p.x+=nx*(r+4-d);p.y+=ny*(r+4-d);
+    if(rel<0){if(s.dunk&&p===this.ball)this.dropDunk();impact=-rel;p.vx-=1.94*nx*rel;p.vy-=1.94*ny*rel;
      if(!s.near&&impact>120){s.near=true;this.send('near',p);this.react('post',3)}
     }
    }
    const goalTeam=side>0?1:0;
-   if(abs(p.x)>=W-S&&abs(p.y)<G-S+1&&this.shields[goalTeam]&&(side*p.vx>0||abs(p.x)>=W)){
-    if(s.dunk)this.dropDunk();
-    this.shields[goalTeam]=false;p.x=side*(W-S-1);p.vx=-side*Math.max(660,abs(p.vx)*1.07);
+   if(abs(p.x)>=W-r&&abs(p.y)<G-r+1&&this.shields[goalTeam]&&(side*p.vx>0||abs(p.x)>=W)){
+    if(s.dunk&&p===this.ball)this.dropDunk();
+    if(this.gum)this.popGum();
+    this.shields[goalTeam]=false;p.x=side*(W-r-1);p.vx=-side*Math.max(660,abs(p.vx)*1.07);
     this.send('block',{side:goalTeam,x:p.x,y:p.y});
     if(goalTeam!==this.turn){s.save=true;this.send('save',p);this.react('save',4)}
     return
    }
-   if(abs(p.x)>=W&&abs(p.y)<G-S+1){this.goal(p.x>0?0:1);return}
+   if(abs(p.x)>=W&&abs(p.y)<G-r+1){this.goal(p.x>0?0:1,p);return}
   }else if(abs(p.x)>W-p.r){
+   if(this.mode==='ko'&&!ball&&p.team!==this.turn&&p.team===(side>0?1:0)&&abs(p.y)<G-r&&p.vx*side>0){
+    this.knockout(p);return
+   }
    p.x=side*(W-p.r);
-   if(ball&&s.dunk)this.dropDunk();
+   if(p===this.ball&&s.dunk)this.dropDunk();
    if(p.vx*side>0){impact=abs(p.vx);p.vx*=-bounce}
   }
+  if(impact>0&&this.gum&&(ball||p.stuck))this.popGum();
+  if(impact>0&&ball&&s.runners&&!s.landing)this.hatch(p);
   if(impact>70){
    this.send('wall',{x:p.x,y:p.y,v:impact,ball});
    if(ball){
@@ -645,8 +813,10 @@ class Match {
    s.stomp=true;this.pulse(this.marks,grounds[2].radius,1380,null,true);this.send('stomp',this.marks)
   }
   if(s.flock)this.runFlock();
+  if(s.detonate&&s.elapsed>=.52)this.bomb();
+  const running=s.runners&&this.runners();
   if(s.dunk)this.flyDunk();
-  if(s.hit&&s.curve){
+  if(!b.out&&s.hit&&s.curve){
    const targetX=this.turn===0?W:-W,dir=sign(targetX),speed=norm(b.vx,b.vy);
    const goal=Math.atan2(s.corner-b.y,targetX-b.x),current=Math.atan2(b.vy,b.vx);
    const turn=Math.atan2(Math.sin(goal-current),Math.cos(goal-current));
@@ -658,7 +828,7 @@ class Match {
    // Ease out before the final roll so a swarm cannot keep batting it away.
    const speed=norm(b.vx,b.vy);
    s.gravity=Math.min(1,Math.max(0,(speed-190)/280));
-   if(s.gravity>0)for(const p of this.pieces)if(p!==b){
+   if(s.gravity>0)for(const p of this.pieces)if(!p.out&&p!==b){
     const dx=b.x-p.x,dy=b.y-p.y,d=norm(dx,dy);
     if(d<=R+S||d>=260)continue;
     const behind=(dx*b.vx+dy*b.vy)/(speed*d);
@@ -669,12 +839,13 @@ class Match {
   }
   if(s.jumpTime!=null)b.h=95*Math.sin(Math.PI*Math.min(1,(s.elapsed-s.jumpTime)/.31));
   for(const p of this.pieces){
-   const ball=p===b;
-   if(s.dunk&&(ball||p.id===s.id))continue;
+   if(p.out||p.stuck)continue;
+   const ball=p.team===2;
+   if(s.dunk&&(p===b||p.id===s.id))continue;
    limit(p,ball?2450:2550);
    const v=norm(p.vx,p.vy);
    // Let the ball carry farther without changing the shot or its final stop.
-   const drag=this.venue===7?(ball?grounds[7].ball:grounds[7].puck):(ball?BALL_DRAG:PUCK_DRAG);
+   const drag=ball?this.dragBall:this.venue===7?grounds[7].puck:PUCK_DRAG;
    // Apply rolling friction without erasing small per-step accelerations
    // from a black hole before they have had a chance to accumulate.
    const damp=v>0?Math.max(0,1-STEP*(drag+ROLL/v)):0;
@@ -685,24 +856,37 @@ class Match {
      p.h=0;p.flight=null;
      this.pulse(p,126,510,p);this.send('land',p)
     }else p.h=94*Math.sin(Math.PI*u)
-   }else if(s.usedPads&&!(ball&&s.jumpTime!=null&&s.elapsed-s.jumpTime<.31))this.pads(p);
-   if(ball)p.spin+=(p.vx+.45*p.vy)*STEP/S;
+   }else if(s.usedPads&&!(p===b&&s.jumpTime!=null&&s.elapsed-s.jumpTime<.31))this.pads(p);
+   if(ball)p.spin+=(p.vx+.45*p.vy)*STEP/p.r;
    p.vx*=damp;p.vy*=damp;
   }
-  for(let i=0;i<10;i++)for(let j=i+1;j<=10;j++)this.collide(this.pieces[i],this.pieces[j]);
-  for(const p of this.pieces)this.walls(p);
+  if(this.gum){
+   const {id,nx,ny}=this.gum,p=this.pieces[id];
+   if(b.flight!=null||b.h>12)this.popGum();
+   else{
+    p.x=b.x+nx*(p.r+b.r);p.y=b.y+ny*(p.r+b.r);
+    p.vx=b.vx;p.vy=b.vy
+   }
+  }
+  this.contacts();
   if(this.phase!=='moving')return;
   if(s.reaction&&!s.reacted&&s.elapsed>=s.reaction.at){
    s.reacted=true;
    if(abs(b.x)<W-110||b.vx*b.x<=0||abs(b.y)>G)this.send('reaction',s.reaction.key)
   }
   if(s.tick%3===0||s.contactFrame){this.record();s.contactFrame=false}
-  const moving=this.venue===2&&!s.stomp||this.pieces.some(p=>p.flight!=null||abs(p.vx)>6||abs(p.vy)>6);
+  const moving=running||s.detonate||this.venue===2&&!s.stomp||this.pieces.some(p=>p.flight!=null||abs(p.vx)>6||abs(p.vy)>6);
   s.settle=moving||s.dunk||s.flock&&s.elapsed-s.flock.start<grounds[6].duration?0:s.settle+STEP;
   if(s.settle>.11||s.elapsed>6)this.endTurn()
  }
 
+ contacts(){
+  const pieces=this.pieces;
+  for(let i=0;i<pieces.length-1;i++)for(let j=i+1;j<pieces.length;j++)this.collide(pieces[i],pieces[j]);
+  for(const p of pieces)this.walls(p)
+ }
  refill(){
+  if(this.venue===0&&this.shot.hit&&this.shot.boosts)this.earn(this.turn);
   if(!this.opt.mayhem){
    const king=this.venue===4&&this.shot.landing&&this.king();
    if(king&&this.owner(king)===this.turn){
@@ -730,47 +914,76 @@ class Match {
   // Land a lob cleanly even when the ball stopped on a defender.
   s.landing=true;s.dunk=null;s.jumpTime=null;s.rocketed=null;s.used=true;
   for(let n=0;n<16;n++){
-   for(let i=0;i<10;i++)for(let j=i+1;j<=10;j++)this.collide(this.pieces[i],this.pieces[j]);
-   for(const p of this.pieces)this.walls(p);
+   this.contacts();
    if(this.phase!=='moving')return
   }
+  if(this.double&&s.goals.length){this.finishGoals();return}
   // One defensive bonus per attempt, credited to the actual defending
   // side only after play settles. No 'save' for a ball that trickled in.
   if(s.save)this.award(1-k,'saves');
   else if(s.tackle)this.award(1-k,'tackles');
   this.refill();this.finishEffects();this.turn=1-k;this.aim();
-  if(s.crowned)this.send('crown',s.crowned)
+  if(s.crowned){this.earn(k);this.send('crown',s.crowned)}
  }
- goal(k){
-  if(this.phase!=='moving')return;
-  if(this.shot.dunk){this.shot.slam=true;this.ball.h=this.pieces[this.shot.id].h=0}
-  this.clutchFinish=this.clutch;this.scorer=k;this.score[k]++;
-  this.award(k,'goals');
-  if(k===this.turn&&this.shot.hit){
-   this.award(k,'shots');
-   if(this.shot.rail)this.award(k,'banks')
+ get goalPiece(){return this.goalActor||this.ball}
+ goal(k,b=this.ball){
+  if(this.phase!=='moving'||b.out)return;
+  const s=this.shot;
+  if(s.detonate)this.bomb();
+  if(s.dunk&&b===this.ball){s.slam=true;s.dunk=null;b.h=this.pieces[s.id].h=0}
+  if(!this.double||!s.goals.length)this.clutchFinish=this.clutch;
+  this.score[k]++;
+  this.award(k,'goals',true);
+  if(!this.goalActor&&k===this.turn){
+   if(this.double?s.struck[b.id]:s.hit){
+    this.award(k,'shots');
+    if(this.double?s.rails[b.id]:s.rail){
+     this.award(k,'banks',true);
+     if(this.venue===7)this.earn(k)
+    }
+   }
+   // A jump or a teleported puck is not a portal goal.
+   if(this.venue===3&&s.usedPads[b.id]){this.award(k,'portals',true);this.earn(k)}
   }
-  // The ball itself must warp on the scoring turn. Pads also launch
-  // pieces in Splash City; neither jumps nor own goals earn this medal.
-  if(k===this.turn&&this.venue===3&&this.shot.usedPads[this.ball.id])this.award(k,'portals');
-  this.record();this.refill();
-  if(!this.shields[1-k])this.meters[1-k]=Math.min(100,this.meters[1-k]+20);
-  this.winner=this.score[k]>=this.opt.to?k:null;
+  if(this.double){
+   this.remove(b);
+   s.goals.push({team:k,id:b.id,at:s.elapsed,x:b.x,y:b.y});
+   this.record();
+   if(s.goals.length===1){this.send('firstGoal',s.goals[0]);return}
+  }
+  this.scorer=k;this.finishGoals()
+ }
+ finishGoals(){
+  const s=this.shot,[red,blue]=this.score;
+  this.winner=Math.max(red,blue)>=this.opt.to&&red!==blue?Number(blue>red):null;
+  if(this.double){
+   // Resolve both balls before checking match point, including a split
+   // score. Replay the deciding goal, not the remaining ball settling.
+   s.split=s.goals.length===2&&s.goals[0].team!==s.goals[1].team;
+   const last=s.split&&this.winner!=null?s.goals.find(g=>g.team===this.winner):s.goals[s.goals.length-1];
+   this.scorer=last.team;this.focus=last.id;s.elapsed=last.at;
+   s.impact=s.struck[last.id];s.touch=null;s.rail=s.rails[last.id];
+   while(this.replay.length>1&&this.replay[this.replay.length-1][48]>last.at+.00001)this.replay.pop()
+  }else this.record();
+  this.refill();
+  const reward=k=>{if(!this.shields[1-k])this.meters[1-k]=Math.min(100,this.meters[1-k]+20)};
+  if(this.double)s.goals.forEach(g=>reward(g.team));else reward(this.scorer);
   this.phaseTo('goal')
  }
  // Build the replay clock from the recorded hit and the ball's path, not
  // from the last N seconds. A bank or a winding curve keeps its wind-up.
  planReplay(){
   const s=this.shot,end=s.elapsed,a=this.replay;
-  const contact=s.impact||s.touch||{at:0,id:s.id,x:a[0][40],y:a[0][41],force:0};
+  const id=this.goalPiece.id,slot=id*4,time=this.pieces.length*4;
+  const contact=(!this.goalActor&&(s.impact||s.touch))||{at:0,id:s.id,x:a[0][slot],y:a[0][slot+1],force:0};
   const hit=Math.min(contact.at,end);
   let total=0,prevX=contact.x,prevY=contact.y,prevT=hit;
   const spans=[];
   for(const f of a){
-   if(f[44]<=hit+.000001)continue;
-   const ds=(f.warp&(1<<10))?0:norm(f[40]-prevX,f[41]-prevY);
-   if(ds>.00001)spans.push({t:prevT,end:f[44],ds,start:total});
-   total+=ds;prevX=f[40];prevY=f[41];prevT=f[44]
+   if(f[time]<=hit+.000001)continue;
+   const ds=(f.warp&(1<<id))?0:norm(f[slot]-prevX,f[slot+1]-prevY);
+   if(ds>.00001)spans.push({t:prevT,end:f[time],ds,start:total});
+   total+=ds;prevX=f[slot];prevY=f[slot+1];prevT=f[time]
   }
   let half=(end+hit)/2;
   for(const p of spans)if(p.start+p.ds>=total/2){
@@ -830,7 +1043,9 @@ class Match {
  }
  after(){
   if(this.winner!=null){this.phaseTo('win');return}
-  this.turn=1-this.turn;this.kickoff()
+  this.turn=1-this.turn;
+  if(this.mode==='tag'){this.tagSide=this.turn;this.phaseTo('tag')}
+  else this.kickoff()
  }
  update(dt){
   const before=this.t;
@@ -845,5 +1060,5 @@ class Match {
   }else if(this.t>=({roll:1.13,reveal:1.36,goal:CELEBRATE,replay:this.duration}[this.phase]||Infinity))this.advance()
  }
 }
-root.Mayhem={Match,Kickoffs,formations,grounds,heroes,balls,awards,alongRay,W,H,G,R,S,MAX,STEP,CELEBRATE};
+root.Mayhem={Match,Kickoffs,formations,grounds,heroes,balls,modes,medals,awards,alongRay,W,H,G,R,S,MAX,STEP,CELEBRATE};
 })(typeof window==='undefined'?module.exports:window);

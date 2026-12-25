@@ -39,7 +39,7 @@ class ArenaCamera {
   const moving=m.phase==='moving',goal=m.phase==='goal',t=m.t;
   const active=moving||goal;
   const action=!classic&&!mild&&!!f.gl;
-  const b=m.ball,v=Math.hypot(b.vx,b.vy);
+  const b=goal?m.goalPiece:m.ball,v=Math.hypot(b.vx,b.vy);
   // Follow the ball after release, not the aiming finger. The second
   // low-pass stage rounds off changes of direction on rapid bank shots.
   const movingBall=moving&&v>8;
@@ -47,7 +47,7 @@ class ArenaCamera {
   const launch=moving?clamp((.53-t)*3.3)*.30:0;
   const chase=Math.max(follow,launch);
   this.chase+=(chase-this.chase)*(1-Math.exp(-dt*(chase>this.chase?10:8.5)));
-  const live=action&&active;
+  const live=action&&active&&(!m.double||goal);
   this.clock+=dt;this.bounceAge+=dt;this.shockAge+=dt;this.bigAge+=dt;this.iceAge+=dt;this.ghostAge+=dt;
   this.release*=Math.exp(-dt*7);this.punch*=Math.exp(-dt*7);
   this.jolt*=Math.exp(-dt*11);this.bounce*=Math.exp(-dt*8);this.zap*=Math.exp(-dt*11);this.heat*=Math.exp(-dt*4);

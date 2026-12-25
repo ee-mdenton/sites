@@ -31,10 +31,10 @@ const skills=[
  [3,6.4,.20,.73],[3,5.1,.27,.80],[4,4.35,.33,.88],[5,3.55,.38,.95]
 ];
 function route(m,rnd,level,trial){
- const k=m.turn,b=m.ball,goal=k?-W:W,dir=k?-1:1;
+ const k=m.turn,b=m.double?m.pieces[10+((trial+m.move)%2)]:m.ball,goal=k?-W:W,dir=k?-1:1;
  const bank=trial>0&&(trial%4===3||rnd()<skills[level][2]);
  let y=(rnd()<.5?-1:1)*(32+rnd()*56);
- if(bank)y=(rnd()<.5?-1:1)*2*(H-S)-y;
+ if(bank)y=(rnd()<.5?-1:1)*2*(H-b.r)-y;
  const phi=Math.atan2(y-b.y,goal-b.x);
  const candidates=[];
  for(const p of m.pieces){
@@ -42,12 +42,12 @@ function route(m,rnd,level,trial){
   const dx=b.x-p.x,dy=b.y-p.y,d=dist(dx,dy);
   const diff=Math.cos(phi-Math.atan2(dy,dx));
   const cut=diff>.19&&(trial>0||rnd()<.55+.061*level);
-  const tx=dx-(cut?Math.cos(phi)*(R+S):0),ty=dy-(cut?Math.sin(phi)*(R+S):0);
+  const tx=dx-(cut?Math.cos(phi)*(R+b.r):0),ty=dy-(cut?Math.sin(phi)*(R+b.r):0);
   let cost=d-diff*154+(diff<.18?270:0)+rnd()*(trial===0?125:240);
   // Price blocked approaches and avoid vacating the keeper casually.
   if(dir*p.x< -360&&Math.abs(p.y)<G&&dir*b.x> -225)cost+=95;
   for(const q of m.pieces){
-   if(p===q||q===b)continue;
+   if(q.out||p===q||q===b)continue;
    const rx=q.x-p.x,ry=q.y-p.y,l=dist(tx,ty)||1,u=(rx*tx+ry*ty)/l;
    if(u>0&&u<l&&Math.abs(rx*ty-ry*tx)<l*2*R)cost+=380
   }
@@ -70,16 +70,19 @@ function value(m,a,superOn){
  sim.turn=k;sim.phase='aim';sim.ballType=m.ballType;
  sim.pieces=m.pieces.map(p=>({...p}));sim.meters=m.meters.slice();
  sim.round=m.round;sim.formation=m.formation;sim.marks=m.marks;sim.move=m.move;sim.freezeCount=m.freezeCount;sim.shields=m.shields.slice();
+ sim.focus=m.focus;sim.fuse=m.fuse;sim.gum=m.gum&&{...m.gum};sim.outMask=m.outMask;
  sim.ready=superOn;
  if(!sim.fire(a.id,a.power*Math.cos(a.angle),a.power*Math.sin(a.angle)))return -1e6;
- const s=sim.shot,b=sim.ball;
+ const s=sim.shot;
  for(let i=0;i<188&&sim.phase==='moving';i++)sim.step();
  if(sim.phase==='goal')return sim.scorer===k?1100:-1750;
- const progress=dir*(b.x-m.ball.x);
+ const b=sim.ball;
+ if(m.double&&s.goals.length)return (sim.score[k]-sim.score[1-k])*925;
+ const progress=dir*(b.x-m.pieces[b.id].x);
  const threat=sim.threat(b.x,b.y,b.vx,b.vy);
  return progress*.66+(s.hit?82:-116)+(s.credit.shots?45:0)
    +dir*b.vx*.093-Math.abs(b.y)*.15+(threat?dir*b.vx>0?155:-260:0)
-   +(s.zaps||0)*5
+   +(s.zaps||0)*5+(s.kos&&s.kos.length||0)*130
 }
 function plan(m,level,rnd=Math.random){
  const [count,noise,,chance]=skills[level];

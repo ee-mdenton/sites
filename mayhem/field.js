@@ -253,7 +253,8 @@ function orbTexture(n){
  return paper(512,256,(c,w,h)=>{
   // True spherical maps. Retain a tiny procedural fallback for a missing asset.
   if(window.Art&&Art.wrap(n,c,w,h))return;
-  const cols=[['#f7fdff','#10172d'],['#ff6e06','#c92400'],['#aaffff','#1bacff'],['#ffe70c','#4a078a'],['#fff','#ff57a1'],['#e9daff','#7850b5'],['#8c34ef','#1b0255'],['#ff8325','#47211d']][n];
+  const cols=[['#f7fdff','#10172d'],['#ff6e06','#c92400'],['#aaffff','#1bacff'],['#ffe70c','#4a078a'],['#fff','#ff57a1'],['#e9daff','#7850b5'],['#8c34ef','#1b0255'],['#ff8325','#47211d'],
+   ['#263155','#ff6411'],['#f34aab','#ffb6e5'],['#fff5cb','#ffb82d'],['#4d607f','#afdbff']][n];
   const vectors=[],phi=(1+Math.sqrt(5))/2;
   for(const i of [-1,1])for(const j of [-1,1])for(let k=0;k<3;k++){
    const a=[0,i,phi*j];vectors.push([a[k],a[(k+1)%3],a[(k+2)%3]].map(x=>x/Math.hypot(1,phi)))
@@ -271,8 +272,22 @@ function orbTexture(n){
    let rgb=colors[hex?0:1];
    if(n===4&&hex)rgb=rain[Math.floor(j*6/h)];
    if(n===7)rgb=colors[Math.min(Math.abs(x),Math.abs(y),Math.abs(z),Math.abs(y-.58),Math.abs(y+.58))<.03?1:0];
+   // Sample bands, bolts and chicken faces in sphere coordinates so the
+   // seam and both poles remain continuous as the ball spins.
+   if(n===8)rgb=Math.abs(y)<.07||m>.895?colors[1]:colors[0];
+   if(n===9)rgb=m>.98?[255,250,255]:m>.965||m<.85?colors[1]:colors[0];
+   if(n===10){
+    const dx=Math.min(Math.abs(x),Math.abs(z));
+    rgb=y>.78&&dx<.34?[235,39,23]:dx+Math.abs(y+.14)*1.48<.32?[255,125,0]:
+     (dx-.39)**2+(y-.14)**2<.025?[15,23,43]:colors[0]
+   }
+   if(n===11){
+    const strip=Math.min(Math.abs(x),Math.abs(z)),lat=Math.abs(y);
+    rgb=lat<.083&&Math.cos(a*14)>.58?[241,253,255]:
+     lat<.16||strip<.09?colors[1]:lat<.22||strip<.14?[14,20,50]:colors[0]
+   }
    const idx=(j*w+i)*4;
-   for(let t=0;t<3;t++)img.data[idx+t]=rgb[t]*(edge&&n!==7?.54:1);
+   for(let t=0;t<3;t++)img.data[idx+t]=rgb[t]*(edge&&n<7?.54:1);
    img.data[idx+3]=255
   }
   c.putImageData(img,0,0)
@@ -309,7 +324,7 @@ class Field {
   this.pitch=paper(1536,872,blank);this.audience=paper(1536,320,blank);this.signs=paper(2048,56,blank);
   this.floor=paper(1536,920,blank);this.shade=paper(96,96,shadow);
   this.groundMaps=[];
-  this.orbs=[];this.kits=[];this.frames=new Float32Array(44);
+  this.orbs=[];this.kits=[];this.frames=new Float32Array(48);
   if(window.THREE)try{this.build()}catch(err){console.warn('Switching to lightweight stadium.',err.message);this.light()}
   else this.light()
  }
@@ -447,17 +462,17 @@ class Field {
    a.frustumCulled=false;scene.add(a);return a
   }
   if(instances){
-   this.blobs=batch(shadowPlane,sh,11);
+   this.blobs=batch(shadowPlane,sh,12);
    this.rims=bands.map(b=>batch(cylinder,b,5));
    this.caps=cm.map(b=>batch(circleGeo,b,5));
    this.tmp=new T.Matrix4();this.up=new T.Matrix4().makeTranslation(0,7,0);
    this.lid=new T.Matrix4().makeRotationX(-Math.PI/2);this.lid.setPosition(0,13.6,0)
   }
-  for(let i=0;i<11;i++){
+  for(let i=0;i<12;i++){
    const s=instances?new T.Object3D():mesh(shadowPlane,sh,0,.7,0);s.rotation.x=-Math.PI/2;
-   const actor=new T.Group();if(!instances||i===10)scene.add(actor);
-   if(i===10){
-    const material=this.orbMat=new T.MeshPhongMaterial({shininess:39,specular:'#444444'});
+   const actor=new T.Group();if(!instances||i>=10)scene.add(actor);
+   if(i>=10){
+    const material=new T.MeshPhongMaterial({shininess:39,specular:'#444444'});
     // Move the equator toward the kickoff camera, clear of the UV poles.
     const sphere=new T.SphereGeometry(S,32,20).rotateX(-Math.PI/3-.28).rotateY(-.7);
     mesh(sphere,material,0,S,0,actor)
@@ -505,7 +520,7 @@ class Field {
  // shockwave. Sampling again from time zero always recovers the goal: no
  // extra collisions, touches, stats, or impulses leak into the next turn.
  displace(m,t){
-  const f=this.frames,ox=m.ball.x,oy=m.ball.y;
+  const f=this.frames,ox=m.goalPiece.x,oy=m.goalPiece.y;
   for(let i=0;i<40;i+=4){
    const x=f[i]-ox,y=f[i+1]-oy,d=Math.hypot(x,y);
    if(d>=560||t<d/1920)continue;
@@ -532,6 +547,7 @@ class Field {
    this.portion=(source-m.from)/Math.max(.00001,m.shot.elapsed-m.from);
    m.sample(source,f)
   }else{
+   f.mask=m.outMask;
    for(const p of m.pieces){
     const idx=p.id*4;f[idx]=p.x;f[idx+1]=p.y;f[idx+2]=p.h;f[idx+3]=p.spin
    }
@@ -540,7 +556,7 @@ class Field {
   if(!this.gl)return;
   if(replay){
    const d=m.scorer?-1:1,cam=this.cam,cut=m.cut,hit=cut.contact;
-   const x=f[40],y=f[41];
+   const slot=m.goalPiece.id*4,x=f[slot],y=f[slot+1];
    const ease=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
    // Hold one side of the play even when the ball ricochets over midfield.
    // Enter close to the striking puck, then open out for the goal wave.
@@ -608,23 +624,30 @@ class Field {
   if(!this.gl){this.flat(m);return}
   this.lens(m);
   const frames=this.frames;
-  const n=m.ballType;
-  if(!this.orbs[n]){
-   const tex=this.orbs[n]=this.texture(orbTexture(n));
-   tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.ClampToEdgeWrapping;
-   tex.anisotropy=Math.min(this.low?1:4,this.gl.capabilities.getMaxAnisotropy())
+  for(let i=10;i<m.pieces.length;i++){
+   const mat=this.view[i].actor.children[0].material,n=m.pieces[i].type;
+   if(!this.orbs[n]){
+    const tex=this.orbs[n]=this.texture(orbTexture(n));
+    tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.ClampToEdgeWrapping;
+    tex.anisotropy=Math.min(this.low?1:4,this.gl.capabilities.getMaxAnisotropy())
+   }
+   if(mat.map!==this.orbs[n]){mat.map=this.orbs[n];mat.needsUpdate=true}
   }
-  if(this.orbMat.map!==this.orbs[n]){this.orbMat.map=this.orbs[n];this.orbMat.needsUpdate=true}
-  for(let i=0;i<11;i++){
+  for(let i=0;i<12;i++){
    const p=i*4,{actor,s}=this.view[i],height=frames[p+2];
+   const piece=m.pieces[i],live=!!piece&&!(frames.mask&(1<<i));
+   // Instanced shadows and puck faces share draw calls: collapse just
+   // the retired instance, and restore its scale at the next kickoff.
+   actor.visible=s.visible=live;
+   actor.scale.setScalar(live?(i<10?1:piece.r/S):0);
    actor.position.set(frames[p],height,frames[p+1]);
-   if(i===10){actor.children[0].rotation.set(.28+frames[p+3]*.32,.7,-frames[p+3])}
+   if(i>=10){actor.children[0].rotation.set(.28+frames[p+3]*.32,.7,-frames[p+3])}
    else actor.rotation.set(0,frames[p+3],this.blastAge<0?height*.005:height*.021);
    s.position.set(frames[p]+3,.5,frames[p+1]+5);
-   s.scale.setScalar((i===10?S:R)*(1+height*.003));
+   s.scale.setScalar(live?piece.r*(1+height*.003):0);
    if(this.instances){
     s.updateMatrix();this.blobs.setMatrixAt(i,s.matrix);
-    if(i!==10){
+    if(i<10){
      const k=i>=5?1:0;actor.updateMatrix();
      this.rims[k].setMatrixAt(i%5,this.tmp.multiplyMatrices(actor.matrix,this.up));
      this.caps[k].setMatrixAt(i%5,this.tmp.multiplyMatrices(actor.matrix,this.lid))
@@ -645,7 +668,7 @@ class Field {
   let s=this.scale,cs=this.cos,sn=this.sin;
   if(this.replay){
    s*=this.mild?1.6:2.2-this.portion*.54;cs=.68;sn=.72;
-   const cx=w*.5,cy=h*.57,x=f[40]*.84,y=f[41]*.8;
+   const slot=m.goalPiece.id*4,cx=w*.5,cy=h*.57,x=f[slot]*.84,y=f[slot+1]*.8;
    this.fake={cx,cy,x,y,scale:s};c.translate(cx,cy);c.scale(s,s*cs);c.translate(-x,-y)
   }else{c.translate(this.cx,this.cy);c.scale(s,s*cs)}
   c.drawImage(this.floor,-1250,-700,2500,1400);
@@ -660,16 +683,18 @@ class Field {
    c.strokeStyle='white';c.lineWidth=5;c.strokeRect(-W-64,-G,68,G*2);c.restore()
   }
   c.drawImage(this.pitch,-W,-H,W*2,H*2);
-  for(let i=0;i<11;i++){
+  for(let i=0;i<m.pieces.length;i++){
+   if(f.mask&(1<<i))continue;
    const p=i*4,x=f[p],y=f[p+1],height=f[p+2];
    c.drawImage(this.shade,x-37,y-36,82,82);c.save();
-   c.translate(x,y-(height+13)*sn/cs);c.rotate(f[p+3]);
+   c.translate(x,y-(height+(i<10?13:m.pieces[i].r))*sn/cs);c.rotate(f[p+3]);
    if(i<10){
     circle(c,0,4,R,'#02142e');c.drawImage(this.kits[i>=5?1:0],-R,-R,2*R,2*R)
    }else{
+    const {type,r}=m.pieces[i];
     c.scale(1,1/cs);
-    if(window.Art&&Art.flatBall(c,m.ballType,S)){c.restore();continue}
-    circle(c,0,0,S,balls[m.ballType].color,'#162553',2.4);
+    if(window.Art&&Art.flatBall(c,type,r)){c.restore();continue}
+    circle(c,0,0,r,balls[type].color,'#162553',2.4);
     for(let j=0;j<6;j++){
      const a=j*TAU/5,f=j===5?0:S*.8;const x=Math.sin(a)*f,y=Math.cos(a)*f;
      circle(c,x,y,S*(j===5?.4:.23),m.ballType?'#333061':'#071538')
