@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111d28">
+<link rel="icon" href="data:,">
+<title>Gold Rush | Shaft 01</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(ellipse at top,#233746 0,#111d28 70%);margin:0;color:#fff5dc;display:grid;place-items:center;min-height:100vh;min-height:100dvh;font:600 16px/1.25 system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none;padding: max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+main{--w:min(100%,460px,calc((100dvh - 243px)*.855));width:clamp(245px,var(--w),100%);display:grid;gap:12px}
+header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:9px}
+h1,h2,p{margin:0}h1{font:1000 clamp(21px,7vw,32px)/1 system-ui;letter-spacing:-1.6px;text-transform:uppercase}
+h1 span,.accent{color:#ffca58}
+button{cursor:pointer;border:0;border-radius:13px;background:#314857;color:#f2f6f5;padding:0 15px;font:750 15px system-ui;min-height:44px;touch-action:manipulation;box-shadow:0 3px #09141e,inset 0 1px #ffffff24;transition:transform .08s,background .08s}
+button:active{transform:translateY(2px);box-shadow:inset 0 1px #121e26}button:disabled{opacity:.46;cursor:default}
+@media(hover:hover){button:hover:enabled{filter:brightness(1.2)}}
+button:focus-visible{outline:3px solid white}
+#level{font-size:14px;padding:0 12px}
+#stats{display:flex;flex:1;justify-content:space-between;gap:6px;padding:6px 14px;border-radius:15px;background:#0e1a24;border:1px solid #405364}
+#stats div{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.11em;text-transform:uppercase;color:#a6bac6}
+#stats b{font-size:22px;font-weight:850;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#fff}#stats #gold{color:#ffca58}
+#board{position:relative;isolation:isolate;touch-action:none;aspect-ratio:6/7;width:100%;cursor:pointer;background:#0b1721;border-radius:12px;box-shadow:0 0 0 5px #415869,0 0 0 7px #0e1b27,0 9px 0 0 #09131c;overflow:hidden;container-type:inline-size}
+.tile{position:absolute;width:16.66667%;height:14.285714%;display:grid;place-items:center;pointer-events:none;will-change:transform}
+.face{display:grid;place-items:center;width:93%;height:93%;border-radius:23%;background:var(--c);color:#07192758;box-shadow:inset 0 -1.4cqw #091a313e,inset 0 .8cqw #ffffff35;transition:transform .07s,filter .07s}
+svg{width:59%;height:59%;overflow:visible}
+.r0{--c:#52b3e8}.r1{--c:#f27867}.r2{--c:#56c6a3}.r3{--c:#ae8de5}.r4{--c:#d997bc}
+.g,.h{--c:#695134}.g .face,.h .face{color:#ffd76a;background:radial-gradient(circle,#a77222,#5b4229);box-shadow:inset 0 0 0 .55cqw #e8a338}
+.h .face{box-shadow:inset 0 0 0 1.5cqw #8195a8;background:#374452}
+.g svg,.h svg,.tool svg{width:78%;height:78%}
+.tool .face{background:#243342;color:#ffcf73;box-shadow:inset 0 0 0 .6cqw currentColor}
+.tool.d .face{color:#9edfff}
+.pick,.hit,.impact{z-index:3}
+.pick .face,.hit .face{transform:scale(1.04) translateY(-3%);outline:.65cqw solid #fcfcf3;filter:brightness(1.18)}
+.hit .face{outline-color:#ffcb44;transform:scale(.9)}
+.impact .face{outline:.5cqw dashed #fff;transform:scale(.86)}
+.focus{z-index:4}.focus .face{transform:scale(1.11);outline-color:#fff}
+.dust{position:absolute;pointer-events:none;z-index:6;width:2.2%;aspect-ratio:1;border-radius:25%;background:var(--c)}
+#msg{text-align:center;color:#e1ebf2;font-size:clamp(14px,3.6vw,16px);display:grid;place-items:center;min-height:2.6em;text-wrap:balance}
+#msg.hot{color:#ffdb82}nav button{flex:1;padding:0 7px}
+dialog{border:1px solid #557080;background:#192c3b;color:#fff6e4;border-radius:24px;width:min(90vw,375px);padding:22px;max-height:94dvh;box-shadow:0 14px 70px #04091166;text-align:center}
+dialog::backdrop{background:#061019ac;backdrop-filter:blur(3px)}
+dialog h2{font-size:26px;letter-spacing:-.04em}
+dialog p{margin:12px 0 20px;color:#cedee9;font-weight:500}dialog button{width:100%;margin-top:8px}
+.primary{background:#ffca58;color:#332308}
+#list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}#list button{padding:6px;min-height:52px;margin-top:0}#list small{display:block;font-size:11px;color:#bcd3dd}
+#list .here{outline:2px solid #ffca58}
+.help{text-align:left;font-size:15px}.help strong{color:#ffca58}
+@media(max-height:680px) and (orientation:portrait){main{gap:9px;--w:min(100%,calc((100dvh - 217px)*.85))}#stats{padding:3px 10px}}
+@media(orientation:landscape) and (max-height:790px),(min-aspect-ratio:2/1){
+main{width:min(100%,810px);grid-template-columns:1fr min(52%,calc((100dvh - 40px)*.85));column-gap:clamp(20px,5vw,56px);align-items:center;grid-template-rows:auto auto auto auto}
+#board{grid-column:2;grid-row:1/5}header,.line,#msg,nav{grid-column:1}
+header{align-self:end}nav{align-self:start}h1{font-size:clamp(21px,3.8vw,31px)}#stats{padding:6px 10px}#stats b{font-size:20px}#msg{font-size:15px}
+}
+@media(max-width:355px){#stats div{letter-spacing:0}main{max-width:calc(100vw - 26px)}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#board{-webkit-touch-callout:none}
+body{--usable:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)))}
+dialog{max-height:calc(var(--usable) - 8px);overscroll-behavior:contain}
+@media(orientation:portrait){
+  main{--w:min(100%,460px,calc((var(--usable) - 223px)*6/7))}
+}
+@media(orientation:portrait) and (max-height:680px){
+  main{--w:min(100%,calc((var(--usable) - 201px)*6/7))}
+}
+@media(orientation:landscape) and (max-height:790px),(min-aspect-ratio:2/1){
+  main{grid-template-columns:minmax(0,1fr) min(52%,calc((var(--usable) - 18px)*6/7))}
+  dialog{width:min(92vw,550px);padding:12px 18px}
+  dialog h2{font-size:21px}
+  #list{grid-template-columns:repeat(4,1fr);margin:8px 0}
+  #list button{min-height:44px}
+  .help{font-size:14px}
+}
+@media(orientation:landscape) and (max-height:285px){
+  main{row-gap:4px}
+  #msg{font-size:14px}
+  dialog{padding:7px 14px}
+  #list{grid-template-columns:repeat(6,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<meta name="robots" content="noindex,nofollow"><style>#launch{position:fixed;z-index:9999;inset:0;background:#fffaf0;color:#223440;display:grid;place-content:center;text-align:center;font:600 16px/1.45 system-ui,sans-serif;padding:14px}#launch a{color:#165c77;display:inline-block;padding:14px}#launch p{margin:0 auto;max-width:340px}</style>
+</head>
+<body>
+<section id="launch"><p>Open Gold Rush in your phone browser to play. File previews may only show the controls.</p><a href="https://ee-mdenton.github.io/sites/puzzle-test/gold-rush/">Open Gold Rush</a></section>
+<main>
+<header><h1>Gold <span>Rush</span></h1><button id="level" aria-label="Choose shaft"></button></header>
+<div class="line"><div id="stats"><div>Gold <b id="gold"></b></div><div>Moves <b id="moves"></b></div></div></div>
+<div id="board" aria-label="Mine. Press a group of matching rocks to preview a clear."></div>
+<p id="msg" role="status"></p>
+<nav><button id="undo">↶ Undo</button><button id="reset">Restart</button><button id="help">Rules</button></nav>
+</main>
+<dialog id="modal"></dialog>
+<script>
+/* RULES */
+const W=6,N=42;
+const levels=[
+  [101,6,3,[13,28],[],{},'Tap matching pairs or groups beside gold.'],
+  [222,6,3,[8,20,32],[],{14:'b'},'Tap the red dynamite to blast a 3 × 3 area.'],
+  [57,5,3,[4,18,23,34,37],[],{22:'d'},'Tap the blue drill to cut a row and column.'],
+  [155,6,4,[5,16,24,31],[],{},'Clear 5+ rocks to plant a tool where you tap.'],
+  [39,6,4,[9,32],[20],{},'Steel rims take two hits. Clear beside them twice.'],
+  [224,7,4,[7,17,35,38],[14],{8:'b',15:'d'},'Hit a tool with a blast to fire it for free.'],
+  [698,8,4,[2,10,19,22,36,39],[],{},'Press and slide within a group to aim a tool.'],
+  [17,6,4,[6,29],[9,31],{20:'b'},'Gold and tools stay put while rocks fall.'],
+  [349,8,4,[11,16,30,34],[1,18],{19:'d',22:'b'},'Look for a shot that hits several veins.'],
+  [548,6,4,[0,5,37,40],[13,16],{},'Try making a drill with 7 or more rocks.'],
+  [752,6,4,[2,27,39],[7,16,31],{14:'b',21:'b'},'A chain hits each steel rim just once.'],
+  [873,6,4,[6,11,34,37],[3,19,22,32],{20:'d'},'The last shaft. Plan where your tools land.']
+];
+const tool=t=>t==='d'||t==='b', ore=t=>t==='g'||t==='h', rock=t=>typeof t==='number';
+function random(s){s.seed=(Math.imul(1664525,s.seed)+1013904223)>>>0; return Math.floor(s.seed/4294967296*s.colors)}
+function start(l){
+  let [seed,left,colors,g,h,special]=levels[l],s={seed,left,colors,a:[],total:g.length+h.length,won:0};
+  for(let i=0;i<N;i++)s.a.push(random(s));
+  for(let i of g)s.a[i]='g';for(let i of h)s.a[i]='h';
+  Object.assign(s.a,special);
+  if(l===0)Object.assign(s.a,{7:0,8:0,14:0,21:1,22:1,27:1,33:1});
+  if(l===3)for(let i of [6,7,8,13,14,15])s.a[i]=0;
+  return s;
+}
+function neighbors(i){return [i-W,i+W,...(i%W?[i-1]:[]),...(i%W<W-1?[i+1]:[])].filter(j=>j>=0&&j<N)}
+function plan(s,i){
+  const a=s.a,t=a[i],clear=new Set(),hit=new Set(),fire=[],group=new Set([i]);
+  let place=null;
+  if(!s.left||ore(t)||t==null)return null;
+  if(rock(t)){
+    for(let p of group)for(let j of neighbors(p)){
+      if(a[j]===t)group.add(j);else if(ore(a[j]))hit.add(j)
+    }
+    if(group.size<2)return null;
+    group.forEach(p=>clear.add(p));
+    place=group.size>=7?'d':group.size>=5?'b':null;
+  }else{
+    const queue=new Set([i]);
+    for(let p of queue){
+      fire.push(p);
+      for(let j=0;j<N;j++){
+        let x=Math.abs(j%W-p%W),y=Math.abs(Math.floor(j/W)-Math.floor(p/W));
+        if(a[p]==='d'?x===0||y===0:x<2&&y<2){
+          if(ore(a[j]))hit.add(j);
+          else {clear.add(j);if(tool(a[j]))queue.add(j)}
+        }
+      }
+    }
+  }
+  return {i,group,clear,hit,fire,place}
+}
+function step(old,m){
+  const s={...old,a:old.a.slice(),left:old.left-1}, a=s.a, from=a.map((_,i)=>i);
+  for(let j of m.clear)a[j]=null;
+  for(let j of m.hit){if(a[j]==='h')a[j]='g';else{a[j]=null;s.won++}}
+  if(m.place)a[m.i]=m.place;
+  for(let x=0;x<W;x++){
+    let dst=N-W+x;
+    for(let p=dst;p>=x-W;p-=W){
+      if(p<0||ore(a[p])||tool(a[p])){
+        let spawn=p;
+        while(dst>p){a[dst]=random(s);from[dst]=spawn;spawn-=W;dst-=W}
+        dst=p-W;
+      }else if(a[p]!=null){
+        a[dst]=a[p];from[dst]=p;dst-=W;
+      }
+    }
+  }
+  return {s,from}
+}
+function outcome(s){
+  if(s.won===s.total)return 'win';
+  if(!s.left)return 'spent';
+  if(!s.a.some((_,i)=>plan(s,i)))return 'stuck';
+  return '';
+}
+/* DISPLAY */
+
+const $=id=>document.getElementById(id),board=$('board'),modal=$('modal'),msg=$('msg');
+const art={
+  0:'<path d="M20 4 36 20 20 36 4 20Z"/>',
+  1:'<path d="M20 4 37 33H3Z"/>',
+  2:'<rect x="7" y="7" width="26" height="26" rx="5"/>',
+  3:'<circle cx="20" cy="20" r="14"/>',
+  g:'<path fill="#f59d2b" d="M2 23 11 9 27 5 38 20 30 32 13 35Z"/><path d="M2 23 11 9 27 5 25 23 13 35Z"/><path fill="#fff6ac" d="M2 23 11 9 27 5 16 17Z"/><path fill="#ffe384" d="M27 5 38 20 25 23Z"/>',
+  b:'<path fill="none" stroke="#ffdd93" stroke-width="3" d="M20 14 Q17 4 29 6"/><path d="m30 0 2 4 5 1-5 2-2 4-2-4-4-2 4-1Z"/><g transform="rotate(12 20 22)"><rect fill="#f66" x="8" y="11" width="24" height="25" rx="4"/><path stroke="#9a3237" stroke-width="2" d="M16 11v25m8-25v25"/><path stroke="#ffda91" stroke-width="5" d="M8 23h24"/></g>',
+  d:'<path d="M20 0 27 10H23V17H30V13L40 20 30 27V23H23V30H27L20 40 13 30H17V23H10V27L0 20 10 13V17H17V10H13Z"/><circle cx="20" cy="20" r="6" fill="#fff"/>'
+};
+art.h=art.g+'<path stroke="#c6d5e1" stroke-width="6" d="M5 10 35 30"/><path stroke="#7a869c" stroke-width="2" d="M5 10 35 30"/>';
+const icon=t=>'<svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">'+art[t]+'</svg>';
+const key='goldrush.greybox.1';
+let save={l:0,best:{}};
+try{const parsed=JSON.parse(localStorage.getItem(key));if(parsed&&levels[parsed.l]&&parsed.best)save=parsed}catch{}
+function persist(){try{localStorage.setItem(key,JSON.stringify(save))}catch{}}
+let l,s,historyStack=[],nodes=[],press=null,finishTimer,tip='',pending=false;
+const reduce=matchMedia('(prefers-reduced-motion:reduce)');
+function animate(el,frames,duration,delay=0){
+  if(reduce.matches||!el.animate)return;
+  return el.animate(frames,{duration,delay,easing:'ease-out',fill:'backwards'});
+}
+function tell(t,hot=false){msg.textContent=t;msg.classList.toggle('hot',hot)}
+function render(){
+  board.replaceChildren();
+  nodes=s.a.map((t,i)=>{
+    const n=document.createElement('div');
+    n.className='tile '+(rock(t)?'r'+t:tool(t)?'tool '+t:t);
+    n.style.cssText='left:'+i%W*100/W+'%;top:'+Math.floor(i/W)*100/7+'%';
+    n.innerHTML='<div class="face">'+icon(t)+'</div>';board.append(n);return n;
+  });
+  $('level').textContent='Shaft '+String(l+1).padStart(2,'0')+' ▾';
+  document.title='Gold Rush | Shaft '+(l+1);
+  $('gold').textContent=s.won+' / '+s.total;$('moves').textContent=s.left;
+  $('moves').style.color=s.left<3?'#ff907e':'';
+  $('undo').disabled=!historyStack.length;tell(tip)
+}
+function cancel(){
+  if(!press)return;
+  const id=press.id;press=null;
+  if(board.hasPointerCapture(id))board.releasePointerCapture(id);
+  for(let n of nodes)n.classList.remove('pick','hit','focus','impact');
+  tell(tip)
+}
+function flush(){
+  cancel();clearTimeout(finishTimer);pending=false;
+  if(modal.open)modal.close();
+  board.getAnimations().forEach(a=>a.cancel())
+}
+function loadLevel(n){
+  flush();l=n;s=start(l);historyStack=[];tip=levels[l][6];save.l=l;persist();render()
+}
+function undo(){
+  if(!historyStack.length)return;
+  flush();s=historyStack.pop();tip=levels[l][6];render()
+}
+function burst(i,t){
+  if(reduce.matches||!board.animate)return;
+  const target=ore(t);
+  for(let k=0;k<(target?9:4);k++){
+    const p=document.createElement('i'),angle=k*2.4+i,dist=board.clientWidth*(target?.16:.095);
+    p.className='dust r'+t;
+    p.style.cssText='left:'+(i%6+.42)*100/6+'%;top:'+(Math.floor(i/6)+.42)*100/7+'%';
+    if(!rock(t))p.style.background='#ffdb68';
+    board.append(p);
+    animate(p,[{transform:'translate(0,0) rotate(0)'},{transform:'translate('+Math.cos(angle)*dist+'px,'+Math.sin(angle)*dist+'px) rotate(130deg)',opacity:0}],target?380:210).onfinish=()=>p.remove()
+  }
+}
+function commit(m){
+  const old=s,oldTiles=nodes;
+  historyStack.push(s);
+  const result=step(s,m);s=result.s;
+  const gain=s.won-old.won;
+  let explanation=m.place?(m.place==='b'?'Dynamite ready. Tap it to blast a 3 × 3 area.':'Drill ready. Tap it to clear a row and column.'):
+    m.fire.length>1?m.fire.length+' tools chained!':gain?'+'+gain+' gold. '+(s.total-s.won)+' left to find.':
+    m.hit.size?'Rim cracked! Hit the exposed gold once more.':'Clear rocks beside gold to collect it.';
+  tip=explanation;render();
+  if(!reduce.matches&&board.animate){
+    for(let j of [...m.clear,...m.hit]){
+      const n=oldTiles[j];n.style.zIndex=4;
+      n.querySelector('.face').style.transition='none';board.append(n);
+      const offset=Math.min(88,(Math.abs(j%6-m.i%6)+Math.abs(Math.floor(j/6)-Math.floor(m.i/6)))*15);
+      animate(n,[{transform:'scale(1)'},{transform:'scale(1.12)',filter:'brightness(1.5)'},{transform:'scale(.35)',opacity:0}],115,offset).onfinish=()=>n.remove();
+      burst(j,old.a[j])
+    }
+    result.from.forEach((p,j)=>{
+      if(p===j&&j!==m.i)return;
+      const t=nodes[j],dy=(p-j)*100/6;
+      if(dy)animate(t,[{transform:'translateY('+dy+'%)',opacity:p<0?0:.3,easing:'ease-in'},{offset:.75,transform:'translateY(4%) scale(1.05,.9)',opacity:1},{offset:.9,transform:'translateY(-2%)'},{transform:'none'}],170+Math.abs(dy)*.15,80);
+      else if(m.place)animate(t,[{transform:'scale(0)'},{transform:'scale(1.2)'},{transform:'none'}],210,100)
+    });
+    if(m.fire.length)animate(board,[{transform:'translateY(2px)'},{transform:'translate(-3px,-2px)'},{transform:'translate(2px,1px)'},{transform:'none'}],155);
+    if(gain)animate($('gold'),[{transform:'scale(1.3)'},{transform:'scale(1)'}],300);
+  }
+  const end=outcome(s);
+  if(end){pending=true;finishTimer=setTimeout(()=>finish(end),reduce.matches?30:435)}
+}
+function cell(e){
+  const r=board.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*6/r.width),y=Math.floor((e.clientY-r.top)*7/r.height);
+  return x<0||x>=6||y<0||y>=7?-1:y*6+x
+}
+function preview(i){
+  if(!press||press.current===i)return;press.current=i;
+  for(let n of nodes)n.classList.remove('pick','hit','focus','impact');
+  let m=press.group.has(i)?plan(s,i):null;press.m=m;
+  if(!m){tell('Release to cancel, or slide back.');return}
+  for(let j of m.clear)nodes[j].classList.add(m.fire.length?'impact':'pick');
+  for(let j of m.hit)nodes[j].classList.add('hit');
+  nodes[i].classList.add('focus');
+  if(m.place)nodes[i].querySelector('.face').innerHTML=icon(m.place);
+  let what=m.place?(m.place==='d'?'Plant drill':'Plant dynamite'):m.fire.length>1?'Chain × '+m.fire.length:m.fire.length?'Fire tool':'Clear '+m.clear.size;
+  tell(what+'  ·  '+m.hit.size+' gold '+(m.hit.size===1?'hit':'hits'),true)
+}
+function update(e){
+  const i=cell(e);
+  if(press.current===i)return;
+  if(press.m?.place)nodes[press.m.i].querySelector('.face').innerHTML=icon(s.a[press.m.i]);
+  preview(i)
+}
+board.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||press||pending||modal.open)return;
+  e.preventDefault();
+  let i=cell(e);if(i<0)return;
+  const m=plan(s,i);
+  if(!m){
+    tell(ore(s.a[i])?'Clear a group beside the gold.':'Find 2 or more touching rocks of one color.');
+    animate(nodes[i],[{transform:'translateX(-5%)'},{transform:'translateX(5%)'},{transform:'none'}],160);
+    return
+  }
+  // Resolve a quick second input against a stable board.
+  for(let n of nodes)n.getAnimations().forEach(a=>a.finish());
+  for(let n of board.querySelectorAll('.tile'))if(!nodes.includes(n))n.remove();
+  press={id:e.pointerId,group:m.group};board.setPointerCapture(e.pointerId);preview(i)
+};
+board.onpointermove=e=>{if(press?.id===e.pointerId)update(e)};
+board.onpointerup=e=>{
+  if(press?.id!==e.pointerId)return;
+  update(e);let m=press.m;cancel();if(m)commit(m)
+};
+board.onlostpointercapture=board.onpointercancel=e=>{if(press?.id===e.pointerId)abortPress()};
+function abortPress(){
+  if(press?.m?.place)nodes[press.m.i].querySelector('.face').innerHTML=icon(s.a[press.m.i]);cancel()
+}
+window.addEventListener('blur',abortPress);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)abortPress()});
+new ResizeObserver(abortPress).observe(board);
+// Resolve a quick button tap after sliding to aim, even if no click follows.
+document.addEventListener('touchend',e=>{
+  const button=e.target.closest('button');
+  if(!button||!e.cancelable||e.touches.length||!e.changedTouches.length)return;
+  const touch=e.changedTouches[0];
+  e.preventDefault();
+  if(button.contains(document.elementFromPoint(touch.clientX,touch.clientY)))button.click();
+},{passive:false});
+board.oncontextmenu=e=>e.preventDefault();
+function show(title,body,actions){
+  abortPress();modal.innerHTML='<h2>'+title+'</h2>'+body;
+  for(const [label,fn] of actions){
+    const b=document.createElement('button');b.textContent=label;
+    if(!modal.querySelector('button'))b.className='primary';
+    b.onclick=()=>{modal.close();fn()};modal.append(b)
+  }
+  if(!modal.open)modal.showModal()
+}
+function picker(){
+  show('Choose a shaft','<div id="list"></div>',[['Back',()=>{if(pending)finish(outcome(s))}]]);
+  levels.forEach((_,i)=>{
+    const b=document.createElement('button');if(l===i)b.className='here';
+    b.innerHTML=String(i+1).padStart(2,'0')+(save.best[i]?'<small>✓ '+save.best[i]+' moves</small>':'');
+    b.onclick=()=>loadLevel(i);$('list').append(b)
+  })
+}
+function finish(end){
+  const used=historyStack.length;
+  if(end==='win'){
+    save.best[l]=Math.min(used,save.best[l]||Infinity);persist();
+    show(l===levels.length-1?'Final shaft clear!':'Shaft clear!',
+      '<p>'+s.total+' gold in '+used+' moves<br>Personal best · '+save.best[l]+'</p>',
+      [[l===levels.length-1?'Choose a shaft':'Next shaft',l===levels.length-1?picker:()=>loadLevel(l+1)],['Replay',()=>loadLevel(l)]])
+  }else{
+    show(end==='spent'?'Out of moves':'No groups left','<p>'+s.won+' of '+s.total+' gold collected</p>',[['Undo last move',undo],['Try again',()=>loadLevel(l)],['Choose a shaft',picker]])
+  }
+}
+$('undo').onclick=undo;$('reset').onclick=()=>loadLevel(l);
+$('level').onclick=()=>{if(!pending)picker()};
+$('help').onclick=()=>{
+  if(!pending)show('Mining rules','<p class="help"><strong>Tap 2+ matching rocks</strong> touching along edges. Any gold beside the group takes a hit. Steel rims take two separate hits.<br><br><strong>Hold to preview.</strong> Slide within a group to aim. Slide off to cancel.<br><br><strong>5–6</strong> leave red dynamite for a 3 × 3 blast. <strong>7+</strong> leave a blue drill for a full row and column.<br><br>Tap a tool to fire it. Tools in its path fire free. Gold and tools stay anchored.</p>',[['Got it',()=>{}]])
+};
+modal.oncancel=e=>{if(pending){e.preventDefault();if($('list'))finish(outcome(s))}};
+loadLevel(save.l);
+</script>
+
+<script>requestAnimationFrame(()=>{if(document.querySelector('#board .tile'))document.getElementById("launch").remove()})</script>
+</body>
+</html>
+
