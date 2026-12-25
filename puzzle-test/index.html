@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Puzzle Playtest</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f4ec;color:#202d37;font:16px/1.45 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;min-height:100svh;padding:28px 16px}
+main{width:min(100%,560px);min-width:0}
+h1{font-size:clamp(2rem,7vw,3rem);line-height:1.1;letter-spacing:-.05em;margin:6px 0 28px}
+small{font-weight:750;font-size:12px;letter-spacing:.14em;color:#4d6268}
+a{color:inherit;background:#fffefa;text-decoration:none;display:flex;align-items:center;gap:clamp(12px,4vw,24px);padding:clamp(11px,3vw,19px);margin-bottom:16px;border:2px solid #20313a;border-radius:21px;box-shadow:0 4px #20313a;touch-action:manipulation;transition:transform .12s,box-shadow .12s}
+a:hover{transform:translateY(-2px);box-shadow:0 6px #20313a}
+a:active{transform:translateY(3px);box-shadow:0 1px #20313a}
+a:focus-visible{outline:4px solid #3087e6;outline-offset:5px}
+svg{width:clamp(62px,20vw,96px);flex:none;stroke:#20313a;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;border-radius:14px}
+strong{display:block;font-size:clamp(20px,5vw,27px);letter-spacing:-.04em;line-height:1.15;margin-bottom:5px}
+span{color:#52636c;font-size:clamp(14px,3.7vw,16px)}
+a:after{content:"";border:solid;border-width:3px 3px 0 0;transform:rotate(45deg);padding:4px;margin-left:auto;margin-right:7px;flex:none}
+footer{text-align:center;color:#52636c;margin-top:26px;font-size:14px}
+@media(max-height:620px){body{padding:15px}h1{margin-bottom:16px}a{margin-bottom:10px}footer{margin-top:15px}}
+@media (min-aspect-ratio: 11/10) and (max-height:640px),(min-aspect-ratio:2/1){
+  body{padding:max(6px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  main{width:min(100%,900px);display:flex;flex-wrap:wrap;gap:clamp(9px,2vw,18px);justify-content:center}
+  small{display:none}
+  h1,footer{width:100%;text-align:center;margin:0}
+  h1{font-size:clamp(22px,7dvh,34px)}
+  a{flex:1;max-width:320px;margin:0;flex-direction:column;text-align:center;justify-content:center;gap:8px;padding:clamp(8px,3dvh,18px) 10px}
+  a:after{display:none}
+  svg{width:clamp(45px,20dvh,92px)}
+  span{font-size:clamp(12px,1.85vw,16px);display:block;line-height:1.25;text-wrap:balance}
+  strong{font-size:clamp(16px,3.3vw,25px)}
+  footer{font-size:13px}
+}
+@media(max-height:300px){footer{display:none}}
+@media(max-height:240px){span{display:none}}
+</style>
+<main>
+<small>CASUAL GAMES &nbsp; / &nbsp; GREYBOX 01</small>
+<h1>Puzzle playtest</h1>
+<a href="moving-day/index.html">
+<svg aria-hidden="true" viewBox="0 0 96 96" style="background:#cce9df">
+<path fill="#ffac52" d="M15 25h46v40H15z"/><path fill="#fff4d4" d="M61 37h12l10 13v15H61z"/>
+<path fill="#7fc6d0" d="M68 44h10l5 8H68z"/><g fill="#344650"><circle cx="29" cy="67" r="8"/><circle cx="70" cy="67" r="8"/></g>
+<path stroke="white" stroke-width="5" fill="none" d="M28 45h19m-7-7 7 7-7 7"/></svg>
+<div><strong>Moving Day</strong><span>Slide furniture into the matching trucks.</span></div></a>
+<a href="donut-shop/index.html">
+<svg aria-hidden="true" viewBox="0 0 96 96" style="background:#f9d9df">
+<circle cx="48" cy="51" r="33" fill="#e29855"/><circle cx="48" cy="45" r="33" fill="#f37f98"/><circle cx="48" cy="45" r="12" fill="#f9d9df"/>
+<path stroke="#ffed8d" stroke-width="5" d="m30 30 5 4m23 29 5 3m-6-44-4 5M27 55l3 5"/>
+<path stroke="#fff" stroke-width="4" d="m44 66-3 3m24-32 5-3M40 24l-4-3M23 41l4 2m41 7 4 3"/></svg>
+<div><strong>Donut Shop</strong><span>Stack matching flavors to fill the next box.</span></div></a>
+
+<footer>Use your browser’s back button to switch games.</footer>
+</main>
+</html>

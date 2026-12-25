@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Donut Shop</title>
+  <style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root {
+  --ink:#3d2539; --sheet:#fff8e9; --coral:#ff716b; --mint:#3be0ad;
+  color:var(--ink); font:700 16px/1.16 "Trebuchet MS",system-ui,sans-serif;
+  user-select:none; -webkit-user-select:none; touch-action:manipulation;
+  -webkit-text-size-adjust:100%; text-size-adjust:100%;
+}
+body {
+  margin:0; height:100vh; height:100dvh; display:grid; place-items:center;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background-color:#f5dcc9;
+  background-image:linear-gradient(90deg,#fff5e545 50%,transparent 50%),linear-gradient(#fff5e545 50%,transparent 50%);
+  background-size:48px 48px;
+  overscroll-behavior:none;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+}
+main {
+  width:min(100%, 61dvh, 500px); height:min(100%, 930px); container-type:size;
+  background:var(--sheet); display:flex; flex-direction:column; position:relative;
+  box-shadow:0 0 0 2px #3d253918,0 10px 32px #713d4622; overflow:hidden;
+}
+@media(min-width:600px) {main{height:min(97%,930px);border-radius:24px}}
+button {
+  touch-action:none;
+  position:relative; color:inherit; background:#fffdf5; font:inherit; cursor:pointer;
+  border:2px solid var(--ink); border-radius:15px; padding:0;
+  box-shadow:0 3px var(--ink); display:flex; gap:.4em; align-items:center; justify-content:center;
+  transition:background-color .12s,box-shadow .12s,translate .12s;
+}
+button:disabled {opacity:.44;cursor:default}
+button:focus-visible {outline:3px solid #147cca;outline-offset:2px}
+button:enabled:active:not(.plate) {translate:0 3px;box-shadow:none}
+@media (hover:hover) {button:enabled:hover:not(.plate,.primary,#skip) {background:#ffe6ce}}
+button svg {width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.defs {position:absolute;width:0;height:0}
+#awning {display:flex;height:min(4.5cqh,9cqw);filter:drop-shadow(0 3px #eacdb9)}
+#awning i {flex:1;border-radius:0 0 50% 50%;background:var(--coral);box-shadow:inset 0 -5px #62263b1a}
+#awning i:nth-child(2n) {background:#ffe2b6}
+header,footer,.stats {display:flex;align-items:center}
+header {padding:0 4cqw;gap:2cqw;height:min(10cqh,19cqw)}
+h1,h2 {margin:0; font-family:"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;font-weight:1000;letter-spacing:-.055em}
+h1 {font-size:7.7cqw;margin-right:auto;white-space:nowrap;transform:rotate(-2deg)}
+header button {height:max(44px,9.9cqw);font-size:max(13px,3.65cqw)}
+#levels {padding:0 2.5cqw}
+#help {width:max(44px,9.9cqw);border-radius:50%;font-size:max(18px,5cqw);background:#ffdc79}
+.orders {margin:0 3.6cqw}
+.stats {gap:2.5cqw;font-size:3.6cqw;margin:0 .6cqw 1.25cqh; font-variant-numeric:tabular-nums}
+#progress {display:flex;gap:3px;flex:1;margin-right:3cqw}
+#progress i {flex:1;height:1.9cqw;border-radius:8px;background:#eddaca}
+#progress .done {background:#1eb888}
+#tickets {height:min(15.5cqh,29cqw);display:grid;grid-template-columns:1.24fr 1fr 1fr;gap:2cqw}
+.ticket {
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;
+  border-radius:13px;overflow:hidden;background:#fffdf6;border:2px solid #dec6b7;
+  font-size:3.7cqw;box-shadow:0 3px #eddaca;
+}
+.ticket strong {font-size:2.9cqw;letter-spacing:.1em;text-transform:uppercase;color:#856571}
+.ticket:first-child {border-color:var(--ink);background:#ffe5ae;box-shadow:0 3px var(--ink)}
+.ticket:first-child strong {background:var(--ink);color:white;border-radius:9px;padding:.3cqw 2.5cqw}
+.ticket div {display:flex;align-items:center;justify-content:center;gap:1.4cqw;font-size:5cqw;font-weight:900}
+.ticket .donut {width:min(12cqw,6.6cqh)}
+.ticket:first-child .donut {width:min(14cqw,7.4cqh)}
+.ticket.empty {border:dashed 2px #e9d3c3;background:#fff2dc;box-shadow:none;color:#af917c;font-size:6cqw}
+.ticket.sold:after {
+  content:'SOLD';position:absolute;transform:rotate(-12deg);border-radius:7px;letter-spacing:.06em;
+  color:#fff;background:#147958;border:3px solid white;padding:1cqw 2cqw;font-size:5cqw;
+  animation:stamp .2s both;
+}
+@keyframes stamp {from{scale:1.5;opacity:0}to{scale:1;opacity:1}}
+#hint {
+  text-align:center;display:grid;place-items:center;line-height:1.25;height:min(8.7cqh,18cqw);
+  font-size:clamp(12px,3.85cqw,18px);padding:1cqh 4cqw .6cqh;text-wrap:balance
+}
+#hint.warn {color:#af3444}
+#board {
+  flex:1; margin:0 3.5cqw; border:2px solid var(--ink); border-radius:6cqw;
+  background:radial-gradient(#619c981a 1px,transparent 1.5px) 0 0 / 4cqw 4cqw, #c6e7df;
+  box-shadow:inset 0 5px #658b8b26,0 4px #70948e; padding:2cqw 1.3cqw;
+  display:grid;position:relative;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;
+  touch-action:none;-webkit-touch-callout:none;
+}
+#board.four {grid-template-columns:repeat(2,1fr)}
+.plate {
+  display:block;container-type:size;background:none;box-shadow:none;border:none;
+  border-radius:4cqw;cursor:grab;touch-action:none;
+}
+.plate:before {
+  content:""; position:absolute;inset:2% 2% 10%;border-radius:18px;
+  border:2px dashed transparent;transition:background .1s;
+}
+.plate.legal:before {background:#effff598;border-color:#198463}
+.plate.hover:before {border-style:solid;background:#fffddb;box-shadow:0 0 0 2px white}
+.plate.bad:before {background:#ff99994d;border-color:#d84354}
+.plate.selected:before {background:#fff8f03d}
+.stack {
+  --w:min(79cqw, 46cqh);
+  width:var(--w);height:var(--w);position:absolute;left:50%;bottom:19%;transform:translateX(-50%);
+  pointer-events:none;
+}
+.four .stack {--w:min(72cqw,48cqh)}
+.tall .stack {--w:min(78cqw,40cqh)}
+.dish {
+  position:absolute;bottom:-9%;left:-11%;width:122%;height:56%;background:#fffdf6;border:2px solid var(--ink);
+  border-radius:50%;box-shadow:0 4px #bac7ce,0 6px var(--ink),0 11px #376b6d30;
+}
+.dish:before {content:'';position:absolute;inset:12% 10%;border-radius:50%;background:#e7eff0;border:2px solid #d1dcdf}
+.open .dish:after {content:'+';position:absolute;inset:0;display:grid;place-items:center;font-size:14cqw;color:#779092;line-height:1}
+.legal .dish {box-shadow:0 4px #44d2a1,0 6px var(--ink),0 0 0 6px #42c99e}
+.hover .dish {background:#ffd159}
+.count {position:absolute;bottom:1.4%;left:50%;translate:-50%;font:800 clamp(11px,6.6cqh,16px)/1 system-ui;color:#425954;letter-spacing:.04em;pointer-events:none}
+.donut {display:block;overflow:visible;pointer-events:none}
+.stack .donut {height:auto}
+.stack .donut {position:absolute;width:100%;bottom:calc(var(--i)*31%);left:0;transition:translate .125s,scale .125s,filter .125s}
+.stack .lift {translate:0 -38%;scale:1.07;filter:drop-shadow(0 9px 3px #41243b4a)}
+.stack .preview {opacity:.45;filter:brightness(1.1)}
+#guide {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;animation:point 1.25s ease-in-out infinite}
+@keyframes point {50%{translate:4px -3px}}
+footer {gap:2.4cqw;padding:2.6cqh 3.5cqw 2.8cqh;font-size:3.6cqw}
+footer button {flex:1;height:clamp(44px,6.8cqh,60px);white-space:nowrap}
+#skip {flex:1.52;background:var(--ink);color:white;box-shadow:0 3px #251322}
+#skip b {font-size:3.25cqw;color:var(--ink);border-radius:50%;background:#ffdc79;padding:.22em .52em}
+[hidden] {display:none!important}
+#fx {position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#fx>* {position:absolute;top:0;left:0;will-change:transform}
+#fx .held {filter:drop-shadow(0 10px 5px #47284042)}
+#fx .crumb {border-radius:2px;width:6px;height:11px}
+dialog {
+  width:min(90vw,400px);padding:26px 20px;color:var(--ink);background:var(--sheet);
+  border:3px solid var(--ink);border-radius:24px;text-align:center;box-shadow:0 6px var(--ink);
+  max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 18px);
+  overscroll-behavior:contain
+}
+dialog::backdrop {background:#2f183a80}
+#close {position:absolute;right:7px;top:7px;width:44px;height:44px;border-radius:50%;font-size:24px}
+h2 {font-size:28px;margin-bottom:18px}
+#content p {font-size:16px;line-height:1.4;font-weight:600}
+#content .rules {text-align:left;margin:14px 4px}
+#content button {width:100%;min-height:47px;margin-top:14px}
+.primary {background:var(--mint)}
+.picker {display:grid;grid-template-columns:repeat(3,1fr);gap:12px 9px}
+#content .picker button {margin:0;min-height:55px;flex-direction:column;font-size:18px;gap:2px}
+.picker button.done {background:#b9f5d9}
+.picker small {font-size:11px}
+.picker button.current {outline:3px solid var(--coral);outline-offset:1px}
+#content>.donut {width:90px;margin:auto}
+@media(max-aspect-ratio:1/2) {main{max-height:224vw}}
+@media(min-aspect-ratio: 53/100) {
+  main {width:min(100%,56dvh,500px)}
+  #awning {height:3.6cqh}
+  header {height:9cqh}
+  #tickets {height:14cqh}
+  #hint {height:8cqh}
+  footer {padding-block:2.2cqh 2.5cqh}
+  .ticket .donut {width:5.5cqh}
+  .ticket:first-child .donut {width:6cqh}
+  .ticket:first-child strong {padding:0 2cqw}
+  .count {bottom:0}
+}
+@media(prefers-reduced-motion:reduce) {*,*:after{animation:none!important;transition:none!important}}
+@media (max-width:360px) {
+  header {padding-inline:3cqw;gap:1.6cqw}
+  #levels {padding-inline:2cqw;gap:.25em}
+  h1 {font-size:7.4cqw}
+  h2 {font-size:22px}
+}
+/* The orders, instructions and actions take the left column when rotated.
+   Stacks keep the full height of the play field on the right. */
+@media(min-aspect-ratio:11/10) and (max-height:640px) and (min-width:480px), (min-aspect-ratio:2/1) and (min-width:900px) {
+  main {
+    width:min(100%,1010px);height:min(100%,650px);border-radius:0;
+    display:grid;grid-template-columns:46% 54%;
+    grid-template-rows:min(5dvh,22px) minmax(49px,1fr) auto minmax(40px,1fr) minmax(56px,1fr)
+  }
+  #awning,header,.orders,#hint,footer {grid-column:1;height:auto}
+  header {padding:0 2cqw;gap:1cqw}
+  h1 {font-size:clamp(18px,3cqw,30px)}
+  header button {font-size:14px;height:44px}
+  #levels {padding-inline:1.2cqw;gap:.25em}
+  #help {font-size:20px;width:44px;height:44px}
+  .orders {margin:0 1.75cqw}
+  .stats {font-size:clamp(12px,1.85cqw,16px);gap:1cqw;margin:0 .3cqw 2cqh}
+  #progress {margin:0}
+  #progress i {height:7px}
+  #tickets {height:clamp(70px,28cqh,136px);gap:1cqw}
+  .ticket {border-radius:10px;font-size:clamp(12px,1.95cqw,17px)}
+  .ticket strong {font-size:clamp(10px,1.5cqw,13px)}
+  .ticket:first-child strong {padding:2px 1cqw}
+  .ticket div {gap:.8cqw;font-size:clamp(14px,2.2cqw,20px)}
+  .ticket .donut {width:min(6.2cqw,11cqh)}
+  .ticket:first-child .donut {width:min(7.2cqw,12cqh)}
+  .ticket.sold:after {font-size:2cqw}
+  #hint {font-size:clamp(13px,1.95cqw,18px);padding:0 1.7cqw;line-height:1.18}
+  #board {
+    grid-column:2;grid-row:1/-1;margin:2cqh 1.6cqw 3cqh .5cqw;
+    padding:0 .5cqw;border-radius:3cqw
+  }
+  .plate {border-radius:2cqw}
+  .count {bottom:1%;font-size:clamp(11px,7.8cqh,16px)}
+  .stack {bottom:max(19%,24px)}
+  .tall .stack {--w:min(78cqw,38cqh)}
+  footer {gap:.8cqw;padding:0 1.7cqw 1.5cqh;font-size:clamp(12px,1.7cqw,16px)}
+  footer button {height:clamp(44px,14cqh,58px);gap:.28em;border-radius:12px}
+  #skip b {font-size:12px}
+  dialog {width:min(94vw,600px);padding:12px 20px 18px}
+  h2 {font-size:22px;margin-bottom:8px}
+  #content .rules,#content p {margin:7px 0;font-size:14px;line-height:1.25}
+  #content>.donut {width:56px}
+  #content button {margin-top:9px;min-height:44px}
+  .picker {grid-template-columns:repeat(4,1fr);gap:9px}
+  #content .picker button {min-height:44px;font-size:15px}
+}
+@media (min-aspect-ratio:11/10) and (max-height:640px) and (max-width:680px) {
+  header {padding:0 1cqw}
+  #levels {padding:0 6px;font-size:13px}
+  footer {padding-inline:1cqw}
+  footer svg, #levels svg {display:none}
+  #skip b {padding:.2em .38em}
+}
+@media (min-aspect-ratio:11/10) and (max-height:275px) {
+  main {grid-template-rows:0 49px auto minmax(36px,1fr) 52px}
+  #awning {visibility:hidden}
+  #tickets {height:65px}
+  .stats {margin-bottom:3px}
+  .stack {--w:min(75cqw,42cqh);bottom:23%}
+}
+
+</style>
+  
+  
+  
+<meta name="robots" content="noindex,nofollow"><style>#launch{position:fixed;z-index:9999;inset:0;background:#fffaf0;color:#223440;display:grid;place-content:center;text-align:center;font:600 16px/1.45 system-ui,sans-serif;padding:14px}#launch a{color:#165c77;display:inline-block;padding:14px}#launch p{margin:0 auto;max-width:340px}</style>
+</head>
+<body>
+<section id="launch"><p>Open Donut Shop in your phone browser to play. File previews may only show the controls.</p><a href="https://ee-mdenton.github.io/sites/puzzle-test/donut-shop/">Open Donut Shop</a></section>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="undoIcon" viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M4 10h10q7 0 7 6t-7 5"/></symbol>
+  <symbol id="restartIcon" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 3v7h7"/></symbol>
+  <symbol id="skipIcon" viewBox="0 0 24 24"><path d="m15 2 5 5-5 5M20 7H9a6 6 0 0 0 0 12h11"/></symbol>
+</svg>
+<main>
+  <div id="awning" aria-hidden="true"></div>
+  <header>
+    <h1>Donut Shop</h1>
+    <button id="levels"><svg><use href="#grid"/></svg><span></span></button>
+    <button id="help" aria-label="How to play">?</button>
+  </header>
+  <section class="orders" aria-label="Order queue">
+    <div class="stats"><strong id="served"></strong><div id="progress"></div><span id="moves"></span></div>
+    <div id="tickets"></div>
+  </section>
+  <div id="hint" role="status"></div>
+  <div id="board" role="group" aria-label="Donut plates"></div>
+  <footer>
+    <button id="undo"><svg><use href="#undoIcon"/></svg>Undo</button>
+    <button id="restart"><svg><use href="#restartIcon"/></svg>Restart</button>
+    <button id="skip"><svg><use href="#skipIcon"/></svg><span>Send back</span><b>1</b></button>
+  </footer>
+</main>
+<div id="fx" aria-hidden="true"></div>
+<dialog aria-labelledby="title">
+  <button id="close" aria-label="Close">×</button>
+  <h2 id="title"></h2>
+  <div id="content"></div>
+</dialog>
+<script>
+// Stacks are written bottom to top. Lowercase means the icing is still hidden.
+const Bakery = (() => {
+  const top = s => s.slice(-1);
+  const reveal = s => s.slice(0, -1) + top(s).toUpperCase();
+  const initial = level => ({
+    stacks: level.stacks.map(reveal), orders: [...level.orders],
+    cap: level.cap, skip: !!level.skip, moves: 0
+  });
+
+  function legal(state, a, b) {
+    const from = state.stacks[a], to = state.stacks[b];
+    return !!from && a !== b && to !== undefined && to.length < state.cap &&
+      (!to || top(to) === top(from));
+  }
+
+  // A single action includes all automatic sales, so undo is atomic.
+  function act(state, a, b) {
+    const next = {...state, stacks: [...state.stacks], orders: [...state.orders]};
+    const sales = [], {stacks, orders} = next;
+    if (a === 'skip') {
+      if (!next.skip || orders.length < 2) return null;
+      orders.push(orders.shift());
+      next.skip = false;
+    } else {
+      if (!legal(state, a, b)) return null;
+      stacks[b] += top(stacks[a]);
+      stacks[a] = reveal(stacks[a].slice(0,-1));
+      next.moves++;
+    }
+    while (orders.length) {
+      const order = orders[0];
+      const plate = stacks.findIndex(s => s.endsWith(order));
+      if (plate < 0) break;
+      sales.push({plate, order: orders.shift()});
+      stacks[plate] = reveal(stacks[plate].slice(0,-order.length));
+    }
+    return {next, sales};
+  }
+
+  function transfers(state) {
+    const moves = [];
+    state.stacks.forEach((s,a) => state.stacks.forEach((t,b) => {
+      if (legal(state,a,b)) moves.push([a,b]);
+    }));
+    return moves;
+  }
+  return {initial, legal, act, transfers, top};
+})();
+if (typeof module !== 'undefined') module.exports = Bakery;
+
+</script>
+<script>
+// Each letter is one donut. The leftmost letter sits on the plate.
+const Shifts = [
+  ['First batch', 3, 'MMB BB LLM L', 'BBB MMM LLL'],
+  ['Double lemon', 3, 'BBL LMB LMM L', 'BBB MMM LL LL'],
+  ['Jump the line', 3, 'BBB LLM GGM CCG LCM -', 'MMM BBB LLL GGG CCC'],
+  ['Clean sweep', 3, 'MML MCB BCB GCG LLG -', 'LLL GGG MMM CCC BBB'],
+  ['Secret filling', 3, 'MGG LCL GmC lBM cbB -', 'BBB CCC GGG LLL MMM'],
+  ['Tall stacks', 4, 'GCBL GBCG BMLB BCMM CGB L', 'MMM LLL BB GGGG CCCC BBBB'],
+  ['Lemon rush', 4, 'BBLG GMLL CLMM GCCL CLMG L', 'LLL MMMM BB GGGG CCCC LLLL'],
+  ['Mystery mix', 4, 'cmGG BLLG CMmC mlBM bBlG -', 'GGGG BB MMM LLLL CCC BB MM'],
+  ['Split orders', 4, 'CGBC BBCG MGLL CBMB GBM L', 'MMM LLL BB GGGG CCCC BBBB'],
+  ['Four of a kind', 4, 'MLLC MCGC MBBM BGCL BGLG -', 'LLLL MMMM CCCC BBBB GGGG'],
+  ['Hidden gems', 4, 'CGCL GgmB mBCL GblL mmBM -', 'GGGG BB MMM LLLL CCC BB MM'],
+  ['Closing time', 4, 'mGMB cLGC mGCG bmBL LBCL -', 'CCCC GGGG LLLL MMMM BBBB']
+].map(([name,cap,board,line], i) => ({
+  name, cap, stacks: board.split(' ').map(s => s === '-' ? '' : s),
+  orders: line.split(' '), skip: i >= 2
+}));
+if (typeof module !== 'undefined') module.exports = Shifts;
+
+</script>
+<script>
+'use strict';
+(() => {
+const $ = selector => document.querySelector(selector);
+const board = $('#board'), fx = $('#fx'), modal = $('dialog');
+const {top, act, legal, initial, transfers} = Bakery;
+const ink = '#3d2539';
+const flavors = {
+  B: ['Berry', '#ff659e', '#fff3dc'],
+  M: ['Mint', '#47dcb7', '#195756'],
+  L: ['Lemon', '#ffcd38', '#fff6cb'],
+  G: ['Grape', '#ad88ff', '#f5eaff'],
+  C: ['Cocoa', '#874534', '#ffb46f'],
+  '?': ['Mystery', '#58607e', '#ffffff']
+};
+const patterns = {
+  B: '<path d="M14 31h1m7 10h1m8-26h1m14 32h1m13-36h1m8 32h1m9-21h1m6 13h1"/>',
+  M: '<path d="m13 25 4 4m7 10 3-3m6-21 5-1m4 31 4 3m15-37 2 2m1 30 4-2m11-15 4 4"/>',
+  L: '<path d="M8 30 Q13 24 18 34T30 40T44 44T58 45T71 40T83 34T92 30M28 14Q40 7 49 12T71 14" stroke-width="4"/>',
+  G: '<path d="M13 30 27 15m-3 25 5-6m6 12 4-5m9 8 5-5m10 3 5-5m6-12 9-10M49 15l4-5M78 39l9-10" stroke-width="4"/>',
+  C: '<path d="m13 18 13 24M29 12l5 8m10 21 4 8m5-39 4 7m9 17 4 10m1-29 12 21" stroke-width="5"/>'
+};
+function donut(code, i=0) {
+  const f = flavors[code] ? code : '?';
+  const [,icing,trim] = flavors[f];
+  const center = f === '?' ?
+    '<text x="50" y="51" font-size="29" text-anchor="middle" font-weight="900" stroke="none" fill="white">?</text>' :
+    '<ellipse cx="50" cy="27" rx="17" ry="9" fill="#ad5837"/><ellipse cx="50" cy="30" rx="14" ry="5" fill="#61313a" stroke="none"/>';
+  return `<svg class="donut" aria-hidden="true" style="--i:${i}" viewBox="0 0 100 68">
+    <g stroke="${ink}" stroke-width="2.6" fill="none">
+      <path fill="#e99551" d="M2 29H98V40A48 26 0 0 1 2 40Z"/>
+      <ellipse cx="50" cy="29" rx="48" ry="27" fill="${icing}"/>
+      <g stroke="${trim}" stroke-width="5.5" stroke-linecap="round">${patterns[f]||''}</g>
+      ${center}
+      <path d="M14 19Q21 12 33 10" stroke="white" opacity=".4" stroke-linecap="round" stroke-width="4"/>
+    </g></svg>`;
+}
+const storageKey = 'donut-shop.greybox.1';
+let saved = {level:0,best:{}};
+try {
+  const data = JSON.parse(localStorage.getItem(storageKey));
+  if (data && Shifts[data.level] && data.best) saved = data;
+} catch {}
+function save() { try { localStorage.setItem(storageKey,JSON.stringify(saved)); } catch {} }
+let index, level, state, history, selected=-1, press, locked, revision=0, notice, interruptAt;
+let plates = [];
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const delay = ms => new Promise(resolve => setTimeout(resolve,reduced.matches ? 20 : ms));
+const motion = (el,frames,duration,easing='ease-out') =>
+  el.animate(frames,{duration:reduced.matches ? 1 : duration, easing});
+const num = n => String(n).padStart(2,'0');
+const flavorName = c => (flavors[c] || flavors['?'])[0];
+const canSkip = () => state.skip && state.orders.length > 1;
+
+function start(n) {
+  if (modal.open) modal.close();
+  index = n;
+  level = Shifts[index];
+  saved.level = n;
+  save();
+  history=[];
+  state=initial(level);
+  $('#levels span').textContent='Level '+num(index+1);
+  board.className=(level.cap===4?'tall ':'')+(state.stacks.length===4?'four':'');
+  board.innerHTML=state.stacks.map((_,i) =>
+    `<button class="plate" data-slot="${i}"><span class="stack"></span><span class="count"></span></button>`
+  ).join('');
+  plates=[...board.children];
+  resetView();
+}
+function resetView() {
+  revision++;
+  locked=false;
+  press=null;
+  selected=-1;
+  fx.replaceChildren();
+  clearTimeout(notice);
+  drawBoard(state.stacks);
+  orders(state.orders);
+  controls();
+  hint();
+}
+function drawBoard(stacks) {
+  $('#guide')?.remove();
+  stacks.forEach((s,i) => {
+    const p=plates[i];
+    p.className='plate'+(s?'':' open');
+    p.querySelector('.stack').innerHTML='<span class="dish"></span>'+[...s].map(donut).join('');
+    p.querySelector('.count').textContent=s.length+' / '+state.cap;
+    p.setAttribute('aria-label',`Plate ${i+1}, ${s.length} of ${state.cap}, `+
+      (s?'top first, '+[...s].reverse().map(flavorName).join(', '):'empty'));
+    p.setAttribute('aria-pressed','false');
+  });
+  if (!index && !state.moves) {
+    board.insertAdjacentHTML('beforeend',`<svg id="guide" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <path d="M40 15Q51 9 61 19M56 19H61L60 14" fill="none" stroke="${ink}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+  }
+}
+function orders(line, shift=false) {
+  const done=level.orders.length-line.length;
+  $('#served').textContent='Orders '+done+' / '+level.orders.length;
+  $('#progress').innerHTML=level.orders.map((_,i)=>`<i class="${i<done?'done':''}"></i>`).join('');
+  $('#moves').textContent=state.moves+(state.moves===1?' move':' moves');
+  $('#tickets').innerHTML=['Box now','Next','Later'].map((title,i)=>{
+    const order=line[i];
+    return order ? `<div class="ticket"><strong>${title}</strong>
+      <div>${donut(order[0])}×${order.length}</div>${flavorName(order[0])}</div>` :
+      '<div class="ticket empty" aria-hidden="true">–</div>';
+  }).join('');
+  if (shift) for (const t of $('#tickets').children)
+    motion(t,[{transform:'translateX(42%)',opacity:.25},{transform:'translateX(0)',opacity:1}],185);
+}
+function controls() {
+  $('#undo').disabled=!history.length;
+  $('#skip').hidden=!level.skip;
+  $('#skip').disabled=locked||!canSkip();
+  $('#skip b').textContent=state.skip?'1':'0';
+}
+function guidance() {
+  if (!state.orders.length) return 'All boxed up!';
+  const moves=transfers(state);
+  if (!moves.some(([a,b])=>state.stacks[b] || state.stacks[a].length>1)) {
+    return canSkip()?'No room. Send the first order back or undo.':'No room. Undo a move or restart.';
+  }
+  if (selected!==-1) {
+    if (!moves.some(([a])=>a===selected)) return 'No space for this donut. Tap it to put it back.';
+    return 'Drop on a highlighted plate or tap it.';
+  }
+  if (!index && !state.moves) return 'Drag the pink donut right, or tap both plates.';
+  if (!index && state.orders.length===2) return 'Now put the mint donut on the other two.';
+  if (!index) return 'Stack three lemons to finish the shift.';
+  if (index===1 && !state.moves) return 'Only the first ticket sells. Move a lemon to reach Berry.';
+  if (index===2 && canSkip() && state.orders[0]==='MMM') return 'Berry is ready. Send Mint to the back to sell it now.';
+  if (state.stacks.some(s=>/[a-z]/.test(s)) && !state.moves) return 'Uncover a mystery donut to reveal its flavor.';
+  if (index===5 && !state.moves) return 'Plates now hold four. Only the top three Mint sell.';
+  if (state.orders.slice(1).some(o=>state.stacks.some(s=>s.endsWith(o)))) {
+    return 'A later order is ready. Only the first ticket sells.';
+  }
+  const o=state.orders[0];
+  return 'Stack '+o.length+' '+flavorName(o[0])+' on top of one plate.';
+}
+function hint(message='',warn=false) {
+  clearTimeout(notice);
+  $('#hint').textContent=message||guidance();
+  $('#hint').classList.toggle('warn',warn);
+  if (message && !locked) notice=setTimeout(()=>hint(),1650);
+}
+function select(i) {
+  selected=i;
+  for (const [j,p] of plates.entries()) {
+    p.classList.toggle('selected',i===j);
+    p.setAttribute('aria-pressed',String(i===j));
+    p.classList.toggle('legal',legal(state,i,j));
+    p.classList.remove('bad','hover');
+    p.querySelector('.preview')?.remove();
+    p.querySelector('.donut:last-child')?.classList.toggle('lift',i===j);
+  }
+  $('#guide')?.toggleAttribute('hidden',i>=0);
+  hint();
+}
+
+const lastDonut = i => plates[i].querySelector('.donut:last-child');
+const rect = el => el.getBoundingClientRect();
+function floating(el) {
+  const r=rect(el);
+  const copy=el.cloneNode(true);
+  copy.classList.remove('lift');
+  copy.style.visibility='visible';
+  copy.style.width=r.width+'px';
+  copy.style.transform=`translate(${r.left}px,${r.top}px)`;
+  fx.append(copy);
+  el.style.visibility='hidden';
+  return copy;
+}
+function fly(el, dest, valid) {
+  const r=rect(el), x=dest.left, y=dest.top;
+  const scale=dest.width/parseFloat(el.style.width);
+  const pose=(a,b,s=1,t=1)=>`translate(${a}px,${b}px) scale(${s},${t})`;
+  const cx=x+(dest.width-parseFloat(el.style.width))/2,cy=y+(dest.height-parseFloat(el.style.width)*.68)/2;
+  const anim=motion(el,[
+    {transform:el.style.transform},
+    {transform:pose((r.x+cx)/2,Math.min(r.y,cy)-14,1.03,1.03),offset:.33},
+    {transform:pose(cx,cy+3,scale*1.08,scale*.86),offset:.70},
+    {transform:pose(cx,cy-3,scale*.97,scale*1.04),offset:.86},
+    {transform:pose(cx,cy,scale,scale)}
+  ],valid?220:190,'ease-in-out');
+  anim.onfinish=()=>{el.remove();dest.node.style.visibility='';};
+}
+function land(el,node,valid) {
+  const r=rect(node);
+  fly(el,{left:r.x,top:r.y,width:r.width,height:r.height,node},valid);
+}
+function reject(a,b,el) {
+  select(-1);
+  const home=lastDonut(a);
+  if (el) land(el,home,false);
+  if (b<0||a===b) return;
+  motion(plates[b],[0,-5,5,-3,0].map(x=>({transform:`translateX(${x}px)`})),185);
+  hint(state.stacks[b].length>=state.cap?'That plate is full.':'Match the top flavor or use an empty plate.',true);
+}
+function tap(i) {
+  if (locked || i<0) return;
+  if (selected<0) {
+    if (state.stacks[i]) select(i);
+    else hint('Choose a donut first.');
+  } else if (selected===i) select(-1);
+  else if (legal(state,selected,i)) play(selected,i,floating(lastDonut(selected)));
+  else reject(selected,i,floating(lastDonut(selected)));
+}
+
+// Rectangular cells cover the space above every plate, even when it is empty.
+function target(x,y) {
+  const r=rect(board);
+  if (x<r.left-13||x>r.right+13||y<r.top-14||y>r.bottom+14) return -1;
+  const cols=plates.length/2;
+  return Math.max(0,Math.min(cols-1,Math.floor((x-r.x)/r.width*cols)))+
+    (y>r.y+r.height/2?cols:0);
+}
+function drag(e) {
+  const p=press;
+  if (!p || p.id!==e.pointerId) return;
+  const dx=e.clientX-p.x, dy=e.clientY-p.y;
+  if (!p.el) {
+    if (Math.hypot(dx,dy)<7 || !state.stacks[p.i]) return;
+    select(p.i);
+    p.el=floating(lastDonut(p.i));
+    p.el.classList.add('held');
+    p.w=parseFloat(p.el.style.width);
+    p.last=p.x;
+  }
+  const j=target(e.clientX,e.clientY);
+  const valid=legal(state,p.i,j);
+  if (j!==p.over) {
+    p.over=j;
+    plates.forEach((plate,i)=>{
+      plate.classList.toggle('hover',i===j&&valid);
+      plate.classList.toggle('bad',i===j&&!valid&&i!==p.i);
+      plate.querySelector('.preview')?.remove();
+    });
+    if (valid) {
+      const stack=plates[j].querySelector('.stack');
+      stack.insertAdjacentHTML('beforeend',donut(top(state.stacks[p.i]),state.stacks[j].length));
+      stack.lastChild.classList.add('preview');
+    }
+  }
+  const lean=Math.max(-10,Math.min(10,(e.clientX-p.last)*.6));
+  p.last=e.clientX;
+  let x=e.clientX-p.w/2, y=e.clientY-p.w*.34-(e.pointerType==='touch'?38:12);
+  if (valid) {
+    const r=rect(plates[j].querySelector('.preview'));
+    x+=(r.x-x)*.25;
+    y+=(r.y-y)*.18;
+  }
+  p.el.style.transform=`translate(${x}px,${y}px) rotate(${lean}deg) scale(1.07)`;
+}
+board.addEventListener('pointerdown',e=>{
+  // A fresh gesture can finish the sale once the box has closed.
+  if (locked && state.orders.length && performance.now()>=interruptAt) resetView();
+  if (locked||press||e.button!==0||!e.isPrimary) return;
+  const i=target(e.clientX,e.clientY);
+  if (i<0) return;
+  e.preventDefault();
+  board.setPointerCapture(e.pointerId);
+  press={i,id:e.pointerId,x:e.clientX,y:e.clientY,previous:selected};
+  if (selected<0 && state.stacks[i]) select(i);
+});
+board.addEventListener('pointermove',drag);
+board.addEventListener('pointerup',e=>{
+  const p=press;
+  if (!p||p.id!==e.pointerId) return;
+  drag(e);
+  press=null;
+  const j=target(e.clientX,e.clientY);
+  if (p.el) {
+    if (legal(state,p.i,j)) play(p.i,j,p.el);
+    else reject(p.i,j,p.el);
+  } else if (p.previous>=0 || !state.stacks[p.i]) tap(p.i);
+});
+function cancelPress() {
+  if (!press) return;
+  press=null;
+  select(-1);
+  drawBoard(state.stacks);
+  fx.replaceChildren();
+}
+function cancelPointer(e) {
+  if(press && press.id===e.pointerId) cancelPress();
+}
+board.addEventListener('lostpointercapture',cancelPointer);
+board.addEventListener('pointercancel',cancelPointer);
+window.addEventListener('blur',cancelPress);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelPress()});
+// Never drop onto a plate that moved under the finger during rotation.
+new ResizeObserver(cancelPress).observe(board);
+board.addEventListener('click',e=>{
+  const plate=e.target.closest('.plate');
+  if (!e.detail && plate && !press) tap(+plate.dataset.slot);
+});
+board.addEventListener('contextmenu',e=>e.preventDefault());
+
+// The model commits immediately. Animation only stages what the player sees.
+async function play(a,b,el) {
+  if (locked) return;
+  const before=state, result=act(state,a,b);
+  if (!result) return;
+  const token=++revision;
+  history.push(before);
+  const stacks=[...before.stacks], line=[...before.orders];
+  state=result.next;
+  selected=-1;
+  locked=!!result.sales.length;
+  interruptAt=performance.now()+340;
+  if (a==='skip') line.push(line.shift());
+  else {
+    stacks[b]+=top(stacks[a]);
+    stacks[a]=stacks[a].slice(0,-1);
+    uncover(stacks,a);
+  }
+  drawBoard(stacks);
+  orders(line,a==='skip');
+  controls();
+  if (el) {
+    const landed=lastDonut(b);
+    landed.style.visibility='hidden';
+    land(el,landed,true);
+    if (/[a-z]/.test(top(before.stacks[a].slice(0,-1)))) flip(a);
+  }
+  if (!locked) {
+    hint(a==='skip'?'First ticket sent to the back.':'');
+    return;
+  }
+  hint('Boxing '+flavorName(line[0][0])+'…');
+  await delay(222);
+  for (const [n,{plate,order}] of result.sales.entries()) {
+    if (revision!==token) return;
+    hint(n?'Combo ×'+(n+1)+'  ·  '+flavorName(order[0])+'!':'Boxing '+flavorName(order[0])+'…');
+    box(plate,order);
+    await delay(330);
+    if (revision!==token) return;
+    $('.ticket').classList.add('sold');
+    burst($('.ticket'),order[0]);
+    stacks[plate]=stacks[plate].slice(0,-order.length);
+    const hidden=/[a-z]/.test(top(stacks[plate]));
+    uncover(stacks,plate);
+    line.shift();
+    drawBoard(stacks);
+    if (hidden) flip(plate);
+    await delay(190);
+    if (revision!==token) return;
+    orders(line,true);
+    if (line.length && result.sales[n+1]) await delay(100);
+  }
+  locked=false;
+  controls();
+  hint();
+  if (!line.length) win();
+}
+function uncover(stacks,i) {
+  stacks[i]=stacks[i].slice(0,-1)+top(stacks[i]).toUpperCase();
+}
+function flip(i) {
+  motion(lastDonut(i),[{transform:'scaleX(.05)'},{transform:'scaleX(1.1)'},{transform:'scaleX(1)'}],210);
+}
+function box(i,order) {
+  const items=[...plates[i].querySelectorAll('.donut')].slice(-order.length);
+  const r=rect(items[0]), t=rect($('.ticket'));
+  const x=r.x-4, y=r.y-6, dx=t.x+t.width/2-r.width/2,dy=t.y+t.height/2-r.height/3;
+  for (const item of items) {
+    motion(item,[{transform:'none',opacity:1},{transform:`translateY(${r.top-rect(item).top}px) scale(.6)`,opacity:0}],135).onfinish=()=>item.style.visibility='hidden';
+  }
+  const wrap=document.createElement('div');
+  wrap.innerHTML=`<svg viewBox="0 0 100 70" width="100%">
+    <g stroke="${ink}" stroke-linejoin="round" stroke-width="3">
+      <path fill="#fff8df" d="M9 24H91V61H9Z"/>
+      <path fill="${flavors[order[0]][1]}" d="M4 18H96V34H4Z"/>
+      <path fill="#fff8df" d="M4 18 18 7H83L96 18Z"/>
+      <path fill="#ffe291" d="M41 18H59V61H41Z"/>
+    </g></svg>`;
+  wrap.style.width=r.width+8+'px';
+  fx.append(wrap);
+  const pose=(a,b,s,angle)=>`translate(${a}px,${b}px) scale(${s}) rotate(${angle}deg)`;
+  motion(wrap,[
+    {transform:pose(x,y,0,0)},
+    {transform:pose(x,y,1.12,-6),offset:.31},
+    {transform:pose(x,y,.96,0),offset:.45},
+    {transform:pose((x+dx)/2+25,(y+dy)/2-36,.9,10),offset:.73},
+    {transform:pose(dx,dy,.35,0)}
+  ],335,'ease-in-out').onfinish=()=>wrap.remove();
+}
+function burst(target,code) {
+  const r=rect(target);
+  if (reduced.matches) return;
+  for(let n=0;n<14;n++) {
+    const piece=document.createElement('i');
+    piece.className='crumb';
+    piece.style.background=[flavors[code][1],'#ff8663','#279e88','#ffba00'][n%4];
+    fx.append(piece);
+    const x=r.x+r.width/2, y=r.y+r.height/2, a=n*2.4, d=r.width*(.45+(n%4)*.13);
+    motion(piece,[
+      {transform:`translate(${x}px,${y}px)`},
+      {transform:`translate(${x+d*Math.cos(a)}px,${y+d*Math.sin(a)}px) rotate(${n*71}deg)`,opacity:0}
+    ],400).onfinish=()=>piece.remove();
+  }
+}
+function undo() {
+  if (history.length) {
+    state=history.pop();
+    resetView();
+  }
+}
+function show(title,html,closable=true) {
+  cancelPress();
+  if (selected>=0) select(-1);
+  $('#title').textContent=title;
+  $('#close').hidden=!closable;
+  $('#content').innerHTML=html;
+  if (!modal.open) modal.showModal();
+}
+function picker() {
+  show('Choose a level',`<p>${Object.keys(saved.best).length} of ${Shifts.length} complete</p>
+    <div class="picker">${Shifts.map((l,i)=>`
+      <button class="${saved.best[i]?'done':''} ${i===index?'current':''}" data-level="${i}">
+      ${saved.best[i]?'✓ ':''}${num(i+1)}<small>${l.name}</small></button>`).join('')}</div>`,!!state.orders.length);
+  for (const b of document.querySelectorAll('[data-level]')) b.onclick=()=>start(+b.dataset.level);
+}
+function win() {
+  const last=index===Shifts.length-1;
+  saved.best[index]=Math.min(saved.best[index]||Infinity,state.moves);
+  save();
+  show('Orders filled!',`${donut(level.orders[0][0])}
+    <p>Level ${index+1} · ${level.name}<br>${state.moves} moves · Best ${saved.best[index]}</p>
+    <button class="primary" id="next">${last?'Choose a level':'Next level →'}</button>
+    <button id="replay">Replay</button>`,false);
+  $('#next').onclick=last?picker:()=>start(index+1);
+  $('#replay').onclick=()=>start(index);
+}
+function help() {
+  show('How to play',`
+    <p class="rules"><b>Move one top donut.</b> Drag it or tap two plates. Drop on the same flavor or an empty plate. The numbers show how much fits.</p>
+    <p class="rules"><b>Fill the first ticket.</b> Stack that many of its flavor on top of one plate. They box automatically. Ready orders can sell in a chain.</p>
+    <p class="rules"><b>From level 3</b> you can send the first ticket to the back once per level. A question mark flips when uncovered.</p>
+    <p class="rules">Undo takes back a move and its sales. There's no time limit.</p>
+    <button class="primary" id="resume">Back to the shop</button>`);
+  $('#resume').onclick=()=>modal.close();
+}
+$('#awning').innerHTML='<i></i>'.repeat(13);
+// Some mobile browsers suppress the first synthetic click after a fast drag.
+// Use touch release once, only on the button where the touch began.
+document.addEventListener('touchend',e=>{
+  const button=e.target.closest('button:not(.plate)');
+  if (!button || !e.cancelable || e.touches.length) return;
+  e.preventDefault();
+  const t=e.changedTouches[0];
+  if (button.contains(document.elementFromPoint(t.clientX,t.clientY))) button.click();
+},{passive:false});
+$('#levels').onclick=picker;
+$('#help').onclick=help;
+$('#close').onclick=()=>modal.close();
+$('#restart').onclick=()=>start(index);
+$('#undo').onclick=undo;
+$('#skip').onclick=()=>{if (canSkip()) {cancelPress(); play('skip');}};
+modal.oncancel=e=>{if ($('#close').hidden) e.preventDefault();};
+document.addEventListener('keydown',e=>{
+  if (modal.open) return;
+  if (e.key==='Escape') {cancelPress(); select(-1);}
+  if ((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z') {e.preventDefault();undo();}
+});
+start(saved.level);
+})();
+
+</script>
+<script>requestAnimationFrame(()=>{if(document.querySelector('.plate'))document.getElementById("launch").remove()})</script>
+</body>
+</html>

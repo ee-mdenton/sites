@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f3e9">
+  <title>Moving Day</title>
+  <link rel="icon" href="data:,">
+  <style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#213442;--paper:#fffdf7;--line:#c8c9bc;color:var(--ink);font-family:"Trebuchet MS",Arial,sans-serif;font-weight:bold}
+:root{
+  --top:max(7px,env(safe-area-inset-top,0px));--bottom:max(11px,env(safe-area-inset-bottom,0px));
+  --vh:100vh;--room:calc(var(--vh) - var(--top) - var(--bottom));
+  -webkit-text-size-adjust:100%;text-size-adjust:100%
+}
+@supports(height:100dvh){:root{--vh:100dvh}}
+body{margin:0;height:var(--vh);display:grid;place-items:center;grid-template-columns:minmax(0,1fr);
+  background:radial-gradient(#7a735618 1px,transparent 1.2px) 0 0/16px 16px,#f7f3e9;
+  padding:var(--top) max(8px,env(safe-area-inset-right,0px)) var(--bottom) max(8px,env(safe-area-inset-left,0px));
+  user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+main{
+  width:min(100%,calc(var(--room)*.58),524px);container-type:inline-size;
+  --head:clamp(44px,12cqw,58px);--gap:clamp(5px,1.8cqw,10px);--status:clamp(34px,11cqw,58px);
+  --hint:clamp(42px,14cqw,72px);--actions:clamp(44px,13cqw,62px)
+}
+header,footer,#status,h1,button,#score{display:flex;align-items:center}
+header,#status,footer{margin:0 1cqw}
+header{justify-content:space-between;height:var(--head);margin-bottom:var(--gap)}
+h1{margin:0;font:1000 7.7cqw/1 "Arial Black",Arial,sans-serif;letter-spacing:-.055em;gap:1.4cqw}
+svg{width:1.2em;height:1.2em;stroke:currentColor;stroke-width:2.35;fill:none;stroke-linecap:round;stroke-linejoin:round}
+h1 svg{width:1.42em;height:1.25em;transform:rotate(-6deg)}
+button{justify-content:center;gap:.52em;border:1.5px solid #a7ada5;background:var(--paper);color:inherit;
+  box-shadow:0 3px 0 #c5c6ba;cursor:pointer;font:inherit;border-radius:.85em;touch-action:manipulation}
+button:hover:enabled{border-color:var(--ink)}
+button:active:enabled{transform:translateY(2px);box-shadow:0 1px 0 #acafa7}
+button:focus-visible{outline:3px solid #228886;outline-offset:3px}
+button:disabled{opacity:.42;cursor:default}
+#levels{padding:0 3.4cqw;height:var(--head);font-size:max(14px,3.85cqw)}
+#status{gap:2cqw;border-top:1.5px dashed #b9bbae;height:var(--status)}
+#number{background:var(--ink);color:white;border-radius:1.3cqw;padding:1cqw 2.1cqw;font-size:3.25cqw;letter-spacing:.035em;text-transform:uppercase}
+#name{font-size:4.65cqw;letter-spacing:-.03em}
+#score{margin-left:auto;font-size:3.7cqw;gap:.34em;font-variant-numeric:tabular-nums;color:#495e63}
+canvas{width:min(100%,calc((var(--room) - var(--head) - var(--gap) - var(--status) - var(--hint) - var(--actions)) * 624 / 786));
+  margin:auto;height:auto;display:block;aspect-ratio:624/786;touch-action:none;-webkit-touch-callout:none}
+#hint{text-align:center;display:grid;place-items:center;font-size:max(13px,4.05cqw);line-height:1.18;height:var(--hint);color:#435761;text-wrap:balance}
+footer{gap:2.5cqw}
+footer button{font-size:max(14px,4.3cqw);height:var(--actions);flex:1}
+#help{flex:0 0 var(--actions);font-size:max(19px,5.4cqw)}
+dialog{color:inherit;background:var(--paper);width:min(91vw,410px);padding:28px 22px 24px;border:2px solid var(--ink);border-radius:24px;box-shadow:0 8px 0 #17283245;text-align:center;max-height:94dvh}
+dialog::backdrop{background:#1f303e85;backdrop-filter:blur(3px)}
+dialog[open]{animation:appear .22s ease-out}
+@keyframes appear{from{opacity:.3;transform:translateY(10px) scale(.97)}}
+h2{margin:0 0 18px;font-size:1.7em;letter-spacing:-.04em}
+#close{position:absolute;right:10px;top:10px;font-size:24px;width:36px;height:36px;border:none;box-shadow:none}
+#content p{margin:0 0 20px;line-height:1.45;color:#506168;font-weight:500}
+#content p b{color:var(--ink)}
+#content>button{width:100%;height:48px;margin-top:12px}
+.primary{background:var(--ink);color:white;border-color:var(--ink);box-shadow:0 3px #0a1d26}
+.picker{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 7px}
+.picker button{aspect-ratio:1;position:relative;padding:0}
+.picker .done{background:#b9eddb;border-color:#4a9789}
+.done:after{content:"✓";position:absolute;right:5%;bottom:1%;font-size:.72em}
+.picker .here{outline:3px solid #f19451;outline-offset:1px}
+.instructions{text-align:left}
+dialog{max-height:min(94vh,var(--room));overscroll-behavior:contain}
+#close{width:44px;height:44px;top:4px;right:4px}
+@media (max-aspect-ratio: 1/2){
+  main{--head:clamp(44px,13cqw,60px);--gap:4cqw;--status:14cqw;--hint:18cqw;--actions:15cqw}
+  #hint{font-size:4.4cqw}
+}
+/* On short, wide screens give the play surface the full available height. */
+@media (min-aspect-ratio: 11/10) and (max-height: 640px) and (min-width: 480px), (min-aspect-ratio: 2/1) and (min-width: 900px){
+  main{
+    --board:min(524px,calc(var(--room)*624/786),max(40%,calc(100% - 286px)));
+    width:min(100%,966px,calc(var(--room)*.8 + 402px));
+    height:min(var(--room),660px);display:grid;
+    grid-template-columns:var(--board) minmax(0,1fr);column-gap:clamp(12px,3vw,36px);
+    grid-template-rows:repeat(4,auto);align-items:center;align-content:space-evenly
+  }
+  canvas{grid-column:1;grid-row:1/5;width:100%;align-self:center}
+  header,#status,footer,#hint{grid-column:2;margin:0;gap:7px}
+  header{height:auto;flex-wrap:wrap;justify-content:space-between}
+  h1{font-size:clamp(19px,3.75cqw,30px)}
+  #levels{font-size:14px;padding:0 10px;height:44px}
+  #status{height:auto;min-height:42px;flex-wrap:wrap;padding-top:7px}
+  #number{font-size:11px;padding:4px 6px;border-radius:6px}
+  #name{font-size:clamp(14px,2.6cqw,20px)}
+  #score{font-size:13px}
+  #hint{min-height:38px;height:auto;font-size:clamp(14px,2.45cqw,18px)}
+  footer button{height:clamp(44px,13vh,55px);font-size:15px;padding:0 5px}
+  #help{flex-basis:clamp(44px,13vh,55px);font-size:20px}
+  dialog{width:min(92vw,490px);padding:15px 20px 19px}
+  h2{font-size:21px;margin-bottom:10px}
+  #content p{margin-bottom:10px;line-height:1.3}
+  .picker{grid-template-columns:repeat(5,1fr);gap:9px}
+  .picker button{aspect-ratio:auto;min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+
+</style>
+  
+  
+  
+  
+<meta name="robots" content="noindex,nofollow"><style>#launch{position:fixed;z-index:9999;inset:0;background:#fffaf0;color:#223440;display:grid;place-content:center;text-align:center;font:600 16px/1.45 system-ui,sans-serif;padding:14px}#launch a{color:#165c77;display:inline-block;padding:14px}#launch p{margin:0 auto;max-width:340px}</style>
+</head>
+<body>
+<section id="launch"><p>Open Moving Day in your phone browser to play. File previews may only show the controls.</p><a href="https://ee-mdenton.github.io/sites/puzzle-test/moving-day/">Open Moving Day</a></section>
+<svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="box" viewBox="0 0 32 32">
+    <path d="M3 8 16 2l13 6v16l-13 6-13-6z" fill="#ffba55"/>
+    <path d="m3 8 13 6 13-6M16 14v16" fill="none"/>
+    <path d="m10 5 13 6v6l-4 2v-6L6 7" fill="#fff4d8" stroke="none"/>
+  </symbol>
+  <symbol id="grid" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+    <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+  </symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m8 4-6 6 6 6M3 10h11a7 7 0 0 1 7 7v2"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 .5 6"/></symbol>
+</svg>
+<main>
+  <header>
+    <h1><svg viewBox="0 0 44 36"><use href="#box" x="9" width="34" height="34"/><path d="M1 13h7m-3 5h3m-6 5h6"/></svg>Moving Day</h1>
+    <button id="levels"><svg><use href="#grid"/></svg>Levels</button>
+  </header>
+  <section id="status"><span id="number"></span><strong id="name"></strong>
+    <span id="score" aria-live="polite"></span>
+  </section>
+  <canvas aria-label="Slide the furniture up to the matching truck. Each truck accepts pieces across its half of the top edge."></canvas>
+  <div id="hint" role="status"></div>
+  <footer>
+    <button id="undo"><svg><use href="#back"/></svg>Undo</button>
+    <button id="restart"><svg><use href="#reset"/></svg>Restart</button>
+    <button id="help" aria-label="How to play">?</button>
+  </footer>
+</main>
+<dialog aria-labelledby="heading">
+  <button id="close" aria-label="Close">×</button>
+  <h2 id="heading"></h2>
+  <div id="content"></div>
+</dialog>
+<script>
+'use strict';
+// Grid units throughout. Negative positions denote delivered cargo.
+const Rules = (() => {
+  const N = 6, EPS = 1e-7;
+  const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi));
+  function build([name, tip, rows, labels, left, right]) {
+    const cells = {}, walls = [];
+    rows.split('/').forEach((row,y) => {
+      if (row.length !== N || y >= N) throw Error(name + ' row ' + y);
+      [...row].forEach((c,x) => {
+        if (c === '#') walls.push([x,y]);
+        else if (c !== '.') (cells[c] ??= []).push([x,y]);
+      });
+    });
+    const pieces = Object.keys(cells).sort().map((id,i) => {
+      const points = cells[id];
+      const x = Math.min(...points.map(p => p[0])), y = Math.min(...points.map(p => p[1]));
+      const shape = points.map(([u,v]) => [u-x,v-y]);
+      const w = 1 + Math.max(...shape.map(p => p[0])), h = 1 + Math.max(...shape.map(p => p[1]));
+      const tag = labels[i], rail = tag === '-' || tag === '|';
+      return {id, x, y, w, h, shape, tag, rail};
+    });
+    if (pieces.length !== labels.length) throw Error(name + ' labels');
+    const queues = [left,right].map(s => s.match(/../g).map(pair => ({tag:pair[0], cap:+pair[1]})));
+    const orders = queues.map(q => q.flatMap(t => Array(t.cap).fill(t.tag)));
+    const total = orders.flat().length;
+    const sorted = a => a.sort().join('');
+    if(sorted(orders.flat()) !== sorted(pieces.filter(p=>!p.rail).map(p=>p.tag))) throw Error(name+' orders');
+    return {name,tip,pieces,walls,queues,orders,total};
+  }
+  function initial(level) {
+    return {pos:level.pieces.map(p => p.x + N*p.y), loads:[0,0]};
+  }
+  function trucks(level, state, side) {
+    let n = state.loads[side];
+    const q = level.queues[side];
+    for(let i=0; i<q.length; i++) {
+      if(n < q[i].cap) return {current:q[i], filled:n, next:q.slice(i+1)};
+      n -= q[i].cap;
+    }
+    return {current:null,filled:0,next:[]};
+  }
+  function dock(level,state,p,x,y) {
+    if (y !== 0 || p.rail) return -1;
+    const s = x < N/2 ? 0 : 1;
+    return x+p.w <= (s+1)*N/2 && level.orders[s][state.loads[s]] === p.tag ? s : -1;
+  }
+  function commit(state,i,x,y,side) {
+    const pos = state.pos.slice(), loads = state.loads.slice();
+    pos[i] = side < 0 ? x+y*N : -1;
+    if (side >= 0) loads[side]++;
+    return {pos,loads};
+  }
+  function obstacles(level,state,i) {
+    const blocks = level.walls.slice();
+    state.pos.forEach((n,j) => {
+      if(j === i || n < 0) return;
+      for(const [a,b] of level.pieces[j].shape) blocks.push([n%N+a, Math.floor(n/N)+b]);
+    });
+    return blocks;
+  }
+  function legal(p,blocks,x,y) {
+    if(x<0 || y<0 || x+p.w>N || y+p.h>N) return false;
+    for(const [a,b] of p.shape) for(const [u,v] of blocks)
+      if(Math.abs(x+a-u)<1-EPS && Math.abs(y+b-v)<1-EPS) return false;
+    return true;
+  }
+
+  // Sweep each square up to the nearest blocking face. Use the full swept
+  // interval, including when a pointer jumps across several cells in one event.
+  function sweep(p,blocks,x,y,goal,vertical) {
+    const start = vertical ? y : x;
+    if(goal===start || p.tag === (vertical ? '-' : '|')) return start;
+    let end = clamp(goal,0,N-(vertical?p.h:p.w));
+    for(const [a,b] of p.shape) for(const [u,v] of blocks) {
+      const across = vertical ? x+a-u : y+b-v;
+      if(Math.abs(across) >= 1-EPS) continue;
+      const face = vertical ? v-b : u-a;
+      if(face > start) end = Math.min(end,face-1);
+      else end = Math.max(end,face+1);
+    }
+    return end;
+  }
+  function glide(p,blocks,drag,tx,ty) {
+    const dx = tx-drag.tx, dy = ty-drag.ty;
+    if(!dx && !dy) return; // A stationary release must preserve the preview.
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))*10));
+    const vertical = Math.abs(dy)>Math.abs(dx);
+    const toward = (a,b) => clamp(b,a-.24,a+.24);
+    let {x,y} = drag;
+    for(let k=1; k<=steps; k++) {
+      const gx = drag.tx+dx*k/steps, gy = drag.ty+dy*k/steps;
+      // Slide across the face first, then advance along the dominant axis.
+      // Bound catch-up when the pointer is already far beyond a wall.
+      if(vertical) x=sweep(p,blocks,x,y,toward(x,gx),false);
+      else y=sweep(p,blocks,x,y,toward(y,gy),true);
+      const goal=vertical?toward(y,gy):toward(x,gx);
+      let end=sweep(p,blocks,x,y,goal,vertical);
+      // If grazing a lip, guide into the lane only when two legal orthogonal
+      // sweeps improve progress. Never snap across a blocked corner.
+      if(end!==goal && !p.rail) {
+        const cross=vertical?x:y, line=Math.round(cross);
+        if(line!==cross && Math.abs(cross-line)<.22 &&
+           Math.abs((vertical?gx:gy)-line)<.24 &&
+           sweep(p,blocks,x,y,line,!vertical)===line) {
+          const next=sweep(p,blocks,vertical?line:x,vertical?y:line,goal,vertical);
+          if(Math.abs(goal-next)<Math.abs(goal-end)) {
+            if(vertical) x=line; else y=line;
+            end=next;
+          }
+        }
+      }
+      if(vertical)y=end;else x=end;
+    }
+    Object.assign(drag,{x,y,tx,ty});
+  }
+  function landing(level,state,i,drag) {
+    const p=level.pieces[i];
+    let x=Math.round(drag.x), y=Math.round(drag.y);
+    if(drag.y < .63) {
+      const nearest = clamp(Math.round(drag.x),0,N-p.w);
+      for (const u of [nearest,nearest-1,nearest+1]) {
+        if(Math.abs(u-drag.x)>.63 || dock(level,state,p,u,0)<0) continue;
+        // Every fractional overlap already fits the integer geometry. When
+        // exactly on a row or column, keep that coordinate fixed.
+        if(legal(p,drag.blocks,u,0)) return {x:u,y:0,side:dock(level,state,p,u,0)};
+      }
+    }
+    return {x,y,side:dock(level,state,p,x,y)};
+  }
+  return {N,build,initial,trucks,dock,commit,obstacles,legal,glide,landing,clamp};
+})();
+if(typeof module!=='undefined') module.exports=Rules;
+
+</script>
+<script>
+'use strict';
+// Name, hint, six rows (# post), labels in letter order, left and right orders.
+// A dash or bar marks a permanent horizontal or vertical pallet.
+const rooms = [
+  ['First pickup','Slide the orange sofa up to its truck.',
+   '....../....../...#../AA...B/.....B/..C...','oto','o2','t1'],
+  ['Side step','Move the stool sideways to clear a path.',
+   '....../.C..../..#.../AA#.BB/..#.../#.....','otp','o1p1','t1'],
+  ['Next in line','Fill a truck to bring in the next one.',
+   '....../..B.CC/.#B.../....#./AA..D./..EE..','optop','o2p1','t1p1'],
+  ['Cross traffic','Leave a gap for the long bench.',
+   '....../.A.B../.A.B#./#....C/DDD..C/.E..FF','tpotpo','o1p2','t2o1'],
+  ['Corner suite','The L-shaped sofa moves as one piece.',
+   '....../.BB..C/...#.C/A..D../AA.D#./..EE.F','optotp','o2p1','t2p1'],
+  ['Full house','Make room for the gold cabinet.',
+   '...A../BB.A.C/..#..C/D..EE./D.F.#G/HHF..G','potopgto','t2p1o2','g1o1p1'],
+  ['Wide load','Line up all three seats on one side.',
+   '...A../.B.A#./.B..CC/#..D../EEE..F/GG..FF','pgotopt','t2p1','o2g1p1'],
+  ['Switchback','Check both queues before clearing the aisle.',
+   '.A..B./.A#.B./C..DD./CC..#E/.FF..E/G..HH.','topgoptg','g2o1p1','p1t2o1'],
+  ['On rails','Slide the wooden pallet along its arrows.',
+   'BB..../....../...#.C/AAA..C/..D.#./..DEE.','o-tpt','o1p1','t2'],
+  ['Elevator','Pull the tall pallet down to open the aisle.',
+   '.A..../.A..CC/B...#./B.DD../EE...F/..GG.F','|ptogto','o2g1','t2p1'],
+  ['Split shift','Use the gap between the pallets.',
+   '.AA.../..B.CC/D.B#../D...EE/.FF.G./HH..G.','-otp-gto','p1t1o1','g1o1t1'],
+  ['Tight turn','Tuck a stool inside the corner sofa.',
+   '.A..BB/.A..../CC..D./..E.D./F.EEGG/F..H..','|p-ogtto','o1p1g1','t2o1'],
+  ['The squeeze','A wide sofa needs the entire bay.',
+   '..AA../.B..C./.B#.C./DD..EE/F..G../F.HHH.','-topg|og','g1o1p1','o1t1g1'],
+  ['Rush hour','Plan a parking spot for each pallet.',
+   '.AA.B./C...B./CC#D../..EDFF/GGE..H/...IIH','-ptogot|g','t2p1o2','g2'],
+  ['Last call','Empty both queues to finish the move.',
+   '.AA.B./C..DB./C#.D.E/..FF.E/GG..HH/G.IJJ.','-pgo|tgotp','o1g1t2','g1o1p2']
+];
+if(typeof module!=='undefined') module.exports=rooms;
+
+</script>
+<script>
+'use strict';
+function makeArt(c) {
+  const ink='#213442', paper='#fffdf7';
+  const paint={
+    o:['#ff8256','#c35136','#ffb18a','#ffe7d6'],
+    t:['#3bc4bb','#19847f','#8ae4d4','#d1f3ec'],
+    p:['#ad90ed','#7753b8','#d2c4ff','#eee7fe'],
+    g:['#ffc84d','#bd8221','#ffe490','#fff2be']
+  };
+  c.lineCap=c.lineJoin='round';
+  function finish(fill,line,width) {
+    if(fill){c.fillStyle=fill;c.fill()}
+    if(line){c.strokeStyle=line;c.lineWidth=width;c.stroke()}
+  }
+  function rect(x,y,w,h,r,fill,line,width=3) {
+    c.beginPath();c.roundRect(x,y,w,h,r);finish(fill,line,width);
+  }
+  function disk(x,y,r,fill,line,width=3) {
+    c.beginPath();c.arc(x,y,r,0,Math.PI*2);finish(fill,line,width);
+  }
+  function path(list,fill,line,width=3) {
+    c.beginPath();c.moveTo(...list[0]);
+    for(const pt of list.slice(1)) c.lineTo(...pt);
+    if(fill)c.closePath();
+    finish(fill,line,width);
+  }
+  function word(t,x,y,size,color=ink) {
+    c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';
+    c.font='bold '+size+'px Arial, sans-serif';c.fillText(t,x,y);
+  }
+  function mark(tag,x,y,s=1) {
+    c.save();c.translate(x,y);c.scale(s,s);
+    if(tag==='o') disk(0,0,16,paper,ink,4);
+    if(tag==='t') path([[0,-20],[19,0],[0,20],[-19,0]],paper,ink,4);
+    if(tag==='p') path([[0,-20],[20,15],[-20,15]],paper,ink,4);
+    if(tag==='g') path([[-7,-18],[7,-18],[7,-7],[18,-7],[18,7],[7,7],[7,18],[-7,18],[-7,7],[-18,7],[-18,-7],[-7,-7]],paper,ink,4);
+    c.restore();
+  }
+  function floor(l) {
+    rect(2,153,620,629,26,'#aaa99c');
+    rect(2,153,620,621,24,'#bfc5b9',ink,4);
+    rect(10,162,604,604,16,'#cbc8b9','#59686a',3);
+    for(let a=0;a<6;a++)for(let b=0;b<6;b++) {
+      const x=12+a*100, y=164+b*100;
+      rect(x+1,y+1,98,98,7,(a+b)%2?'#eeeadd':'#f2efe3');
+      disk(x+50,y+50,3.4,'#d6d3c5');
+    }
+    for(const [a,b] of l.walls) {
+      const x=a*100+12, y=b*100+164;
+      rect(x+3,y+7,94,91,13,'#485761',ink,4);
+      rect(x+3,y+3,94,85,13,'#859297',ink,4);
+      rect(x+10,y+10,80,71,8,'#727f86','#a8b1af',2);
+      for(const d of [19,81])for(const e of [19,72])disk(x+d,y+e,3,'#44545c');
+      for(const d of [-1,1])path([[x+50+d*14,y+31],[x+50-d*14,y+59]],null,'#435565',8);
+    }
+  }
+  function bay(s,tag,active,ready) {
+    const x=12+300*s;
+    if(!tag){rect(x+6,147,288,18,5,'#98a29e',ink,3);return}
+    const [color,dark,light,pale]=paint[tag];
+    if(active) {
+      rect(x+2,164,296,98,8,ready?light:pale,ready?ink:dark,ready?5:3);
+    }
+    rect(x+3,138,294,31,7,ready?ink:color,ink,3.5);
+    for(let j=0;j<3;j++) {
+      const u=x+50+j*100;
+      path([[u-13,158],[u,148],[u+13,158]],null,ready?paper:ink,5);
+    }
+  }
+  function queue(s,q) {
+    const x=s*300+162;
+    if(!q.length) return;
+    const start=x-(69+q.length*65)/2;
+    word('NEXT',start+29,22,19,'#53626b');
+    q.forEach(({tag,cap},i)=>{
+      const u=start+68+i*65;
+      rect(u,5,58,32,10,paint[tag][0],ink,2.5);
+      mark(tag,u+16,21,.54);
+      word(cap,u+41,22,22);
+    });
+  }
+  function truck(s,current,filled,offset,bump) {
+    const x=162+s*300;
+    if(!current) {
+      word('All clear',x,96,24,'#6a7d77');return;
+    }
+    const {tag,cap}=current, [color,dark,light]=paint[tag];
+    c.save();
+    c.beginPath();c.rect(x-150,38,300,110);c.clip();
+    c.translate(x-126+offset,44);
+    rect(2,77,250,12,6,'#1c2a3d32');
+    for(const u of [39,205]){
+      disk(u,79,19,ink); disk(u,79,10,'#c7d0cd');disk(u,79,5,'#5f7177');
+    }
+    c.translate(0,bump);
+    rect(1,58,245,14,5,'#51616c',ink,4);
+    path([[167,13],[214,13],[238,43],[244,44],[244,68],[167,68]],color,ink,4);
+    path([[182,22],[210,22],[226,43],[182,43]],'#def1ee',ink,3);
+    path([[191,39],[202,27]],null,'white',4);
+    rect(181,50,15,5,2,ink);
+    rect(235,52,11,10,3,'#ffe7a4',ink,2);
+    rect(234,65,17,9,3,'#afb9b5',ink,3);
+    rect(3,1,162,69,10,dark,ink,4);
+    rect(4,2,160,61,9,color,ink,3);
+    path([[15,10],[153,10]],null,light,5);
+    mark(tag,46,35,1.17);
+    const w=cap===1?36:cap===2?30:22;
+    for(let j=0;j<cap;j++) {
+      const a=113-(cap*(w+4)-4)/2+j*(w+4);
+      rect(a,21,w,29,6,j<filled?ink:paint[tag][3],ink,3);
+      if(j<filled)path([[a+5,35],[a+w*.43,41],[a+w-5,29]],null,paper,3.6);
+    }
+    c.restore();
+  }
+  function silhouette(p,fill,line,width=4,inset=5) {
+    if(p.shape.length===p.w*p.h) {
+      rect(inset,inset,p.w*100-2*inset,p.h*100-2*inset,17,fill,line,width);return;
+    }
+    // L-shaped sectional, either handedness, with the inside corner open.
+    const flip=p.shape[0][0]===1;
+    c.save();
+    if(flip){c.translate(200,0);c.scale(-1,1)}
+    const a=inset,b=100-inset,d=200-inset,e=100+inset;
+    const pts=[[a,a],[b,a],[b,e],[d,e],[d,d],[a,d]];
+    c.beginPath();c.moveTo(a,100);
+    pts.forEach((point,i)=>c.arcTo(...point,...pts[(i+1)%6],14));
+    c.closePath();finish(fill,line,width);c.restore();
+  }
+  function piece(p,x,y,lift=0,scale=1,focus=false) {
+    const w=p.w*100,h=p.h*100;
+    const [color,dark,light]=p.rail?['#daba85','#9e734c','#f7da9f']:paint[p.tag];
+    c.save();c.translate(x+w/2,y+h/2);c.scale(scale,scale);c.translate(-w/2,-h/2);
+    c.save();c.translate(1+lift*.28,4+lift);
+    c.shadowBlur=lift*1.6;c.shadowColor='#17273944';
+    silhouette(p,'#21344240',null);c.restore();
+    c.translate(0,-lift*.55);
+    silhouette(p,dark,ink,4);
+    c.translate(0,-4);
+    silhouette(p,color,ink,4,6);
+    if(p.rail) {
+      for(let k=0;k<3;k++){
+        const y=14+k*(h-26)/3;
+        rect(12,y,w-24,(h-26)/3-3,5,k===1?color:light,dark,2);
+        for(const u of [21,w-21]) disk(u,y+((h-26)/3-3)/2,3,dark);
+      }
+      c.translate(w/2,h/2);
+      if(p.tag==='|') c.rotate(Math.PI/2);
+      rect(-47,-20,94,40,10,'#fff0ca',ink,3);
+      path([[-30,0],[30,0]],null,ink,5);
+      for(const a of [-1,1])path([[a*20,-10],[a*31,0],[a*20,10]],null,ink,5);
+    } else {
+      const corner=p.shape.length!==p.w*p.h;
+      if(w===100 && h>100) {
+        // Cabinet drawers and recessed handles.
+        for(let row=0;row<p.h;row++) {
+          const y=row*94+14;
+          rect(14,y,72,84,9,light,dark,3);
+          rect(15,y+6,70,76,7,color);
+          rect(32,y+13,36,8,4,ink);
+        }
+      } else if(w===100) {
+        rect(15,15,70,70,17,light,dark,3);
+        rect(17,21,66,62,15,color);
+      } else {
+        const v=corner?100:0;
+        if(corner) {
+          const u=p.shape[0][0]*100;
+          rect(u+13,14,74,119,12,light,dark,3);
+          rect(u+17,22,66,100,9,color);
+        }
+        rect(13,v+12,w-26,32,11,light,dark,3);
+        rect(16,v+19,w-32,25,9,color);
+        const seats=(w-54)/p.w;
+        for(let i=0;i<p.w;i++){
+          rect(27+i*seats,v+37,seats,49,9,light,dark,3);
+          rect(29+i*seats,v+44,seats-4,40,7,color);
+        }
+        for(const u of [12,w-32]){
+          rect(u,v+26,20,60,8,light,dark,3);
+          rect(u+3,v+34,14,49,6,color);
+        }
+      }
+      mark(p.tag,w/2,corner?150:h/2+2,1.08);
+    }
+    c.restore();
+  }
+  function target(p,x,y,ready) {
+    c.save();c.translate(x,y);
+    const col=p.rail?ink:paint[p.tag][1];
+    c.setLineDash([10,7]);
+    silhouette(p,ready?'#ffffffaa':col+'45',col,4,3);
+    c.restore();
+  }
+  function guide(t) {
+    c.save();c.translate(112,309+Math.sin(t*.004)*7);
+    for(let i=0;i<3;i++) {
+      const y=i*32-48;
+      c.globalAlpha=.9-i*.22;
+      path([[-22,y+12],[0,y-5],[22,y+12]],null,paint.o[1],10);
+    }
+    c.restore();
+  }
+  function burst(x,y,t,tag) {
+    c.save();c.globalAlpha=1-t;
+    for(let j=0;j<12;j++) {
+      const a=j*Math.PI/6,r=(j%2?38:60)*Math.sqrt(t);
+      disk(x+r*Math.cos(a),y+r*Math.sin(a)+16*t*t,6-3*t,j%2?paint[tag][0]:paper,ink,1);
+    }
+    c.restore();
+  }
+  return {floor,bay,queue,truck,piece,target,guide,burst};
+}
+
+</script>
+<script>
+'use strict';
+(() => {
+  const $ = id=>document.getElementById(id);
+  const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+  const dialog=document.querySelector('dialog'), content=$('content');
+  const levels=rooms.map(Rules.build), key='moving-day.greybox.1';
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const duration=()=>reduced.matches? .28 : 1;
+  const names={o:'orange circle',t:'teal diamond',p:'purple triangle',g:'gold cross'};
+  let progress={level:0,done:[]};
+  try{
+    const data=JSON.parse(localStorage.getItem(key));
+    if(data && levels[data.level] && Array.isArray(data.done)) progress=data;
+  }catch{}
+  function save(){try{localStorage.setItem(key,JSON.stringify(progress))}catch{}}
+  let level,index,state,history,drag,art,frame,timer,won,tipTimer;
+  let slides=[], deliveries=[], lastTip='';
+  const count=()=>state.loads[0]+state.loads[1];
+  const cellX=n=>n%6,cellY=n=>Math.floor(n/6);
+  const now=()=>performance.now();
+  const sat=t=>Rules.clamp(t,0,1);
+  const ease=t=>1-(1-t)**3;
+  function paintSoon(){if(!frame) frame=requestAnimationFrame(draw)}
+  function resize(){
+    cancel();
+    const scale=Math.min(2.6,(canvas.getBoundingClientRect().width/624)*(window.devicePixelRatio||1.5)*1.3);
+    canvas.width=Math.round(624*scale);canvas.height=Math.round(786*scale);
+    ctx.setTransform(canvas.width/624,0,0,canvas.height/786,0,0);
+    art=makeArt(ctx);paintSoon();
+  }
+  function setTip(text) {
+    if(lastTip===text)return;
+    $('hint').textContent=lastTip=text;
+  }
+  function defaultTip() {
+    if(won) return 'Everything loaded!';
+    if(!history.length) return level.tip;
+    if(index===0 && state.loads[0]===1) return 'One more circle fills the orange truck.';
+    if(index===0 && !state.loads[1]) return 'Slide the teal cabinet up to its truck.';
+    if(index===2 && count()<2) return level.tip;
+    if(index>=8 && history.length<2) return level.tip;
+    return 'Match the symbols at the top edge.';
+  }
+  function notify(t) {
+    clearTimeout(tipTimer);setTip(t);
+    tipTimer=setTimeout(()=>{if(!drag)setTip(defaultTip())},2200);
+  }
+  function refresh() {
+    clearTimeout(tipTimer);
+    $('number').textContent='Level '+String(index+1).padStart(2,'0');
+    $('name').textContent=level.name;
+    $('score').textContent=count()+' / '+level.total+' loaded';
+    $('undo').disabled=!history.length;
+    setTip(defaultTip());paintSoon();
+  }
+  function resetEffects() {
+    clearTimeout(timer);clearTimeout(tipTimer);won=false;slides=[];deliveries=[];
+    cancel();
+    if(dialog.open) dialog.close();
+  }
+  function start(i) {
+    resetEffects();index=i;level=levels[i];state=Rules.initial(level);history=[];
+    progress.level=i;save();refresh();
+  }
+  function undo(){
+    if(drag){cancel();return}
+    if(!history.length)return;
+    resetEffects();
+    const old=state;
+    state=history.pop();
+    const i=state.pos.findIndex((n,i)=>old.pos[i]!==n);
+    if(i>=0) settle(i,cellX(state.pos[i]),cellY(state.pos[i]),true);
+    refresh();
+  }
+  function settle(i,x,y,pop=false){
+    slides[i]={x,y,start:now(),pop,ms:220*duration()};paintSoon();
+  }
+  function draw(t) {
+    frame=0;
+    ctx.clearRect(0,0,624,786);
+    art.floor(level);
+    const held=drag && level.pieces[drag.i];
+    deliveries=deliveries.filter(e=>t-e.start<e.ms);
+    for(let s=0;s<2;s++) {
+      let {current,filled,next}=Rules.trucks(level,state,s);
+      const e=deliveries.find(e=>e.s===s);
+      let offset=0,bump=0;
+      if(e && !(e.full && held && current && held.tag===current.tag)) {
+        const k=sat((t-e.start)/e.ms);
+        if(k<.57) {
+          current=e.before.current;filled=e.before.filled+Number(k>.32);next=e.before.next;
+          if(k>.32)bump=Math.sin(sat((k-.32)*5)*Math.PI)*4;
+          if(e.full)offset=300*sat((k-.42)/.15)**2;
+        } else if(e.full) offset=-300*(1-ease(sat((k-.57)/.43)));
+      }
+      const active=held && current && held.tag===current.tag;
+      art.bay(s,current?.tag,active,drag?.end.side===s && drag.moved);
+      art.queue(s,next);
+      art.truck(s,current,filled,offset,bump);
+    }
+    const demo=index===0 && !history.length && !drag;
+    if(demo)art.guide(reduced.matches?0:t);
+    if(drag) art.target(held,12+100*drag.end.x,164+100*drag.end.y,drag.end.side>=0);
+    let animating=false;
+    state.pos.forEach((n,i)=>{
+      if(n<0 || i===drag?.i)return;
+      let x=cellX(n),y=cellY(n),scale=1;
+      const a=slides[i];
+      if(a) {
+        const k=sat((t-a.start)/a.ms);
+        if(k>=1) slides[i]=null;
+        else {
+          animating=true;
+          const f=reduced.matches?1-k:Math.exp(-6*k)*Math.cos(9*k);
+          x+=(a.x-x)*f;y+=(a.y-y)*f;
+          if(!reduced.matches)scale=1+(a.pop?-.15*f:.032*Math.sin(k*Math.PI*2.4)*(1-k));
+        }
+      }
+      art.piece(level.pieces[i],12+x*100,164+y*100,0,scale);
+    });
+    for(const e of deliveries){
+      const k=sat((t-e.start)/e.ms), q=sat(k/.35),p=level.pieces[e.i];
+      const x=162+300*e.s,y=83;
+      if(q<1) {
+        const a=ease(q);
+        art.piece(p,(12+100*e.x)*(1-a)+(x-p.w*50)*a,
+          (164+100*e.y)*(1-a)+(y-p.h*50)*a,0,1-q*q);
+      }
+      if(k>.26 && k<.67 && !reduced.matches) art.burst(x,y,(k-.26)/.41,p.tag);
+    }
+    if(drag) art.piece(held,12+drag.x*100,164+drag.y*100,12,1.012);
+    if(animating || deliveries.length || (demo&&!reduced.matches&&!dialog.open))paintSoon();
+  }
+
+  function point(e) {
+    const r=canvas.getBoundingClientRect();
+    return [(624*(e.clientX-r.left)/r.width-12)/100,(786*(e.clientY-r.top)/r.height-164)/100];
+  }
+  function hit(x,y) {
+    return state.pos.findIndex((n,i)=>n>=0 && level.pieces[i].shape.some(([a,b])=>
+      Math.floor(x)===cellX(n)+a && Math.floor(y)===cellY(n)+b));
+  }
+  function take(e) {
+    if(drag || won || dialog.open || e.button!==0 || !e.isPrimary)return;
+    const [u,v]=point(e),i=hit(u,v);
+    if(i<0)return;
+    e.preventDefault();canvas.setPointerCapture(e.pointerId);
+    const x=cellX(state.pos[i]),y=cellY(state.pos[i]);
+    drag={i,x,y,tx:x,ty:y,u,v,ox:u-x,oy:v-y,id:e.pointerId,moved:false,
+      blocks:Rules.obstacles(level,state,i),end:{x,y,side:-1}};
+    slides[i]=null;canvas.style.cursor='grabbing';
+    clearTimeout(tipTimer);describe();paintSoon();
+  }
+  function describe() {
+    const p=level.pieces[drag.i], {x,y,side}=drag.end;
+    if(p.rail)return setTip(p.tag==='-'?'Slide this pallet left or right.':'Slide this pallet up or down.');
+    if(side>=0 && drag.moved)return setTip('Release to load!');
+    const sides=[0,1].filter(s=>level.orders[s][state.loads[s]]===p.tag);
+    if(!sides.length)return setTip('Park this piece until its truck arrives.');
+    if(!y && x<3 && x+p.w>3)return setTip('Fit the whole piece inside one bay.');
+    const bay=sides.length===2?'either bay':sides[0]?'the right bay':'the left bay';
+    setTip('Drag up to '+bay+' and release.');
+  }
+  function track(e) {
+    if(!drag) {
+      if(e.pointerType==='mouse')canvas.style.cursor=!won&&hit(...point(e))>=0?'grab':'default';
+      return;
+    }
+    if(drag.id!==e.pointerId)return;
+    const p=level.pieces[drag.i];
+    const samples=e.getCoalescedEvents?.()||[];
+    for(const sample of samples.length?samples:[e]) {
+      const [u,v]=point(sample);
+      if(!drag.moved && Math.hypot(u-drag.u,v-drag.v)<.075)continue;
+      drag.moved=true;
+      Rules.glide(p,drag.blocks,drag,Rules.clamp(u-drag.ox,-2,7),Rules.clamp(v-drag.oy,-2,7));
+    }
+    drag.end=Rules.landing(level,state,drag.i,drag);
+    describe();paintSoon();
+  }
+  function detach(){
+    const d=drag;drag=null;
+    if(canvas.hasPointerCapture(d.id))canvas.releasePointerCapture(d.id);
+    canvas.style.cursor='default';paintSoon();return d;
+  }
+  function cancel(e) {
+    if(!drag || (e?.pointerId!==undefined && drag.id!==e.pointerId))return;
+    const d=detach();
+    // Restore instantly so a cancelled turn never slides through a wall.
+    if(state) {settle(d.i,cellX(state.pos[d.i]),cellY(state.pos[d.i]),true);setTip(defaultTip())}
+  }
+  function drop(e) {
+    if(!drag || drag.id!==e.pointerId)return;
+    track(e);
+    const d=detach(), {i,end:{x,y,side}}=d;
+    if(!d.moved || (side<0 && state.pos[i]===x+y*6)) {
+      settle(i,d.x,d.y);
+      if(!d.moved && side>=0)notify('Pull up and release to load.');
+      else if(!d.moved)notify(level.pieces[i].rail?'Slide the pallet along its arrows.':'Hold and drag to slide this piece.');
+      else if(y===0 && !level.pieces[i].rail)notify('Match the symbol above the whole piece.');
+      else setTip(defaultTip());
+      return;
+    }
+    history.push(state);
+    state=Rules.commit(state,i,x,y,side);
+    if(side<0)settle(i,d.x,d.y);
+    else {
+      const before=Rules.trucks(level,history.at(-1),side);
+      const full=before.filled+1===before.current.cap;
+      deliveries=deliveries.filter(e=>e.s!==side);
+      deliveries.push({i,s:side,x:d.x,y:d.y,before,full,start:now(),ms:660*duration()});
+      if(count()===level.total){
+        won=true;
+        if(!progress.done.includes(index))progress.done.push(index);
+        save();timer=setTimeout(victory,720*duration());
+      }
+    }
+    refresh();
+    if(side>=0 && !won){
+      const truck=Rules.trucks(level,state,side);
+      if(truck.current && truck.filled===0)notify('Next up on the '+(side?'right':'left')+' — '+names[truck.current.tag]+'.');
+    } else if(side<0 && y===0 && !level.pieces[i].rail)notify('Parked. Match the symbol above the whole piece.');
+  }
+  canvas.addEventListener('pointerdown',take);
+  canvas.addEventListener('pointermove',track);
+  canvas.addEventListener('pointerup',drop);
+  canvas.addEventListener('lostpointercapture',cancel);
+  canvas.addEventListener('pointercancel',cancel);
+  canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  // Following a fast swipe a touch can end without producing a click.
+  // Consume the release once only if the finger is still over its button.
+  document.addEventListener('touchend',e=>{
+    const button=e.target.closest('button');
+    if(!button || !e.cancelable || e.touches.length || !e.changedTouches.length)return;
+    const finger=e.changedTouches[0];
+    e.preventDefault();
+    if(button.contains(document.elementFromPoint(finger.clientX,finger.clientY)))button.click();
+  },{passive:false});
+  window.addEventListener('blur',cancel);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();else paintSoon()});
+  document.addEventListener('keydown',e=>{
+    if(dialog.open)return;
+    if(e.key==='Escape')cancel();
+    if((e.metaKey||e.ctrlKey) && e.key==='z'){e.preventDefault();undo()}
+  });
+  function modal(heading) {
+    cancel();$('heading').textContent=heading;content.replaceChildren();
+    $('close').hidden=won;
+    $('close').style.display=won?'none':'flex';
+    if(!dialog.open)dialog.showModal();
+  }
+  function button(label,action,style='',parent=content){
+    const b=document.createElement('button');
+    b.textContent=label;b.className=style;b.onclick=action;parent.append(b);return b;
+  }
+  function picker() {
+    clearTimeout(timer);
+    modal('Choose a level');
+    content.innerHTML='<p>'+progress.done.length+' of '+levels.length+' complete</p><div class="picker"></div>';
+    levels.forEach((l,i)=>{
+      const b=button(i+1,()=>start(i),(progress.done.includes(i)?'done ':'')+(i===index?'here':''),content.lastChild);
+      b.title=l.name;b.setAttribute('aria-label','Level '+(i+1)+' '+l.name);
+    });
+    if(won)button('Back',victory);
+  }
+  function help() {
+    if(won)return victory();
+    modal('How to play');
+    content.innerHTML=`<div class="instructions">
+      <p><b>Slide the furniture.</b> Hold anywhere on a piece and steer around the grey posts. Let go to snap it into place.</p>
+      <p><b>Load at the top edge.</b> Fit the entire width under a matching truck. Pull up and release when the arrows light up.</p>
+      <p><b>Watch the slots.</b> One piece fills one slot. A full truck leaves. Next shows the incoming symbols and how many pieces each truck needs.</p>
+      <p><b>Wooden pallets</b> only slide along their arrows. Leave them in the room.</p></div>`;
+    button('Got it',()=>dialog.close(),'primary');
+  }
+  function victory() {
+    clearTimeout(timer);modal(progress.done.length===levels.length?'All 15 complete!':'Room cleared!');
+    content.innerHTML='<p>'+level.name+' · '+history.length+' moves<br>'+progress.done.length+' of '+levels.length+' levels complete</p>';
+    const next=index+1<levels.length?index+1:levels.findIndex((_,i)=>!progress.done.includes(i));
+    if(next>=0)button('Next level · '+(next+1),()=>start(next),'primary');
+    button('Replay',()=>start(index),next<0?'primary':'');
+    button('Levels',picker);
+    content.querySelector('button').focus();
+  }
+  $('undo').onclick=undo;$('levels').onclick=picker;
+  $('restart').onclick=()=>start(index);$('help').onclick=help;
+  $('close').onclick=()=>dialog.close();
+  dialog.addEventListener('cancel',e=>{if(won){e.preventDefault();victory()}});
+  dialog.addEventListener('close',paintSoon);
+  start(progress.level);resize();
+  new ResizeObserver(resize).observe(canvas);
+})();
+
+</script>
+<script>requestAnimationFrame(()=>{if(document.getElementById('score').textContent)document.getElementById("launch").remove()})</script>
+</body>
+</html>
