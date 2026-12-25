@@ -397,10 +397,11 @@ class Field {
     rgb.push(ink.r*k0,ink.g*k0,ink.b*k0)
    }
   }
-  const posts=[],net=new T.BufferGeometry();
+  const posts=[],net=new T.BufferGeometry(),nets=[],rails=[];
   function wire(x,y,z,u,v,w){posts.push(x,y,z,u,v,w)}
   for(const d of [-1,1]){
    const color=tint[d<0?0:1],light=d<0?'#ffb193':'#a1ffff';
+   let start=xyz.length;
    // Illuminated goal wells, white uprights, lightly meshed roofs.
    block(d*(W+32),-4,0,66,7,G*2,color);
    block(d*(W+64),24,0,7,55,G*2,deep[d<0?0:1]);
@@ -414,16 +415,19 @@ class Field {
     block(d*W,27,a*G,8,56,8,'#ffffff');block(d*(W+32),53,a*G,68,6,7,'#fff');
     block(d*(W+33),6,a*G,66,12,7,color);
     for(let j=1;j<=6;j++)wire(d*(W+j*10),53,a*G,d*(W+j*10),0,a*G);
+    nets.push([start,xyz.length]);start=xyz.length;
     const len=H-G;
     block(d*(W+8),-3,a*(H-len/2),16,34,len+8,'#081836');
     block(d*(W+6),15,a*(H-len/2),10,4,len-4,color);
     block(d*(W+6),17.4,a*(H-len/2),3,1,len-4,'#fff');
+    rails.push([start,xyz.length]);
     block(d*(W/2+2),-3,a*(H+8),W+15,34,17,'#081836');
     block(d*(W/2+2),15,a*(H+7),W+12,4,9,color);
     block(d*(W/2+2),17.4,a*(H+7),W+12,1,3,light);
-    for(let i=0;i<12;i++)block(d*(23+i*41.5),18,a*(H+12),30,1,3,light)
+    for(let i=0;i<12;i++)block(d*(23+i*41.5),18,a*(H+12),30,1,3,light);
+    start=xyz.length
    }
-   block(d*W,56,0,6,6,2*G,'#fff');
+   block(d*W,56,0,6,6,2*G,'#fff');nets.push([start,xyz.length]);
    // LED boards face the field, with inclined grandstands behind them.
    quad([d*639,-5,d*338],[-d*639,-5,d*338],[d*639,28,d*338],[-d*639,28,d*338],boardPos,boardUv);
    quad([d*639,-5,-d*338],[d*639,-5,d*338],[d*639,28,-d*338],[d*639,28,d*338],boardPos,boardUv);
@@ -449,6 +453,20 @@ class Field {
   stadiumGeo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   stadiumGeo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
   mesh(stadiumGeo,mat('#fff',{vertexColors:true}),0,0,0);box.dispose();
+  // Refit only net and end-board vertices when the goal width changes.
+  // Preserve the batched stadium and reuse the original position buffers.
+  let opening=G;
+  this.fitGoals=width=>{
+   if(opening===width)return;
+   opening=width;
+   const stadium=stadiumGeo.attributes.position,lines=net.attributes.position;
+   for(const [a,b] of nets)for(let i=a+2;i<b;i+=3)stadium.array[i]=xyz[i]*width/G;
+   for(const [a,b] of rails)for(let i=a+2;i<b;i+=3){
+    const z=xyz[i];stadium.array[i]=Math.sign(z)*(H-(H-Math.abs(z))*(H-width)/(H-G))
+   }
+   for(let i=2;i<posts.length;i+=3)lines.array[i]=posts[i]*width/G;
+   stadium.needsUpdate=lines.needsUpdate=true;net.computeBoundingSphere()
+  };
   const sh=mat('#fff',{map:tex(this.shade),transparent:true,depthWrite:false,opacity:.74});
   const cylinder=new T.CylinderGeometry(R,R*.97,12.7,36,1,false); // Solid underside when the blast flips a puck.
   const circleGeo=new T.CircleGeometry(R,40);
@@ -555,7 +573,7 @@ class Field {
   if(this.blastAge>=0)this.displace(m,this.blastAge);
   if(!this.gl)return;
   if(replay){
-   const d=m.scorer?-1:1,cam=this.cam,cut=m.cut,hit=cut.contact;
+   const d=m.last?Math.sign(m.goalPiece.x)||1:m.scorer?-1:1,cam=this.cam,cut=m.cut,hit=cut.contact;
    const slot=m.goalPiece.id*4,x=f[slot],y=f[slot+1];
    const ease=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
    // Hold one side of the play even when the ball ricochets over midfield.
@@ -596,12 +614,12 @@ class Field {
   return this.rig.table(x,y)
  }
  lens(m){
-  const power=!this.low&&!this.mild&&m.phase==='moving'&&m.ballType===6?m.shot.gravity||0:0;
+  const power=!this.low&&!this.mild&&m.phase==='moving'&&m.hasBall(6)?m.shot.gravity||0:0;
   if(!power&&!this.warped)return;
   const uv=this.grassUV,base=this.flatUV,a=uv.array;
   a.set(base);
   if(power){
-   const x=m.ball.x,y=m.ball.y;
+   const {x,y}=m.pieces[m.shot.lens];
    for(let i=0;i<a.length;i+=2){
     const dx=(base[i]-.5)*2*W-x,dy=(.5-base[i+1])*2*H-y;
     const q=1-(dx*dx+dy*dy)/(147*147);
@@ -622,7 +640,7 @@ class Field {
   if(!this.dirty&&still&&this.staticRound===m.round&&this.staticZoom===this.zoom)return;
   this.staticRound=still?m.round:-1;this.staticZoom=this.zoom;this.dirty=false;
   if(!this.gl){this.flat(m);return}
-  this.lens(m);
+  this.fitGoals(m.mouth);this.lens(m);
   const frames=this.frames;
   for(let i=10;i<m.pieces.length;i++){
    const mat=this.view[i].actor.children[0].material,n=m.pieces[i].type;
@@ -662,7 +680,7 @@ class Field {
   this.gl.render(this.scene,this.replay?this.cam:this.rig.dynamic?this.live:this.top)
  }
  flat(m){
-  const c=this.ctx,f=this.frames,w=this.w,h=this.h;
+  const G=m.mouth,c=this.ctx,f=this.frames,w=this.w,h=this.h;
   c.setTransform(this.dpr,0,0,this.dpr,0,0);c.fillStyle='#071643';c.fillRect(0,0,w,h);
   c.save();
   let s=this.scale,cs=this.cos,sn=this.sin;

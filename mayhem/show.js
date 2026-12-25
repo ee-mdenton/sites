@@ -474,6 +474,7 @@ function paintGate(c,i,t,pulse,low){
  }
  c.restore()
 }
+function koLabel(kos){return ['','','DOUBLE KO!','TRIPLE KO!','QUAD KO!','TEAM KO!'][kos&&kos.length]||'KNOCKOUT!'}
 class Show {
  constructor(canvas,field){
   this.c=canvas.getContext('2d');this.field=field;this.now=0;this.clear()
@@ -496,23 +497,27 @@ class Show {
  }
  event(name,q,m){
   const tint=heroes[m.hero].tint;
-  if(name==='firstGoal'||name==='ko'||name==='stick'||name==='pop'||name==='bomb'){
-   const color=name==='stick'||name==='pop'?'#ff65b5':name==='bomb'?'#ff7621':team[m.turn];
+  if(name==='iron'){
+   this.emit('hit',q.x,q.y,['#ffd347',white,'#ff802b'],this.low?8:17,.36,clamp(q.v*.32,160,480))
+  }else if(name==='widen')this.message('WIDE GOALS!',1.25);
+  else if(name==='firstGoal'||name==='ko'||name==='stick'||name==='pop'||name==='bomb'){
+   const color=name==='stick'||name==='pop'?'#ff65b5':name==='bomb'?'#ff7621':name==='ko'?team[q.team]:team[m.turn];
    this.emit('party',q.x,q.y,[color,white,sun],25,.52,310);
-   this.message(({firstGoal:'+1 GOAL!',ko:'KNOCKOUT!',stick:'STUCK!',pop:'POP!',bomb:'BOOM!'})[name],.59)
+   if(name==='ko'&&m.shot.chomp===q.id&&m.shot.kos.length===1)return;
+   this.message(({firstGoal:'+1 GOAL!',ko:koLabel(m.shot.kos),stick:'STUCK!',pop:'POP!',bomb:'BOOM!'})[name],.59)
   }else if(name==='kick'||name==='hit'||name==='wall'){
    if(q.v>106){
     if(m.venue===7){
      if(this.spray&&!this.mild)this.spray.impact(q.x,q.y,clamp(q.v/1200,.32,1.18))
     }else{
-     const col=name==='kick'?[sun,white,balls[m.ballType].color]:[white,bright[m.turn]];
+     const col=name==='kick'?[sun,white,balls[q.type].color]:[white,bright[m.turn]];
      this.emit('hit',q.x,q.y,col,Math.min(q.v*.016,16),.24,clamp(q.v*.21,90,320))
      if(q.v>450)this.fx.push({kind:'wave',x:q.x,y:q.y,life:.27,age:0,color:col[0],size:60})
     }
    }
   }else if(name==='bigHit'){
    if(this.mild)return;
-   this.fx.push({kind:'impact',x:q.x,y:q.y,life:.38,age:0,color:m.ballType?balls[m.ballType].color:sun})
+   this.fx.push({kind:'impact',x:q.x,y:q.y,life:.38,age:0,color:q.type?balls[q.type].color:sun})
   }else if(name==='bolt'){
    this.fx.push({...q,kind:'bolt',color:'#69f9ff',life:.38,age:0});
    if(q.chain){
@@ -541,17 +546,19 @@ class Show {
    if(name==='thaw')this.message('ICE BREAK!',.55);
    if(name==='pierce')this.message('BLAST THROUGH!',.59)
   }else if(name==='shield'){
+   if(m.last){for(const p of m.pieces)if(p.team===q.side&&!p.out)this.emit('party',p.x,p.y,['#ea65ff',white],9,.48,175);return}
    this.emit('party',(q.side?1:-1)*W,0,['#ea65ff',white,sun],24,.64,300)
   }else if(name==='wave'){
-   if(q.kind==='tide'&&!this.mild)return;
-   const col=({bomb:'#ff921c',tide:'#51efff',meteor:'#b4ff24',bolt:sun,fire:'#ff8937'})[q.kind];
+   if(q.kind==='tide'&&!m.last&&!this.mild)return;
+   if(q.kind==='tide'&&m.last)this.message('CHOMP!',.78);
+   const col=({bomb:'#ff921c',tide:'#51efff',meteor:'#b4ff24',curve:'#ef89ff',bolt:sun,fire:'#ff8937'})[q.kind];
    for(let i=0;i<2;i++)this.fx.push({...q,kind:'wave',color:col,life:.36+i*.16,age:0,size:q.kind==='fire'?140:300});
    this.emit('hit',q.x,q.y,[col,white],24,.54,460)
   }else if(name==='ice'||name==='ghost'||name==='jump'){
    this.emit('party',q.x,q.y,[white,balls[m.ballType].color],18,.52,230);
-   this.message(({ice:'FROZEN!',ghost:'PUCK STOLEN!',jump:'FROM DEEP!'})[name],.66)
+   this.message(({ice:'FROZEN!',ghost:'PUCK STOLEN!',jump:m.last?'SLAM DUNK!':'FROM DEEP!'})[name],.66)
   }else if(name==='super'){
-   this.message(heroes[q].power.toUpperCase(),.93);const p=m.pieces[m.shot.id];
+   this.message(m.captain().power.toUpperCase(),.93);const p=m.pieces[m.shot.id];
    this.emit('hit',p.x,p.y,[tint,white,sun],38,.5,350)
   }else if(name==='save'){this.message('WHAT A SAVE!');this.cheer=this.now+.9;this.saver=1-m.turn}
   else if(name==='near')this.message('SO CLOSE!')
@@ -647,8 +654,8 @@ class Show {
   }
   c.restore()
  }
- vortex(m,a){
-  const b=m.ball,power=m.shot.gravity||0;
+ vortex(m,a,b){
+  const power=m.shot.vortex&&m.shot.vortex[b.id]||0;
   if(power<.025)return;
   const c=this.c,theta=Math.atan2(-b.vy,-b.vx),s=a.scale;
   c.save();c.translate(a.x,a.y);c.scale(s,s*this.field.cos);c.rotate(theta);
@@ -672,7 +679,7 @@ class Show {
   if(this.low||this.mild)return;
   c.save();const speed=Math.hypot(b.vx,b.vy);
   for(const p of m.pieces){
-   if(p.out||p===b)continue;
+   if(p.out||p.team===2)continue;
    const dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy);
    if(d>260||d<=R+S)continue;
    const wake=clamp(1.8*(dx*b.vx+dy*b.vy)/(speed*d||1)+.2);
@@ -687,6 +694,7 @@ class Show {
   c.restore()
  }
  trailsFor(m,dt){
+  if(m.last)return;
   this.orbTrail(m,dt,10,this.trails);
   if(m.double)this.orbTrail(m,dt,11,this.iceTrail)
  }
@@ -728,7 +736,7 @@ class Show {
     c.save();c.globalAlpha=(1-t)*.65;
     for(let j=1;j<4;j++)ring(c,a.x,a.y,(S+85*t*j*.52)*unit,'#ede6ff',unit*3);
     c.restore()
-   }else if(n===6&&m.shot.hit)this.vortex(m,a)
+   }else if(n===6&&m.shot.hit)this.vortex(m,a,piece)
   }
   if(n){
    ring(c,a.x,a.y,(piece.r+2)*unit,b.color,2.5*unit);
@@ -752,8 +760,9 @@ class Show {
    if(rep)a.scale=clamp(this.field.gl?Math.hypot(this.screen(x+1,y,z).x-a.x,this.screen(x,y+1,z).x-a.x):this.field.fake.scale,.09,4);
    return a
   };
-  if(m.ballType===8){
-   const a=project(f[40],f[41],f[42]+S);
+  if(m.hasBall(8))for(let id=10;id<m.pieces.length;id++){
+   if(m.pieces[id].type!==8)continue;
+   const j=id*4,a=f.mask&(1<<id)?null:project(f[j],f[j+1],f[j+2]+S);
    if(a){
     const u=a.scale,hot=s&&s.detonate||m.fuse<=1;
     c.save();c.translate(a.x,a.y);c.scale(u,u);
@@ -762,20 +771,20 @@ class Show {
     const d=this.mild?0:Math.sin(18*this.now)*2;
     line(c,9,-16,16,-25,'#fb923d',4);star(c,17,-26,7+d,sun);c.restore()
    }
-   if(s&&s.blast){
-    const u=(t-s.blast.at)/.56,b=project(s.blast.x,s.blast.y,2);
+  }
+  if(s&&s.blasts)for(const blast of s.blasts){
+    const u=(t-blast.at)/.56,b=project(blast.x,blast.y,2);
     if(b&&u>=0&&u<1){
      c.save();c.translate(b.x,b.y);c.scale(b.scale,b.scale*.8);
      c.globalAlpha=.8*(1-u);const r=350*(1-(1-u)**3);
      ring(c,0,0,r,'#ff681341');ring(c,0,0,r,sun,11*(1-u));
      ring(c,0,0,r*.88,white,4*(1-u));c.restore()
     }
-   }
   }
-  if(m.ballType===9){
-   const gum=rep?s.gums.find(g=>t>=g.at&&t<(g.until==null?Infinity:g.until)):m.gum;
-   if(gum){
-    const i=gum.id*4,a=project(f[i],f[i+1],15),b=project(f[40],f[41],S);
+  if(m.hasBall(9)){
+   for(const gum of rep?s.gums:m.gums){
+    if(rep&&(t<gum.at||t>=gum.until))continue;
+    const i=gum.id*4,j=gum.ball*4,a=project(f[i],f[i+1],15),b=project(f[j],f[j+1],S);
     if(a&&b){
      const r=a.scale*35;
      line(c,a.x,a.y,b.x,b.y,'#ffb5e9b0',r*.74);
@@ -862,8 +871,8 @@ class Show {
  // Split Chomper's wave along the centre line. Each foamy crest chases
  // the swept pucks to its own touchline. The stomp cracks the turf instead.
  powerField(m){
-  if(!m.shot||this.mild)return;
-  const h=m.shot.power,t=m.shot.elapsed,c=this.c;
+  if(!m.shot||this.mild||m.last&&m.shot.stompAt==null)return;
+  const h=m.shot.power,t=m.shot.elapsed-(m.shot.stompAt||0),c=this.c;
   if((h!==7&&h!==2)||t>.72)return;
   c.save();
   c.globalAlpha=.85*clamp((.72-t)*3);
@@ -889,14 +898,14 @@ class Show {
     }
    }
   }else{
-   const f=m.replay[0],radius=310*clamp(t*4);
+   const center=m.shot.origin,radius=(m.last?460:310)*clamp(t*4);
    for(let j=0;j<11;j++){
     const angle=TAU*j/11;
     c.beginPath();
     for(let i=0;i<=5;i++){
      const theta=angle+Math.sin(i*11+j*4)*.16;
      const length=(.14+.14*i)*radius*(1+.22*Math.sin(j*41));
-     const x=f[40]+Math.cos(theta)*length,y=f[41]+Math.sin(theta)*length;
+     const x=center.x+Math.cos(theta)*length,y=center.y+Math.sin(theta)*length;
      if(abs(x)>W||abs(y)>H)break;
      const a=this.screen(x,y,2);c.lineTo(a.x,a.y)
     }
@@ -952,9 +961,41 @@ class Show {
    for(let i=0;i<3;i++)ring(c,a.x,a.y,(26-i*9)*a.scale,i%2?white:col)
   }
  }
+ // Rings live on the overlay: no new WebGL meshes or texture uploads.
+ survivors(m,aim){
+  const c=this.c,t=this.mild?0:this.now,s=m.shot,counts=[m.left(0),m.left(1)];
+  for(const p of m.pieces){
+   if(p.out)continue;
+   const a=this.screen(p.x,p.y,p.h+14),r=a.scale*R;
+   if(m.shields[p.team]||m.ready&&m.hero===3&&p.team===m.turn){
+    ring(c,a.x,a.y,r*1.29,'#be62ff46');ring(c,a.x,a.y,r*1.29,'#eea2ff',r*.12);
+    ring(c,a.x,a.y,r*1.2,white,r*.04);
+    glint(c,a.x-r*.7,a.y-r,r*.34,white)
+   }
+   if(counts[p.team]===1){
+    const u=1.12+.046*Math.cos(6*t);
+    ring(c,a.x,a.y,u*r,'#673201',r*.23);ring(c,a.x,a.y,u*r,sun,r*.15);
+    for(let j=0;j<3;j++){
+     const phi=TAU*j/3+2*t;
+     star(c,a.x+Math.cos(phi)*u*r,a.y+Math.sin(phi)*u*r,r*.26,sun)
+    }
+   }
+   if(s&&s.power>=0&&(s.id===p.id||s.trio&&s.trio.includes(p.id)||s.hook&&s.hook.id===p.id)){
+    const col=heroes[s.power].tint;
+    ring(c,a.x,a.y,1.05*r,col,r*.09);
+    if(!this.mild&&Math.hypot(p.vx,p.vy)>150)this.emit('hit',p.x,p.y,[col,white],1,.29,110)
+   }
+  }
+  if(m.mouth>G)for(const d of [-1,1]){
+   const a=this.screen(d*W,-m.mouth,9),b=this.screen(d*W,m.mouth,9);
+   line(c,a.x,a.y,b.x,b.y,'#ffda3dc9',a.scale*5)
+  }
+ }
  highlight(m,aim){
-  if(m.phase==='aim'&&m.ready)this.superTargets(m,aim);
-  if(m.shields[0])this.shield(0);if(m.shields[1])this.shield(1);
+  if(!m.last){
+   if(m.phase==='aim'&&m.ready)this.superTargets(m,aim);
+   if(m.shields[0])this.shield(0);if(m.shields[1])this.shield(1)
+  }else this.survivors(m,aim);
   if(m.phase==='moving')this.chargedPucks(m);
   const c=this.c;
   for(const p of m.pieces){
@@ -1035,9 +1076,9 @@ class Show {
    }
    else if(!gate)this.arrow(b.x,b.y,b.x-a.x,b.y-a.y,16*b.scale,col)
   }
-  if(first&&first.team===2){
+  if(first&&(first.team===2||m.ko&&first.team!==m.turn)){
    const bx=gate?gate.nx:(first.x-ex)/(R+first.r),by=gate?gate.ny:(first.y-ey)/(R+first.r);
-   if(m.ready&&m.hero===4&&bx*(m.turn?-1:1)>=.18){
+   if(first.team===2&&m.ready&&m.hero===4&&bx*(m.turn?-1:1)>=.18){
     const x=m.turn?-W:W,y=m.dunkTarget(bx,by,first.y,first.x);
     const a=this.screen(first.x,first.y,first.r),end=this.screen(x,y,16);
     c.save();c.globalAlpha=.78;c.setLineDash([9*s,9*s]);
@@ -1105,7 +1146,7 @@ class Show {
     }else pose=t<.77?4:5
    }else if(this.cheer>this.now)pose=this.saver===k?3:4;
    else if(move){
-    const danger=abs(m.ball.y)<G*1.6&&m.ball.x*(k?1:-1)>266;
+    const danger=m.last?!turn&&m.shot.kos.length:abs(m.ball.y)<G*1.6&&m.ball.x*(k?1:-1)>266;
     if(danger)pose=4;else if(turn&&t<.51){pose=2;lift=size*.072*Math.sin(t*6)}
     else if(turn&&m.shot.power>=0)pose=1
    }else if(turn&&aim)pose=1;
@@ -1151,19 +1192,21 @@ class Show {
    text(c,'BALL ROULETTE',0,-u*.264,u*.07,sun)
   }
   if(m.mode==='tour'&&reveal)text(c,'STOP '+m.round+' • '+this.field.home.name.toUpperCase(),0,-u*.281,u*.059,sun);
-  if(m.double){
-   sticker(c,'balls',1,-u*.122,-u*.044,u*.29,-.14);
-   sticker(c,'balls',2,u*.122,-u*.044,u*.29,.14)
+  if(m.double&&reveal){
+   sticker(c,'balls',n,-u*.122,-u*.044,u*.29,-.14);
+   sticker(c,'balls',m.secondType,u*.122,-u*.044,u*.29,.14)
   }else sticker(c,'balls',n,0,-u*.045,u*.355,.07*Math.sin(t*12));
   ribbon(c,0,u*.177,u*.59,u*.1,'#123797');
-  text(c,m.double?'FIRE + ICE':balls[n].name.toUpperCase(),0,u*.169,u*(balls[n].name.length>11?.065:.079),m.double?white:balls[n].color);
+  const short=id=>balls[id].name.replace(' Ball','').replace('Fireball','Fire');
+  const label=(m.double&&reveal?short(n)+' + '+short(m.secondType):balls[n].name).toUpperCase();
+  text(c,label,0,u*.169,u*Math.min(.079,1.19/label.length),m.double?white:balls[n].color);
   if(reveal)text(c,m.double?'BOTH BALLS CAN SCORE!':balls[n].tip.toUpperCase(),0,u*.275,u*.044);
   c.restore()
  }
  // Fast streaks radiate first, followed by a slower second shell and
  // a gravity-driven shower. Each hero has their own particle silhouette.
  blast(m,t,replay){
-  const c=this.c,u=this.u,d=m.scorer?1:-1,o=this.screen(m.goalPiece.x,m.goalPiece.y,20);
+  const c=this.c,u=this.u,d=m.last?-Math.sign(m.goalPiece.x)||1:m.scorer?1:-1,o=this.screen(m.goalPiece.x,m.goalPiece.y,20);
   const b=this.burst;if(!b)return;
   const {id:n,all,colors:pal}=b;
   const quiet=this.mild,unit=u/660;
@@ -1304,7 +1347,10 @@ class Show {
   c.translate(this.w*.50,this.h*.483);
   const grow=this.mild?1:pop((t-.15)*4.1);
   c.scale(grow,grow);c.rotate(-.055);
-  const shout=m.goalActor?'TEAM KO!':s.goals&&s.goals.length===2?(s.split?'ONE EACH!':'DOUBLE GOAL!'):s.slam?'SLAM DUNK!':'GOAL!';
+  let shout=s.slam?'SLAM DUNK!':'GOAL!';
+  if(m.last)shout=s.kos.length>1?koLabel(s.kos):s.chomp!=null?'CHOMP!':s.lastStand?'LAST STAND!':'ROUND WON!';
+  else if(s.goals&&s.goals.length===2)shout=s.split?'ONE EACH!':'DOUBLE GOAL!';
+  else if(m.goalActor)shout='TEAM KO!';
   text(c,shout,0,-u*.036,u*(shout.length>8?.125:.177),sun);
   const shared=s.split&&m.winner==null;
   ribbon(c,0,u*.099,u*.556,u*.084,shared?'#3d146e':team[k]);
@@ -1342,7 +1388,7 @@ class Show {
  }
  reminder(m){
   const c=this.c,u=this.u,t=m.t;
-  const player=heroes[m.hero],who=player.name.toUpperCase();
+  const player=m.captain(),who=player.name.toUpperCase();
   const title=who+(who.endsWith('S')?'’ TURN':'’S TURN');
   const size=this.mild?1:pop(t*5.1);
   c.save();c.globalAlpha=clamp((1.8-t)*3.8);
@@ -1363,7 +1409,7 @@ class Show {
   c.translate(this.w*.5,this.h*.48);c.rotate(-.036);c.scale(size,size);
   ribbon(c,0,-.079*u,Math.max(.4,title.length*.0255)*u,.079*u,team[m.turn]);
   text(c,title,0,-.083*u,.05*u);
-  text(c,'SUPER READY!',0,.008*u,.104*u,sun);
+  text(c,m.finalPuck?'LAST PUCK!':'SUPER READY!',0,.008*u,.104*u,sun);
   ribbon(c,0,.103*u,Math.max(.34,player.power.length*.025)*u,.064*u,ink,sun);
   text(c,player.power.toUpperCase(),0,.101*u,.044*u);
   for(const sign of [-1,1])glint(c,sign*.275*u,(.087+k)*u,.021*u,white);
@@ -1459,7 +1505,7 @@ class Show {
    const bonus=this.crownBonus;
    if(bonus&&bonus.until>this.now){
     const where=this.screen(bonus.x,bonus.y-94-26*(1+this.now-bonus.until));
-    text(c,m.opt.mayhem?'+20 SUPER':'+20 PTS',where.x,where.y,29*where.scale,sun)
+    text(c,m.opt.supers?'+20 SUPER':'+20 PTS',where.x,where.y,29*where.scale,sun)
    }
    const king=m.king();if(!king)return;
    const a=this.screen(king.x,king.y,15);

@@ -24,13 +24,14 @@ class ArenaCamera {
   else if(name==='kick'&&q.drive){
    this.punch=clamp((q.v-400)/1000);
    this.shockAge=0;this.jolt=this.punch;
-   if(m.ballType===1)this.heat=1
-  }else if(name==='bigHit'){this.bigAge=0;this.jolt=1.25}
+   if(q.type===1)this.heat=1
+  }else if(name==='iron')this.jolt=Math.max(this.jolt,clamp(q.v/2300)*.85);
+  else if(name==='bigHit'){this.bigAge=0;this.jolt=1.25}
   else if(name==='bolt'&&q.chain){this.zap=Math.min(1,.51+.16*q.chain);this.shockAge=0}
-  else if(name==='wall'&&q.ball&&m.ballType===7){
+  else if(name==='wall'&&q.ball&&q.type===7){
    this.bounce=Math.max(this.bounce,clamp(q.v/820));this.bounceAge=0
   }
-  else if(name==='wall'&&q.ball&&m.ballType===4)this.heat=clamp(q.v/760);
+  else if(name==='wall'&&q.ball&&q.type===4)this.heat=clamp(q.v/760);
   else if(name==='ice')this.iceAge=0;
   else if(name==='ghost')this.ghostAge=0
  }
@@ -39,7 +40,7 @@ class ArenaCamera {
   const moving=m.phase==='moving',goal=m.phase==='goal',t=m.t;
   const active=moving||goal;
   const action=!classic&&!mild&&!!f.gl;
-  const b=goal?m.goalPiece:m.ball,v=Math.hypot(b.vx,b.vy);
+  const b=goal?m.goalPiece:m.subject,v=Math.hypot(b.vx,b.vy);
   // Follow the ball after release, not the aiming finger. The second
   // low-pass stage rounds off changes of direction on rapid bank shots.
   const movingBall=moving&&v>8;

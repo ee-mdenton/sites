@@ -41,12 +41,13 @@ class Cabinet {
   this.finished.add(m);
   for(let k=0;k<2;k++){
    const p=this.players[k^m.opt.red],a=m.score[k],b=m.score[1-k];
-   p.goals+=a;
+   if(!m.last)p.goals+=a;
    // Each kickoff is a vote, including a partner subbed in for a goal.
    if(m.appearances)m.appearances[k].forEach((n,i)=>p.picks[i]+=n);
    else p.picks[m.opt.picks[k]]++;
    if(k!==m.winner){p.run=0;continue}
    p.wins++;p.run++;p.best=Math.max(p.best,p.run);
+   if(m.last)continue;
    if(a-b>p.high[0]-p.high[1]||a-b===p.high[0]-p.high[1]&&a>p.high[0])p.high=[a,b]
   }
   this.save()

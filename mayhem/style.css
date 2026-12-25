@@ -457,26 +457,40 @@ body.mild *{animation:none!important}
 #cabinet,#endRecords{position:absolute;left:var(--safe);top:max(2.5vh,env(safe-area-inset-top));z-index:4;color:var(--sun)}
 #cabinet{font-size:clamp(15px,3.3vh,3vw);min-height:38px;padding-inline:.65em}
 #endRecords{left:auto;right:var(--safe)}
-#setup .settings{inset:14.1% 4% 17%;gap:1.85vh}
-#setup .modes{display:grid;width:min(86vw,138vh);grid-template-columns:repeat(3,1fr);gap:1.6vh 1.4vw}
-#setup .mode{width:100%;padding:0 1vw;height:9.35vh;border-radius:1.45vh;flex-direction:row;gap:.5vw;margin:0;box-shadow:0 .49vh #020b28}
-#setup .mode strong{font-size:min(4.65vh,3.48vw);white-space:nowrap}
-#setup .mode .ball{width:min(9vh,6.68vw);position:relative}
-#setup .mode i{width:min(5.3vh,4.2vw);height:min(5.3vh,4.2vw);color:#87e7ff;margin-right:.4vw}
+#setup .settings{inset:14% 4% 16.5%;gap:1.6vh;--rack:min(89vw,151vh)}
+#setup .modes{display:grid;width:var(--rack);grid-template-columns:1fr 1fr 1.1fr 1.55fr;gap:1.15vw}
+#setup .mode{width:100%;padding:0 .45vw;height:10vh;border-radius:1.45vh;flex-direction:row;gap:.46vw;margin:0;box-shadow:0 .49vh #020b28}
+#setup .mode[aria-pressed=true]{box-shadow:0 .55vh #902718,0 0 2vh #ff8d0047}
+#setup .mode strong{font-size:min(4.22vh,2.68vw);white-space:nowrap}
+#setup .mode .ball{width:min(8.3vh,5.65vw);position:relative}
+#setup .mode i{width:min(5.3vh,3.4vw);height:min(5.3vh,3.4vw);color:#87e7ff;margin-right:.4vw}
 #setup .mode[aria-pressed=true] i{color:var(--sun)}
-#setup #double .ball{width:min(7.1vh,5.3vw)}
-#double .ball+.ball{margin-left:max(-3.6vh,-2.84vw);margin-top:1vh}
-#setup #double strong{font-size:min(4.35vh,3.08vw)}
-#modeTip{color:#fff;font-size:min(3vh,2.09vw);text-align:center;line-height:1.16}
-#setup #rules{gap:1.9vh}
-#setup #ballChoice{gap:.54vw}
-#setup #ballChoice button{height:min(7.02vw,10.2vh);width:min(7.02vw,10.2vh);margin:0;border-radius:1.38vh}
-#setup #lastBall{min-height:3.25vh;margin:-.55vh 0 0;font-size:min(2.55vh,2.02vw)}
-#setup .groundRow{gap:1.4vw}
-#setup .groundRow button{font-size:min(3.1vh,2.38vw);margin:0}
-#lockedBall{display:flex;align-items:center;justify-content:center;gap:.65em;color:#b9ebff;font-size:min(3.2vh,2.5vw);height:11vh}
-#lockedBall .ball{width:9.6vh}
+#modeTip{font-size:min(2.88vh,2vw);text-align:center;line-height:1.16}
+#setup #rules{gap:2.15vh;width:var(--rack);margin:0}
+#setup #rules>*{margin:0}
+#mods{display:grid;width:100%;grid-template-columns:1fr 1.02fr 1.35fr .9fr 1.09fr;gap:.92vw}
+#setup .toggle,#setup .groundRow button,#ballSlots button{min-width:0;min-height:7.3vh;padding:.15em .58em .23em;font-size:min(3.16vh,2.18vw);letter-spacing:.01em;white-space:nowrap}
+#setup .toggle[aria-pressed=true]{background:linear-gradient(#175689,#073958);border-color:#43efce}
+#setup .toggle[aria-pressed=true]:disabled{filter:saturate(.6) brightness(.87)}
+#setup .groundRow{gap:1.1vw;font-size:min(2.65vh,1.92vw);white-space:nowrap}
+#setup .groundRow button{margin:0}
+#setup #goals button{min-width:min(7.6vh,5.7vw)}
 #setup #goals [aria-pressed=true]:disabled{filter:none}
+#setup #goals button:disabled:not([aria-pressed=true]){display:none}
+#ballSlots{gap:1.4vw}
+#ballSlots button{width:min(30vw,44vh);gap:.45em}
+#ballSlots .ball{width:min(4vw,6.4vh)}
+#setup #ballChoice{gap:.5vw}
+#setup #ballChoice button{height:min(6.87vw,9.5vh);width:min(6.87vw,9.5vh);margin:0;border-radius:1.38vh}
+#setup #ballChoice button[aria-pressed=true]{box-shadow:0 0 1.15vh #ffe63666}
+#setup #lastBall{min-height:3vh;font-size:min(2.55vh,2vw);line-height:1.1;color:#ffed93}
+#lockedBall{display:flex;align-items:center;justify-content:center;gap:.65em;color:#b9ebff;font-size:min(3.2vh,2.42vw);height:11vh}
+#lockedBall .ball{width:9.6vh}
+#lockedBall i{color:var(--sun)}
+#setup .foot{bottom:max(4.1%,env(safe-area-inset-bottom))}
+#setup .foot .plain{font-size:min(3.29vh,2.33vw);padding-inline:.72em;min-height:7.6vh}
+#setup .foot .cta{font-size:min(5.35vh,3.9vw);padding-inline:3.7vh;white-space:nowrap;line-height:1}
+#randomize i{color:#ffef65}
 #switchSides{font-size:min(3.29vh,2.54vw);min-height:36px;gap:.48em;background:#061845}
 #switchSides span:first-child{color:#ff8994}
 #switchSides span:last-child{color:#70dcff}
@@ -571,7 +585,14 @@ body.mild *{animation:none!important}
  #setup .mode{min-height:32px}
  #setup .groundRow button{min-height:30px}
  #setup #ballChoice button{min-height:33px;min-width:33px}
- #setup #lastBall{font-size:2.8vh}
+ #setup #lastBall{font-size:clamp(10px,2.85vh,2.12vw)}
+ #setup .settings{--rack:min(88vw,183vh)}
+ #setup .mode strong{font-size:min(4.61vh,2.75vw)}
+ #setup .toggle,#setup .groundRow button,#ballSlots button{font-size:min(3.75vh,2.14vw);min-height:clamp(25px,8.1vh,36px)}
+ #setup .groundRow,#modeTip{font-size:clamp(10px,3.05vh,2vw)}
+ #setup #ballChoice button{width:min(6.75vw,11vh);height:min(6.75vw,11vh)}
+ #setup #rules{gap:1.5vh}
+ #setup .foot .plain{min-height:9.5vh;font-size:3.8vh}
  .stamps{gap:1.3vh .77vw}
  .stamp>div:not(.coin){font-size:2.48vh}
  .bookNote,.stamp b,.stamp small{font-size:2.28vh}

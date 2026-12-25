@@ -30,7 +30,36 @@ const skills=[
  [1,16,.02,.37],[2,9.4,.10,.53],[2,6.1,.15,.64],
  [3,6.4,.20,.73],[3,5.1,.27,.80],[4,4.35,.33,.88],[5,3.55,.38,.95]
 ];
+// Price both nets equally: a cut back into your own goal is a legal KO.
+function clearRoute(m,rnd,level,trial){
+ const options=[];
+ for(const p of m.pieces)if(m.playable(p)){
+  for(const q of m.pieces)if(!q.out&&q.team!==m.turn){
+   const dx=q.x-p.x,dy=q.y-p.y,d=dist(dx,dy);
+   for(const side of [-1,1]){
+    const gx=side*W-q.x,gy=clamp(q.y*.55,-m.mouth+R+6,m.mouth-R-6)-q.y;
+    const len=dist(gx,gy)||1,ux=gx/len,uy=gy/len;
+    const align=(dx*ux+dy*uy)/d,cut=align>.24;
+    const x=dx-(cut?ux*R*2:0),y=dy-(cut?uy*R*2:0),l=dist(x,y)||1;
+    let cost=d*.7+len*.64+(1-align)*210+rnd()*(trial?340:110);
+    for(const r of m.pieces){
+     if(r.out||p===r||q===r)continue;
+     const rx=r.x-p.x,ry=r.y-p.y,t=(rx*x+ry*y)/l;
+     if(t>0&&t<l&&Math.abs(rx*y-ry*x)<l*2*R)cost+=405;
+     const ax=r.x-q.x,ay=r.y-q.y,u=ax*ux+ay*uy;
+     if(u>0&&u<len&&Math.abs(ax*uy-ay*ux)<2*R)cost+=r.team===m.turn?195:60
+    }
+    options.push({id:p.id,angle:Math.atan2(y,x),cost})
+   }
+  }
+ }
+ options.sort((a,b)=>a.cost-b.cost);
+ if(!options.length)return null;
+ const pick=options[trial%3===2&&options.length>1?1:0];
+ return {...pick,power:MAX*Math.min(1,.81+rnd()*.21+level*.026)}
+}
 function route(m,rnd,level,trial){
+ if(m.last)return clearRoute(m,rnd,level,trial);
  const k=m.turn,b=m.double?m.pieces[10+((trial+m.move)%2)]:m.ball,goal=k?-W:W,dir=k?-1:1;
  const bank=trial>0&&(trial%4===3||rnd()<skills[level][2]);
  let y=(rnd()<.5?-1:1)*(32+rnd()*56);
@@ -70,12 +99,20 @@ function value(m,a,superOn){
  sim.turn=k;sim.phase='aim';sim.ballType=m.ballType;
  sim.pieces=m.pieces.map(p=>({...p}));sim.meters=m.meters.slice();
  sim.round=m.round;sim.formation=m.formation;sim.marks=m.marks;sim.move=m.move;sim.freezeCount=m.freezeCount;sim.shields=m.shields.slice();
- sim.focus=m.focus;sim.fuse=m.fuse;sim.gum=m.gum&&{...m.gum};sim.outMask=m.outMask;
- sim.ready=superOn;
+ sim.focus=m.focus;sim.fuse=m.fuse;sim.gums=m.gums.map(g=>({...g}));sim.outMask=m.outMask;
+ sim.mouth=m.mouth;sim.dry=m.dry;sim.ready=superOn;
  if(!sim.fire(a.id,a.power*Math.cos(a.angle),a.power*Math.sin(a.angle)))return -1e6;
  const s=sim.shot;
  for(let i=0;i<188&&sim.phase==='moving';i++)sim.step();
  if(sim.phase==='goal')return sim.scorer===k?1100:-1750;
+ if(m.last){
+  let score=s.kos.length*510+(s.hit?95:-130);
+  for(const q of sim.pieces)if(q.team!==k&&!q.out){
+   score+=(Math.abs(q.x)-Math.abs(m.pieces[q.id].x))*.28;
+   if(Math.abs(q.y)<m.mouth-R)score+=q.vx*Math.sign(q.x)*.14
+  }
+  return score
+ }
  const b=sim.ball;
  if(m.double&&s.goals.length)return (sim.score[k]-sim.score[1-k])*925;
  const progress=dir*(b.x-m.pieces[b.id].x);
@@ -86,14 +123,14 @@ function value(m,a,superOn){
 }
 function plan(m,level,rnd=Math.random){
  const [count,noise,,chance]=skills[level];
- const boost=m.canPower&&rnd()<chance;
+ const boost=m.canPower&&!(m.last&&m.shields[1-m.turn])&&rnd()<chance;
  let trial=0,best=null,high=-Infinity;
  return function consider(){
   const a=route(m,rnd,level,trial++);
   if(!a)return null;
   // Reject whiffs and own goals caused by aiming error, too. Leave some
   // uncertainty at release so the CPU is not a perfect trick-shot solver.
-  const drift=(rnd()*2-1)*noise*Math.PI/180;
+  const drift=(rnd()*2-1)*noise*Math.PI/180*(m.last?(m.dry>=6?.23:.5):1);
   const planned=level===1 ? .3*drift : level ? .39*drift : 0;
   a.angle+=planned;
   const score=count>1?value(m,a,boost):0;

@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id),$$=s=>Array.from(document.querySelectorAll(s));
-const {heroes,balls,Match,MAX,R,modes,medals}=Mayhem;
+const {heroes,lastHeroes,balls,Match,MAX,R,modes,medals,normalize}=Mayhem;
 const {names,Cabinet}=Trophies;
 let storage;try{storage=window.localStorage}catch(e){}
 const book=new Cabinet(storage);
@@ -16,7 +16,7 @@ function icons(){
 }
 const defaults={master:85,music:40,sfx:90,voice:84};
 const prefs={...defaults,classicCamera:false,low:false,mild:matchMedia('(prefers-reduced-motion: reduce)').matches,
- to:3,mode:'',red:0,mayhem:true,stadium:true,classicStadium:false,ball:0,replays:true,next:Math.random()<.5?0:1};
+ to:3,series:3,mode:'',red:0,mayhem:true,tag:false,ko:false,double:false,second:2,supers:true,classicSupers:false,stadium:true,classicStadium:false,ball:0,replays:true,next:Math.random()<.5?0:1};
 try{
  const saved=JSON.parse(localStorage.getItem('mayhemOptions1')||'{}');
  for(const k of Object.keys(prefs)){
@@ -30,7 +30,9 @@ try{
 const targets=[1,3,5,7];
 if(!targets.includes(prefs.to))prefs.to=3;
 if(!Number.isInteger(prefs.ball)||!balls[prefs.ball])prefs.ball=0;
-if(!Object.hasOwnProperty.call(modes,prefs.mode))prefs.mode=prefs.mayhem?'mayhem':'classic';
+if(![1,3,5].includes(prefs.series))prefs.series=3;
+if(!Number.isInteger(prefs.second)||!balls[prefs.second])prefs.second=2;
+if(!Object.hasOwnProperty.call(modes,prefs.mode))Object.assign(prefs,normalize(prefs));
 prefs.red=Number(prefs.red===1);prefs.mayhem=prefs.mode!=='classic';
 prefs.next=prefs.next===1?1:0;
 function save(){
@@ -74,17 +76,21 @@ function go(next){
  close()
 }
 let solo=false,cpu=null,checkpoint=null,park=null;
-function groundTip(rule){return !prefs.mayhem&&rule.classic?rule.classic:rule.tip}
+const powersKey=()=>prefs.mayhem?'supers':'classicSupers';
+const roster=()=>prefs.mode==='last'?lastHeroes:heroes;
+function groundTip(rule){return !prefs[powersKey()]&&rule.classic?rule.classic:rule.tip}
 const stadiumKey=()=>prefs.mayhem?'stadium':'classicStadium';
 const cupKey='mayhemArcade1';
 function validSave(s){
  const v=s&&s.rules;
- return Arcade.valid(s)&&v&&(!v.mode||Object.hasOwnProperty.call(modes,v.mode))&&targets.includes(v.to)&&typeof v.mayhem==='boolean'&&
+ return Arcade.valid(s)&&v&&(!v.mode||['tag','ko','double'].includes(v.mode)||Object.hasOwnProperty.call(modes,v.mode))&&
+   (v.mode==='last'?[1,2,3]:targets).includes(v.to)&&
+   (v.second==null||Number.isInteger(v.second)&&!!balls[v.second])&&typeof v.mayhem==='boolean'&&
    typeof v.replays==='boolean'&&(v.effects===undefined||typeof v.effects==='boolean')&&Number.isInteger(v.ball)&&v.ball>=0&&v.ball<balls.length
 }
 try{
  const prior=JSON.parse(localStorage.getItem(cupKey));
- if(validSave(prior))checkpoint=prior
+ if(validSave(prior)){prior.rules=normalize(prior.rules);checkpoint=prior}
 }catch(e){}
 function saveCup(r){
  checkpoint=r&&JSON.parse(JSON.stringify(r));
@@ -139,8 +145,7 @@ async function enter(single,resume=false){
  if(page!=='title'||modal)return;
  if(resume&&checkpoint){
   solo=true;run=JSON.parse(JSON.stringify(checkpoint));first=picker=0;
-  Object.assign(prefs,{mode:run.rules.mode||(run.rules.mayhem?'mayhem':'classic'),mayhem:run.rules.mayhem,ball:run.rules.ball,to:run.rules.to,replays:run.rules.replays});
-  prefs[stadiumKey()]=!!run.rules.effects;ladder()
+  remember(run.rules);ladder()
  }else pickStart(single)
 }
 function choose(i){
@@ -150,7 +155,7 @@ function choose(i){
 function draft(){
  $('draft').querySelector('h1').innerHTML=solo?'Pick your <em>captain</em>':'Pick your <em>champions</em>';
  $('roster').textContent='';
- heroes.forEach((hero,i)=>{
+ roster().forEach((hero,i)=>{
   const b=document.createElement('button');
   b.className='pick';b.style.setProperty('--tint',hero.tint+'bc');
   b.setAttribute('aria-label',hero.name+' — '+hero.power);
@@ -166,12 +171,12 @@ function draft(){
 }
 function updateDraft(act=false){
  $('first').innerHTML=solo?'Arcade cup • <em>7 rivals</em>':'<em>'+team(picker)+'</em> '+(first===picker?'picks first':'picks next');
- $('talent').textContent=heroes[chosen].tip;
+ $('talent').textContent=roster()[chosen].tip;
  $$('.pick').forEach((b,i)=>{b.classList.toggle('active',chosen===i);pressed(b,chosen===i)});
  $('confirm').className='cta '+side(picker);$('confirm').innerHTML=icon('check')+'Lock in';
  $('teams').textContent='';
  for(let k=0;k<2;k++){
-  const idx=k===picker?chosen:picks[k],hero=heroes[idx];
+  const idx=k===picker?chosen:picks[k],hero=roster()[idx];
   const el=document.createElement('div');el.className='side '+side(k);
   el.innerHTML='<b>'+(solo?(k?'Boss':'You'):team(k))+(picks[k]>=0?' ✓':'')+'</b>';
   if(solo&&k){
@@ -216,21 +221,48 @@ function back(){
 }
 click('back',back);
 for(const [id,[title,,symbol]] of Object.entries(modes)){
- const badge=id==='classic'?ballImg(0):id==='mayhem'?ballImg(1):id==='double'?ballImg(1)+ballImg(2):icon(symbol);
+ const badge=id==='classic'?ballImg(0):id==='mayhem'?ballImg(1):icon(symbol);
  document.querySelector('.modes').insertAdjacentHTML('beforeend',button(id,badge+'<strong>'+title+'</strong>','mode'));
- click(id,()=>{prefs.mode=id;prefs.mayhem=id!=='classic';setup()})
+ click(id,()=>{prefs.mode=id;prefs.mayhem=id!=='classic';slot='ball';setup()})
 }
 click('switchSides',()=>{prefs.red=1-prefs.red;setup()});
+let slot='ball';
+const modTips={
+ tag:'Draft a partner. Swap between goals and share Super power.',
+ ko:'Sink rivals in their net until kickoff. Clear all five to score!',
+ double:'Play with two balls. Both can score on the same shot.',
+ supers:'Charge your captain’s special move, then tap Super before shooting.',
+ stadiumFx:'Turn on the stadium’s special tricks.'
+};
+for(const key of Object.keys(modTips))click(key,()=>{
+ const field=key==='stadiumFx'?stadiumKey():key==='supers'?powersKey():key;
+ prefs[field]=!prefs[field];
+ if(key==='double')slot='ball';
+ setup();
+ if(prefs[field])$('modeTip').textContent=key==='tag'&&prefs.mode==='last'?'Draft a partner. Switch captains between rounds!':modTips[key]
+});
+click('randomize',()=>{
+ const pick=a=>a[Math.floor(Math.random()*a.length)],coin=()=>Math.random()<.5;
+ const mode=pick(Object.keys(modes));
+ Object.assign(prefs,{mode,mayhem:mode!=='classic',to:pick(targets),series:pick([1,3,5]),tag:coin(),ko:coin(),double:coin(),
+  ball:Math.floor(Math.random()*balls.length),second:Math.floor(Math.random()*balls.length)});
+ prefs[stadiumKey()]=coin();prefs[powersKey()]=coin();
+ if(!solo)park=Math.floor(Math.random()*Field.homes.length);
+ slot='ball';Music.fx('reveal');setup()
+});
+click('ballOne',()=>{slot='ball';setup()});
+click('ballTwo',()=>{slot='second';setup()});
 const ballButtons=balls.map((b,i)=>{
  const el=document.createElement('button');el.setAttribute('aria-label',i?b.name:'Ball Roulette');
  el.innerHTML=i?ballImg(i):icon('shuffle');
- el.onclick=()=>{prefs.ball=i;setup();if(i&&i<8)Music.fx('ball',.7,i)};
+ el.onclick=()=>{prefs[slot]=i;setup();if(i&&i<8)Music.fx('ball',.7,i)};
  $('ballChoice').appendChild(el);return el
 });
 $('ballChoice').insertAdjacentHTML('afterend','<div id="lastBall" aria-live="polite"></div>');
 function setup(){
- const id=prefs.mode,tour=id==='tour',locked=tour||id==='double'||!prefs.mayhem;
- $('kickoff').innerHTML=icon(solo?'trophy':'play')+(solo?'See lineup':id==='tag'?'Pick partners':'Kick off');
+ const id=prefs.mode,tour=id==='tour',last=id==='last',locked=id!=='mayhem',pair=!locked&&prefs.double;
+ if(!pair)slot='ball';
+ $('kickoff').innerHTML=icon(solo?'trophy':'play')+(solo?'See lineup':prefs.tag?'Pick partners':last?'Battle!':'Kick off');
  for(const key of Object.keys(modes))pressed($(key),key===id);
  $('modeTip').textContent=modes[id][1];
  $('switchSides').hidden=solo;
@@ -238,19 +270,34 @@ function setup(){
  $('switchSides').setAttribute('aria-label','Swap players. Red: '+names[prefs.red]+'. Blue: '+names[1-prefs.red]);
  pressed($('replays'),prefs.replays);
  pressed($('stadiumFx'),prefs[stadiumKey()]);
+ pressed($('supers'),prefs[powersKey()]);pressed($('tag'),prefs.tag);
+ $('ko').disabled=$('double').disabled=last;
+ pressed($('ko'),last||prefs.ko);pressed($('double'),!last&&prefs.double);
  $('choosePark').hidden=solo||tour;
  $('choosePark').innerHTML=icon('gamepad-2')+(park==null?'Stadium: Random':Field.homes[park].name);
- $('goalUnit').textContent=!tour&&prefs.to===1?'goal':'goals';
- $$('#goals button').forEach(el=>{el.disabled=tour;pressed(el,Number(el.textContent)===(tour?5:prefs.to))});
- $('ballChoice').hidden=locked;
- $('lockedBall').hidden=!locked;
- $('lockedBall').innerHTML=id==='double'?ballImg(1)+'Fireball <em>+</em> Ice Ball'+ballImg(2):tour?icon('shuffle')+' Stadium + ball shuffle':ballImg(0)+'Classic ball';
- ballButtons.forEach((el,i)=>pressed(el,prefs.ball===i));
- const b=balls[prefs.ball];$('lastBall').hidden=locked;
- $('lastBall').textContent=prefs.ball?b.name+' • '+b.tip:'A new ball after every goal!';
+ const target=last?prefs.series:tour?5:prefs.to;
+ $('goalPrefix').textContent=last?'Best of':'First to';
+ $('goalUnit').textContent=(last?'round':'goal')+(target===1?'':'s');
+ $('goals').setAttribute('aria-label',last?'Best of rounds':'Goals to win');
+ $$('#goals button').forEach(el=>{
+  const n=Number(el.textContent);
+  el.hidden=last&&n===7;el.disabled=tour;pressed(el,n===target)
+ });
+ $('ballSlots').hidden=!pair;
+ if(pair)for(const [i,key] of ['ball','second'].entries()){
+  const el=$(i?'ballTwo':'ballOne'),n=prefs[key];
+  el.innerHTML='Ball '+(i+1)+(n?ballImg(n)+balls[n].name:icon('shuffle')+'Random');
+  pressed(el,key===slot)
+ }
+ $('ballChoice').hidden=locked;$('lockedBall').hidden=!locked;
+ $('lockedBall').innerHTML=last?icon('crown')+' Last puck: +25% power'+(prefs.supers?' & instant Super':''):
+  tour?icon('shuffle')+' Stadium + '+(prefs.double?'two balls':'ball')+' shuffle':
+  ballImg(0)+(prefs.double?'Two classic balls'+ballImg(0):'Classic ball');
+ ballButtons.forEach((el,i)=>pressed(el,prefs[slot]===i));
+ const n=prefs[slot],b=balls[n];$('lastBall').hidden=locked;
+ $('lastBall').textContent=n?b.name+' • '+b.tip:'A new ball after every goal!';
  icons();save()
 }
-click('stadiumFx',()=>{prefs[stadiumKey()]=!prefs[stadiumKey()];setup()});
 click('choosePark',()=>{
  const options=[null,7,0,6,1,2,3,4,5],active=prefs[stadiumKey()];
  dialog('Choose stadium','<div class="parkList"></div>');
@@ -272,19 +319,19 @@ click('choosePark',()=>{
  }
 });
 click('replays',()=>{prefs.replays=!prefs.replays;setup()});
-$$('#goals button').forEach(el=>el.onclick=()=>{prefs.to=Number(el.textContent);setup()});
+$$('#goals button').forEach(el=>el.onclick=()=>{prefs[prefs.mode==='last'?'series':'to']=Number(el.textContent);setup()});
 function ladder(){
  const n=run.level,id=run.order[n],boss=n===6;
  picks=[run.player,id];go('ladder');
  $('ladder').classList.toggle('boss',boss);
  $('ladder').style.setProperty('--venue',Field.homes[id].main);
  $('levelText').innerHTML=(boss?'Final boss':'Match '+(n+1)+' of 7')+' • <em>'+run.points+' pts</em> • '+Field.homes[id].name;
- $('levelRule').textContent=modes[prefs.mode][0]+(prefs.mode==='tour'?' • First to 5':prefs.to===1?' • 1 goal wins':' • First to '+prefs.to);
+ $('levelRule').textContent=modes[prefs.mode][0]+(prefs.mode==='last'?' • Best of '+prefs.series:prefs.mode==='tour'?' • First to 5':prefs.to===1?' • 1 goal wins':' • First to '+prefs.to);
  for(let k=0;k<2;k++){
-  const e=$(k?'theirHero':'yourHero'),i=picks[k],h=heroes[i];
+  const e=$(k?'theirHero':'yourHero'),i=picks[k],h=roster()[i];
   e.classList.toggle('longName',h.name.length>12);
   e.textContent='';e.appendChild(Art.thumb(i,k,k?1:3));
-  e.insertAdjacentHTML('beforeend','<div><b>'+(k?(boss?'Boss':'CPU'):'You')+'</b><strong>'+h.name+'</strong></div><small>'+(prefs.mayhem?h.power:'')+'</small>')
+  e.insertAdjacentHTML('beforeend','<div><b>'+(k?(boss?'Boss':'CPU'):'You')+'</b><strong>'+h.name+'</strong></div><small>'+(prefs[powersKey()]?h.power:'')+'</small>')
  }
  $('venueTip').textContent=run.rules.effects&&Mayhem.grounds[id]?groundTip(Mayhem.grounds[id]):'';
  const path=$('path');path.textContent='';
@@ -300,7 +347,21 @@ function ladder(){
  $('fight').innerHTML=icon(boss?'crown':'play')+(boss?'Beat the boss':'Kick off');
  icons();Announcer.pick(id)
 }
-function rules(){return {red:prefs.red,mode:prefs.mode,effects:prefs[stadiumKey()],mayhem:prefs.mayhem,to:prefs.to,ball:prefs.ball,replays:prefs.replays}}
+function rules(){
+ const {red,mode,tag,ko,double,mayhem,to,series,ball,second,replays}=prefs;
+ return normalize({red,mode,tag,ko,double,effects:prefs[stadiumKey()],supers:prefs[powersKey()],
+  mayhem,to:mode==='last'?(series+1)/2:to,ball,second,replays})
+}
+function remember(opt){
+ if(opt.mode==='last')prefs.series=opt.to*2-1;
+ else{
+  if(opt.mode!=='tour')prefs.to=opt.to;
+  if(opt.mode==='mayhem'){prefs.ball=opt.ball;prefs.second=opt.second}
+  prefs.double=opt.double;prefs.ko=opt.ko
+ }
+ prefs.mode=opt.mode;prefs.mayhem=opt.mayhem;prefs.tag=opt.tag;prefs.replays=opt.replays;
+ prefs[stadiumKey()]=!!opt.effects;prefs[powersKey()]=opt.supers
+}
 function startCup(){
  run.rules=rules();saveCup(run);ladder()
 }
@@ -414,7 +475,14 @@ function settings(){
  }
  click('done',match?pause:close)
 }
+function lastGuide(){
+ dialog('Last Puck Standing','<p>Take turns. Sink all five rivals in <em>either goal!</em><br>Your own pucks bounce back on your turn.</p>'+
+  '<p class="caption">One puck left? Get +25% power'+(prefs.supers?' and a full Super':'')+'!<br>Six turns with no KO? The goals start getting wider.</p>'+
+  '<div class="actions">'+button('superGuide',icon('zap')+'Supers')+button('done','Got it','cta')+'</div>');
+ click('superGuide',superGuide);click('done',close)
+}
 function help(){
+ if((match&&match.last)||page==='setup'&&prefs.mode==='last')return lastGuide();
  const steps=['Pick a puck','Pull back','Let go!'].map((line,i)=>{
   const x=i===2?97:70,y=i===2?63:78;
   return '<div><svg viewBox="0 0 190 130" aria-hidden="true"><rect height="130" width="190" fill="#1a9b61"/><path d="M145 0 V130 M120 27 H190 V103 H120 Z" stroke="#ffffff88" fill="none" stroke-width="3"/>'+
@@ -427,7 +495,7 @@ function help(){
    '</svg><strong>'+line+'</strong></div>'
  }).join('');
  dialog('How to play','<div class="howsteps">'+steps+'</div><p>Take turns. Hit the ball into the other goal!</p>'+
- '<p class="caption">Pull farther for more power. Slide back to cancel.<br>In Mayhem, tap your full super, then shoot!</p><div class="actions">'+button('guide',icon('sparkles')+'Balls')+button('superGuide',icon('zap')+'Supers')+button('gotIt','Got it','cta')+'</div>');
+ '<p class="caption">Pull farther for more power. Slide back to cancel.<br>'+(match&&match.ko?'Knock rivals into their goal. All five out? You score!':'Tap a full Super before shooting to use it!')+'</p><div class="actions">'+button('guide',icon('sparkles')+'Balls')+button('superGuide',icon('zap')+'Supers')+button('gotIt','Got it','cta')+'</div>');
  click('guide',ballGuide);click('superGuide',superGuide);click('gotIt',match?pause:close)
 }
 function ballGuide(){
@@ -435,26 +503,24 @@ function ballGuide(){
   '3… 2… 1… Boom! Every third shot blasts nearby pucks.',
   'The first rival sticks. The next bump pops them free!',
   'Each wall bounce hatches a runner. Up to three at once!',
-  'Bigger and heavier. Give it a full pull to bulldoze rivals!'];
+  'Plow through a line of rivals! Bounces less off walls.'];
  const guide=balls.map((b,i)=>'<div>'+ballImg(i)+'<span><strong>'+b.name+'</strong>'+(tips[i]||b.tip)+'</span></div>').join('');
  dialog('Ball guide','<div class="guide ballGuide">'+guide+'</div><div class="actions">'+button('superGuide',icon('zap')+'Supers')+button('done','Got it','cta')+'</div>');
  click('superGuide',superGuide);click('done',close)
 }
 function superGuide(){
- const guide=heroes.map(h=>'<div><span><strong>'+h.power+'</strong>'+h.tip+'</span></div>').join('');
- dialog('Super guide','<div class="guide superGuide">'+guide+'</div><div class="actions">'+button('guide',icon('sparkles')+'Balls')+button('done','Got it','cta')+'</div>');
+ const guide=roster().map(h=>'<div><span><strong>'+h.power+'</strong>'+h.tip+'</span></div>').join('');
+ dialog(prefs.mode==='last'?'Last Puck Supers':'Super guide','<div class="guide superGuide">'+guide+'</div><div class="actions">'+button('guide',prefs.mode==='last'?icon('target')+'Rules':icon('sparkles')+'Balls')+button('done','Got it','cta')+'</div>');
  $$('.superGuide div').forEach((el,i)=>{
   el.prepend(Art.thumb(i,i===1?1:0,0,true));el.setAttribute('aria-label',heroes[i].name+': '+el.textContent)
  });
- click('guide',ballGuide);click('done',close)
+ click('guide',prefs.mode==='last'?lastGuide:ballGuide);click('done',close)
 }
 function matchSetup(){
  const opt=match.opt;
  picks=match.squads[0].slice();first=1-opt.first;picker=opt.first;
  if(run){picks[0]=run.player;first=picker=0}
- if(opt.mode!=='tour'){prefs.to=opt.to;prefs.ball=opt.ball}
- prefs.mode=match.mode;prefs.mayhem=opt.mayhem;prefs.replays=opt.replays;
- prefs[stadiumKey()]=!!opt.effects;
+ remember(opt);
  Announcer.stop();Music.stopCrowd();go('setup');setup()
 }
 function playerSelect(){
@@ -464,12 +530,12 @@ function playerSelect(){
 function pause(){
  if(!match||match.phase==='win')return;
  const rule=Mayhem.grounds[match.venue];
- const tip=match.venue===3?'Score through a portal! +'+Mayhem.awards.portals.pts+' pts':rule&&groundTip(rule);
+ const tip=match.last?'Sink rivals in either goal!':match.venue===3?'Score through a portal! +'+Mayhem.awards.portals.pts+' pts':rule&&groundTip(rule);
  dialog('Paused','<div class="ground">'+modes[match.mode][0]+' • '+Field.homes[match.opt.host].name+(tip?' • '+tip:'')+'</div><div class="pauseGrid">'+button('resume',icon('play')+'Resume','cta')+
   button('restart',icon('rotate-ccw')+'Restart')+button('quit',icon('house')+'Home')+
   button('matchSetup',icon('gamepad-2')+'Match setup')+button('playerSelect',icon('users')+'Player select')+
   button('learn',icon('circle-help')+'How to play')+button('gear2',icon('settings')+'Settings')+'</div>'+
-  (match.opt.mayhem?'<p class="hint">'+heroes[match.hero].power+' • '+heroes[match.hero].tip+'</p>':''));
+  (match.opt.supers?'<p class="hint">'+match.captain().power+' • '+match.captain().tip+'</p>':''));
  click('resume',close);click('learn',help);click('gear2',settings);
  click('matchSetup',()=>ask('Match setup?',matchSetup));
  click('playerSelect',()=>ask('Player select?',playerSelect));
@@ -479,7 +545,7 @@ function ask(title,yes){
  dialog(title,'<p>The score will reset.</p><div class="actions">'+button('no','Go back')+button('yes','Yes','cta')+'</div>');
  click('no',pause);click('yes',yes)
 }
-click('how',help);click('gear',settings);click('pause',pause);click('ballInfo',ballGuide);
+click('how',help);click('gear',settings);click('pause',pause);click('ballInfo',()=>match.last?lastGuide():ballGuide());
 click('skipBtn',()=>{if(match)match.advance()});
 $('overlay').onclick=e=>{if(e.target===$('overlay'))close()};
 window.addEventListener('keydown',e=>{
@@ -505,13 +571,13 @@ function startTag(options){
  const bench=[-1,-1];
  const choosePartner=k=>{
   const choices=heroes.map((h,i)=>i).filter(i=>!options.picks.includes(i)&&!bench.includes(i));
-  dialog((solo?'Your':team(k))+' partner','<div class="partnerGrid"></div><div class="caption">Tap a teammate. Switch after a goal!</div>');
+  dialog((solo?'Your':team(k))+' partner','<div class="partnerGrid"></div><div class="caption">Tap a teammate. '+(options.to===1?'Then pick your starter!':options.mode==='last'?'Switch between rounds!':'Switch after a goal!')+'</div>');
   const grid=$('dialog').querySelector('.partnerGrid');
   for(const i of choices){
-   const h=heroes[i],b=document.createElement('button');
+   const h=roster()[i],b=document.createElement('button');
    b.className='partner '+side(k);
    b.appendChild(Art.thumb(i,k,0,true));
-   b.insertAdjacentHTML('beforeend','<strong>'+h.name+'</strong><small>'+h.power+'</small>');
+   b.insertAdjacentHTML('beforeend','<strong>'+h.name+'</strong><small>'+(options.supers?h.power:'')+'</small>');
    b.onclick=()=>{
     bench[k]=i;Announcer.pick(i);
     if(solo){
@@ -526,7 +592,7 @@ function startTag(options){
  choosePartner(solo?0:options.first)
 }
 function begin(options){
- if(options.mode==='tag')startTag(options);
+ if(options.tag)startTag(options);
  else start(options)
 }
 function tagChoice(){
@@ -538,12 +604,12 @@ function tagChoice(){
  }
  box.className=side(k);box.hidden=false;
  box.innerHTML='<h2>'+(solo?'Your':team(k))+' <em>'+(m.round?'next captain':'starter')+'</em></h2><div class="tagCards"></div>'+
-  '<div class="tagCharge">'+icon('zap')+(m.shields[k]?'Shield up!':'Shared Super • '+m.meters[k]+'%')+'</div>';
+  '<div class="tagCharge">'+(m.opt.supers?icon('zap')+(m.shields[k]?'Shield up!':'Shared Super • '+m.meters[k]+'%'):'Pick your captain!')+'</div>';
  m.squads.forEach((squad,i)=>{
-  const id=squad[k],h=heroes[id],b=document.createElement('button');
+  const id=squad[k],h=roster()[id],b=document.createElement('button');
   b.className='tagCard';b.id='sub'+i;
   b.appendChild(Art.thumb(id,k,m.opt.picks[k]===id?0:1));
-  b.insertAdjacentHTML('beforeend','<strong>'+h.name+'</strong><span>'+h.power+'</span><b>'+(!m.round?'Start':m.opt.picks[k]===id?'Stay in':'Tag in!')+'</b>');
+  b.insertAdjacentHTML('beforeend','<strong>'+h.name+'</strong><span>'+(m.opt.supers?h.power:'')+'</span><b>'+(!m.round?'Start':m.opt.picks[k]===id?'Stay in':'Tag in!')+'</b>');
   b.onclick=()=>{if(match===m&&m.tag(k,i))Announcer.pick(id)};
   box.querySelector('.tagCards').appendChild(b)
  });
@@ -566,7 +632,7 @@ function start(options){
   field.onFallback=()=>{resize();wake()}
  }
  match=new Match(options,event,kickoffs);show.clear();field.setMatch(match);
- $('powers').hidden=!options.mayhem;
+ $('powers').hidden=!match.opt.supers;
  $('powers').innerHTML=[0,1].map(k=>button('power'+k,icon('zap')+'<span></span><small><b></b></small>','power '+side(k))).join('');
  syncNames();
  for(const k of [0,1]){
@@ -578,18 +644,20 @@ function start(options){
   })
  }
  Music.scene('game');Music.fx('start');Announcer.kickoff();
- if(match.mode==='tag'&&match.opt.to===1){
-  match.ballType=match.ball.type=0;match.tagSide=match.turn;match.phaseTo('tag')
+ if(match.tagEnabled&&match.opt.to===1){
+  match.ballType=0;match.tagSide=match.turn;match.phaseTo('tag')
  }else match.kickoff();
  resize();wake()
 }
 function hud(){
- const m=match,k=m.turn,p=m.phase,h=heroes[m.hero],r=m.phase==='replay';
+ const m=match,k=m.turn,p=m.phase,h=m.captain(),r=m.phase==='replay';
  $('hud').hidden=r||p==='win'||p==='tag';$('skip').hidden=!r;
- $('score').textContent=m.score[0]+' : '+m.score[1];
+ if(p==='tag')return;
+ $('score').textContent=m.last?m.left(0)+' : '+m.left(1):m.score[0]+' : '+m.score[1];
  $('target').textContent=(solo?(run.level===6?'Boss':'Cup '+(run.level+1)+'/7')+' • ':'')+(m.clutch?'Next goal wins!':m.score.includes(m.opt.to-1)?'Match point!':'First to '+m.opt.to);
  $('ballInfo').hidden=p==='roll';
- $('ballInfo').innerHTML=(m.double?ballImg(1)+'+'+ballImg(2):ballImg(m.ballType)+(m.ballType===9?'Bubblegum':m.ballType===11?'Wrecking':balls[m.ballType].name))+icon('circle-help');
+ $('ballInfo').setAttribute('aria-label',m.last?'Last Puck rules':'Ball effects');
+ $('ballInfo').innerHTML=(m.last?icon('target')+' Pucks':m.double?ballImg(m.ballType)+'+'+ballImg(m.secondType):ballImg(m.ballType)+(m.ballType===9?'Bubblegum':m.ballType===11?'Wrecking':balls[m.ballType].name))+icon('circle-help');
  for(let i=0;i<2;i++){
   $(side(i)+'Name').classList.toggle('on',i===(p==='goal'?m.scorer:k));
   const b=$('power'+i),ready=m.canPower&&k===i,charged=!m.shields[i]&&m.meters[i]>=100;
@@ -597,17 +665,20 @@ function hud(){
   b.classList.toggle('armed',ready&&m.ready);b.classList.toggle('charged',charged);pressed(b,ready&&m.ready);
   b.querySelector('span').textContent=m.shields[i]?'Shield up!':ready?(m.ready?'Super on!':computerTurn()?'CPU ready!':'Tap super!'):charged?'Ready!':'Super '+m.meters[i]+'%';
   b.querySelector('b').style.width=(m.shields[i]?100:m.meters[i])+'%';
-  b.setAttribute('aria-label',team(i)+' '+heroes[m.opt.picks[i]].power+(m.shields[i]?' active':' '+m.meters[i]+'%'))
+  b.setAttribute('aria-label',team(i)+' '+m.captain(i).power+(m.shields[i]?' active':' '+m.meters[i]+'%'))
  }
- if(m.mode==='ko'){
-  const count=k=>m.pieces.filter(v=>!v.out&&v.team===k).length;
-  $('target').textContent=count(0)+' RED • '+$('target').textContent+' • '+count(1)+' BLUE'
+ if(m.last){
+  $('target').textContent='Rounds '+m.score.join(' – ')+' • Best of '+(m.opt.to*2-1)+(m.mouth>Mayhem.G?' • Wide goals!':'')
+ }else if(m.ko){
+  $('target').textContent=m.left(0)+' RED • '+$('target').textContent+' • '+m.left(1)+' BLUE'
  }
  const bar=$('ticker');bar.className=side(k);
  if(p==='aim'){
   const name=h.name+(h.name.endsWith('s')?'’ turn':'’s turn');
   bar.innerHTML=computerTurn()?'<b>CPU</b> • '+(m.ready?h.power:h.name+' is aiming'):m.ready?'<em>'+h.tip+'</em>':'<b>'+(solo?'You':team(k))+'</b> • '+(m.canPower?'Tap super!':m.round===1&&!m.played?'Pull back & release':name)
-  if(!m.played&&m.venue>=0&&!m.ready&&!computerTurn()){
+  if(m.last&&!m.ready&&!computerTurn()){
+   bar.innerHTML='<b>'+team(k)+'</b> • '+(m.finalPuck?'Last puck! +25% power':m.canPower?'Tap super!':'Sink rivals in either goal!')
+  }else if(!m.played&&m.venue>=0&&!m.ready&&!computerTurn()){
    bar.innerHTML='<b>'+team(k)+'</b> • <em>'+groundTip(Mayhem.grounds[m.venue])+'</em>'
   }
  }else if(p==='moving'&&m.shot.power>=0){
@@ -631,13 +702,22 @@ function event(name,q){
   return
  }
  if(name==='firstGoal'){hud();Music.fx('crush',.82);return}
- if(name==='ko'||name==='bomb'){Music.fx('stomp');hud();return}
+ if(name==='ko'||name==='bomb'){
+  Music.fx('stomp');hud();
+  if(name==='ko'&&m.shot.kos.length>=2){
+   Music.cheer('cheergoal');Announcer.say('shot')
+  }
+  return
+ }
+ if(name==='lastStand'||name==='widen'){Music.fx('ready');hud();return}
+ if(name==='iron'){Music.fx('iron',q.v/1450);return}
  if(name==='hatch'){Music.fx('chicken');return}
  if(name==='pop'||name==='stick'){Music.fx('hit',.72);return}
  if(name==='replayHit'){if(q.force)Music.fx('slowKick',q.force/1400);return}
  if(name==='replayGoal'){Music.fx('replayBoom',.9,q);return}
  if(name==='points'){
-  const key=q.key,a=Mayhem.awards[key];
+  const key=q.key,a=(m.last?Mayhem.survivalAwards:Mayhem.awards)[key];
+  if(!a||key==='rounds'||key==='duels')return;
   if(key==='hits'||key==='goals'||key==='banks'||m.shot.credit.goals)return;
   const badge=document.createElement('span');
   badge.className='awarded '+side(q.team);
@@ -652,6 +732,7 @@ function event(name,q){
   $('tagIn').hidden=true;
   if(q==='tag'){hud();tagChoice();return}
   if(q==='aim'||q==='win')cpu=null;
+  if(q==='aim')field.dirty=true;
   if(q==='roll')rollTick=-1;
   if(q==='reveal'){
    Music.fx('reveal');if(m.ballType<8)Music.fx('ball',.65,m.ballType);
@@ -661,7 +742,7 @@ function event(name,q){
    Music.scene(m.clutch?'clutch':'game');Music.fx(m.canPower&&!computerTurn()?'ready':'turn',.82,m.turn);
    if(m.lastAnnounce!==m.round){
     m.lastAnnounce=m.round;
-    if(m.clutch&&m.opt.to!==1)Announcer.say('sudden',true);
+    if(!m.last&&m.clutch&&m.opt.to!==1)Announcer.say('sudden',true);
 
    }
   }
@@ -669,7 +750,7 @@ function event(name,q){
    $$('.awarded').forEach(a=>a.remove());
    const n=m.opt.picks[m.scorer];Music.fx('goal');Music.fx('burst',1,n);Music.cheer('cheergoal');
    if(n===6)Music.fx('chicken');
-   Announcer.say(m.shot.rail&&m.scorer===m.turn?'bank':'goal',true)
+   Announcer.say(m.last?'over':m.shot.rail&&m.scorer===m.turn?'bank':'goal',true)
   }
   if(q==='replay')Music.fx('replay')
   if(q==='win'){$('medalToast').hidden=true;result()}
@@ -682,8 +763,8 @@ function event(name,q){
    field.rig.event('bigHit',q,m);show.event('bigHit',q,m);
    Music.fx('crush',Math.min(1,q.v/1680))
   }
-  if(name==='kick'&&m.ballType&&m.ballType<8&&m.shot.hit&&!m.shot.sound){
-   m.shot.sound=true;Music.fx('ball',.85,m.ballType)
+  if(name==='kick'&&q.type&&q.type<8&&m.shot.hit&&!m.shot.sound){
+   m.shot.sound=true;Music.fx('ball',.85,q.type)
   }
  }else if(name==='super'||name==='ready'){
   Music.fx(name,1,q);if(name==='super')hud()
@@ -720,11 +801,12 @@ function result(){
  Music.scene('menu');Music.fx('win');Music.cheer('cheerwin');Announcer.say(match.clutchFinish?'win':'over',true);
  w.hidden=false;w.className=side(k)+(solo?' cupResult':'')+(champ?' cupChamp':'');
  const high=stats[0].points===stats[1].points?-1:stats[0].points>stats[1].points?0:1;
- const badges={goals:'goal',shots:'target',saves:'shield',tackles:'zap',banks:'sparkles',portals:'orbit',hits:'circle-play'};
+ const badges={rounds:'trophy',kos:'target',combos:'zap',duels:'bolt',comebacks:'crown',blocks:'shield',goals:'goal',shots:'target',saves:'shield',tackles:'zap',banks:'sparkles',portals:'orbit',hits:'circle-play'};
  const hasPortal=stats.some(s=>s.portals>0);
- const rows=Object.keys(Mayhem.awards).filter(key=>key!=='portals'||hasPortal).map(key=>{
-  const a=Mayhem.awards[key];
-  return '<div class="statLine '+key+'" role="row"><strong role="cell">'+stats[0][key]+'</strong>'+
+ const awards=match.last?Mayhem.survivalAwards:Mayhem.awards;
+ const rows=Object.keys(awards).filter(key=>key!=='portals'||hasPortal).map(key=>{
+  const a=awards[key];
+  return '<div class="statLine '+(key==='rounds'?'goals':key)+'" role="row"><strong role="cell">'+stats[0][key]+'</strong>'+
    '<div role="rowheader">'+icon(badges[key])+a.title+'<small>+'+a.pts+'</small></div>'+
    '<strong role="cell">'+stats[1][key]+'</strong></div>'
  }).join('');
@@ -877,6 +959,11 @@ function tick(now){
  const age=field.rig.bigAge;
  const slow=!prefs.mild&&match.phase==='moving'?Math.max(0,Math.min(dt,.128-age)):0;
  match.update(dt-slow*.78);
+ if(match.phase==='moving'&&match.hasBall(11)){
+  let speed=0;
+  for(const p of match.pieces)if(p.type===11&&!p.out)speed=Math.max(speed,Math.hypot(p.vx,p.vy));
+  if(speed>190)Music.fx('rumble',Math.min(1,speed/1400))
+ }
  if(solo)cpuTick();
  if(match.phase==='roll'&&Math.floor(match.t*13)!==rollTick){
   rollTick=Math.floor(match.t*13);Music.fx('roll',match.t/1.13)

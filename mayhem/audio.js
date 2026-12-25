@@ -348,7 +348,7 @@
     syncDeck();applyMix();pump();
   }
 
-  var cooldowns = { wall: .067, hit: .044, kick: .054, ball: .22, roll: .045, tap: .045, near: .33, save: .3 };
+  var cooldowns = { iron: .074, rumble: .135, wall: .067, hit: .044, kick: .054, ball: .22, roll: .045, tap: .045, near: .33, save: .3 };
   function fx(name, strength, variant) {
     if(lite){lite.effect(name);return}
     if (!ac || paused || !enabled.sfx) return;
@@ -404,6 +404,13 @@
       case 'shoot': charge(0); sound('air', .22 + .15 * s, 1.32 - .44 * s); sound('leather', .38, 1.05); break;
       case 'wall': sound('disc', .20, .7 * wiggle); break;
       case 'hit': sound('disc', .26, 1.06 * wiggle); break;
+      // Layer the existing impact and air buffers on the effects bus.
+      case 'iron':
+        sound('disc', .45, .65 * wiggle); sound('disc', .19, 1.67, .012);
+        sound('leather', .44, .57); break;
+      case 'rumble':
+        sound('air', .17 * s, .44 + s * .29);
+        sound('disc', .15 * s, .19 + s * .15); break;
       case 'kick': sound('leather', .55, wiggle); sound('disc', .15, 1.35); break;
       case 'stomp': sound('growl', .29, .84); sound('boom', .37, .9); break;
       case 'crush':
