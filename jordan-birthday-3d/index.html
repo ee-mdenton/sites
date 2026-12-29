@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0716">
+<meta property="og:title" content="Taekwondinos: Jordan's Birthday Rift">
+<meta property="og:description" content="Press start, Jordan.">
+<title>Taekwondinos: Jordan's Birthday Rift</title>
+<link rel="preload" href="anton.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: Anton; src: url(anton.woff2) format('woff2'); font-display: block; }
+@font-face { font-family: 'Permanent Marker'; src: url(marker.woff2) format('woff2'); font-display: block; }
+@font-face { font-family: 'Barlow Condensed'; src: url(barlow.woff2) format('woff2'); font-weight: 800; font-style: italic; font-display: block; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+html, body { height: 100%; overflow: hidden; background: #07050f; touch-action: none; overscroll-behavior: none; }
+body { font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 800; font-style: italic; color: #fff; --ink: #07050f; }
+/* --u is 1% of the stage height, set from script, so the interface scales with the picture. */
+#stage { position: fixed; overflow: hidden; background: #07050f; --u: 4px; }
+canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.layer { position: absolute; inset: 0; pointer-events: none; }
+.hide { opacity: 0 !important; visibility: hidden; pointer-events: none !important; }
+.layer, #dialog, #go, #pads, .panel { transition: opacity .25s; }
+.head, #banner, #go, #end h1, #end h2, #trick, .press { font-family: Anton, Impact, sans-serif; font-weight: 400; font-style: normal; text-transform: uppercase; }
+
+/* title */
+#title { display: grid; justify-items: center; align-content: space-between; padding: calc(var(--u)*5) 0 calc(var(--u)*4.5); pointer-events: auto; cursor: pointer; }
+.logo { position: relative; text-align: center; display: grid; justify-items: center; transform: rotate(-1.5deg); animation: slam .5s cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes slam { from { transform: rotate(-9deg) scale(1.9); opacity: 0; } }
+.logo img { display: block; width: calc(var(--v)*108); height: auto; filter: drop-shadow(0 calc(var(--v)*1) calc(var(--v)*1.6) rgba(6,3,18,.75)); }
+.logo span { position: relative; z-index: 1; display: inline-block; margin-top: calc(var(--v)*-4.2); margin-left: 9%; padding: calc(var(--v)*.6) calc(var(--v)*4.5) calc(var(--v)*.9); font: 400 calc(var(--v)*5.6)/1.15 'Permanent Marker', cursive; background: var(--ink); color: #2fe0ff; clip-path: polygon(1.5% 12%, 99% 0, 97.5% 48%, 100% 92%, 40% 97%, 2% 100%, 3% 60%, 0 40%); }
+#load { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; gap: 12px; justify-items: center; background: #0d0a18; color: #fff; font: 400 20px Anton, Impact, sans-serif; letter-spacing: .14em; text-transform: uppercase; } #load u { display: block; width: min(56vw, 320px); height: 6px; background: rgba(255,255,255,.18); } #load i { display: block; width: 0; height: 100%; background: #ffc44d; transition: width .2s; }
+.press { font-size: calc(var(--u)*7.4); letter-spacing: .12em; color: #fff; -webkit-text-stroke: calc(var(--u)*1.5) var(--ink); paint-order: stroke fill; transform: skewX(-9deg); animation: flash 1s steps(2, jump-none) infinite; }
+@keyframes flash { 0% { opacity: 1; } 100% { opacity: .08; } }
+
+/* track card */
+#card { text-align: center; padding-top: calc(var(--u)*23); }
+#card small { display: block; font-size: calc(var(--u)*5.4); color: #ff8a1c; letter-spacing: .22em; }
+#card strong { display: block; font: 400 calc(var(--u)*13)/1.15 Anton, Impact, sans-serif; letter-spacing: .03em; min-height: 1.2em; color: #fff; transform: skewX(-9deg); }
+
+/* health */
+#hud { display: flex; justify-content: space-between; padding: calc(var(--u)*2.5) max(calc(var(--u)*4), env(safe-area-inset-right)) 0 max(calc(var(--u)*4), env(safe-area-inset-left)); }
+.panel { display: grid; grid-template-columns: calc(var(--u)*13.4) auto; align-items: center; height: calc(var(--u)*14); filter: drop-shadow(0 calc(var(--u)*.5) 0 rgba(7,5,15,.75)); }
+.panel canvas { position: relative; z-index: 1; grid-row: 1 / 3; width: calc(var(--u)*13.4); height: calc(var(--u)*13.4); clip-path: polygon(16% 0, 100% 0, 84% 100%, 0 100%); }
+.panel .n { display: flex; justify-content: space-between; align-items: baseline; gap: calc(var(--u)*3); margin-left: calc(var(--u)*-.2); padding: 0 calc(var(--u)*1.4) 0 calc(var(--u)*1.2); font-size: calc(var(--u)*5.6); letter-spacing: .02em; line-height: .95; text-shadow: 0 0 calc(var(--u)*1) var(--ink), 0 calc(var(--u)*.4) 0 var(--ink); }
+.panel .n em { font-style: inherit; color: var(--c); }
+.eq { display: flex; gap: calc(var(--u)*.4); height: calc(var(--u)*5); margin-left: calc(var(--u)*-2); padding: calc(var(--u)*.7) calc(var(--u)*1.2) calc(var(--u)*.7) calc(var(--u)*2.2); background: var(--ink); transform: skewX(-9deg); border-bottom: calc(var(--u)*.5) solid var(--c); }
+.eq i { width: calc(var(--u)*2.4); height: 100% !important; background: #2a2440; transition: background .2s; }
+#p1 { --c: #ff8a1c; } #p2 { --c: #8a86ff; }
+
+#go { position: absolute; right: max(calc(var(--u)*5), env(safe-area-inset-right)); top: 25%; font-size: calc(var(--u)*13); line-height: 1; color: #ffd02e; -webkit-text-stroke: calc(var(--u)*2) var(--ink); paint-order: stroke fill; animation: go .5s ease-in-out infinite alternate; display: flex; align-items: center; gap: calc(var(--u)*2.4); }
+#go::after { content: ''; width: calc(var(--u)*12); height: calc(var(--u)*11); background: #ff2f6e; clip-path: polygon(0 22%, 46% 22%, 40% 0, 100% 50%, 40% 100%, 46% 78%, 0 78%, 14% 50%); }
+@keyframes go { from { transform: skewX(-9deg); } to { transform: skewX(-9deg) translateX(calc(var(--u)*3)); opacity: .55; } }
+
+#dialog { position: absolute; left: 50%; bottom: calc(var(--u)*4); width: min(80%, calc(var(--u)*128)); transform: translateX(-50%); padding: calc(var(--u)*4.6) calc(var(--u)*6.5) calc(var(--u)*3.4); min-height: calc(var(--u)*20); }
+#dialog::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--c, #fff) calc(var(--u)*1.6), rgba(7,5,15,.93) 0); clip-path: polygon(2.2% 0, 100% 0, 97.8% 100%, 0 100%); }
+#dialog b { position: absolute; top: calc(var(--u)*-3.6); left: calc(var(--u)*6); font: 400 calc(var(--u)*5)/1.35 Anton, Impact, sans-serif; letter-spacing: .04em; padding: 0 calc(var(--u)*2.6); background: var(--c, #fff); color: var(--ink); transform: skewX(-9deg); }
+#dialog p { position: relative; font-size: calc(var(--u)*6.7); line-height: 1.08; letter-spacing: .005em; }
+#banner { display: grid; place-content: center; text-align: center; font-size: calc(var(--v)*17); line-height: 1; color: #ffd02e; -webkit-text-stroke: calc(var(--u)*2.4) var(--ink); paint-order: stroke fill; padding-bottom: calc(var(--u)*20); transform: skewX(-9deg) rotate(-2deg); }
+#banner small { font: italic 800 calc(var(--u)*7)/1.2 'Barlow Condensed', Impact, sans-serif; letter-spacing: .04em; color: #fff; -webkit-text-stroke-width: calc(var(--u)*1.4); }
+#hint { position: absolute; left: 0; right: 0; bottom: calc(var(--u)*6); text-align: center; font-size: calc(var(--u)*6); color: #fff; -webkit-text-stroke: calc(var(--u)*1.2) var(--ink); paint-order: stroke fill; }
+
+/* controls: small, white and see-through; each button's touch area is larger than its ring */
+#stick, .btn { position: absolute; border-radius: 50%; border: calc(var(--u)*.35) solid rgba(255,255,255,.32); background: rgba(255,255,255,.06); }
+#stick { width: calc(var(--u)*21); height: calc(var(--u)*21); left: max(calc(var(--u)*7), calc(env(safe-area-inset-left) + var(--u)*3)); bottom: calc(var(--u)*7); }
+#knob { position: absolute; left: 50%; top: 50%; width: 42%; height: 42%; margin: -21% 0 0 -21%; border-radius: 50%; background: rgba(255,255,255,.26); }
+.btn { pointer-events: auto; display: grid; place-items: center; width: calc(var(--u)*14); height: calc(var(--u)*14); font-size: calc(var(--u)*3.6); letter-spacing: .04em; color: rgba(255,255,255,.72); transition: background .12s; }
+.btn::after { content: ''; position: absolute; inset: calc(var(--u)*-3); border-radius: 50%; }
+.btn.on { background: rgba(255,255,255,.34); transform: scale(.94); }
+#atk { right: max(calc(var(--u)*23), calc(env(safe-area-inset-right) + var(--u)*20)); bottom: calc(var(--u)*7); }
+#jmp { right: max(calc(var(--u)*6), calc(env(safe-area-inset-right) + var(--u)*3)); bottom: calc(var(--u)*15); }
+
+/* the end */
+#end { text-align: center; }
+#end h1 { white-space: nowrap; font-size: calc(var(--v)*14.5); line-height: 1; padding-top: calc(var(--u)*3); color: #ffd02e; -webkit-text-stroke: calc(var(--u)*2.4) var(--ink); paint-order: stroke fill; transform: skewX(-9deg) rotate(-1deg); }
+#end h2 { position: absolute; left: 0; right: 0; bottom: calc(var(--u)*3); font-size: calc(var(--u)*11); line-height: 1; letter-spacing: .06em; -webkit-text-stroke: calc(var(--u)*2) var(--ink); paint-order: stroke fill; transform: skewX(-9deg); }
+#trick { position: absolute; left: 0; right: 0; top: 20%; font-size: calc(var(--v)*7.4); color: #2fe0ff; -webkit-text-stroke: calc(var(--u)*1.7) var(--ink); paint-order: stroke fill; transform: skewX(-9deg); }
+#score { position: absolute; left: max(calc(var(--u)*5), env(safe-area-inset-left)); bottom: calc(var(--u)*4); font-size: calc(var(--u)*8); line-height: 1; color: #ff8a1c; -webkit-text-stroke: calc(var(--u)*1.4) var(--ink); paint-order: stroke fill; }
+#again { position: absolute; right: max(calc(var(--u)*4), env(safe-area-inset-right)); bottom: calc(var(--u)*4); pointer-events: auto; font: inherit; font-size: calc(var(--u)*6.6); letter-spacing: .03em; color: var(--ink); background: #ffd02e; border: 0; clip-path: polygon(9% 0, 100% 0, 91% 100%, 0 100%); padding: calc(var(--u)*1.7) calc(var(--u)*5); cursor: pointer; }
+#fade { background: #07050f; transition: none; }
+#turn { position: fixed; inset: 0; display: none; place-content: center; justify-items: center; gap: 22px; text-align: center; background: #0d0a1c; font-size: 26px; line-height: 1.3; padding: 30px; z-index: 9; }
+#turn div { width: 62px; height: 108px; border: 6px solid #ffd02e; border-radius: 14px; animation: turn 2.2s ease-in-out infinite; }
+#turn p { font: 16px/1.5 system-ui, sans-serif; color: #cfc4f5; max-width: 300px; }
+@keyframes turn { 0%, 25% { transform: none; } 60%, 100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) { #turn { display: grid; } }
+@media (prefers-reduced-motion: reduce) { .press, #go { animation-duration: 3s; } }
+</style>
+</head>
+<body>
+<div id="load"><b>Loading</b><u><i></i></u></div>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="card" class="layer hide"><small>SIDE A · TRACK 1</small><strong></strong></div>
+  <div id="hud" class="layer hide">
+    <div class="panel" id="p1"><canvas width="128" height="128"></canvas><div class="n">JORDAN <em>0</em></div><div class="eq"></div></div>
+    <div class="panel hide" id="p2"><canvas width="128" height="128"></canvas><div class="n">DAN <em>0</em></div><div class="eq"></div></div>
+  </div>
+  <div id="go" class="hide">GO!</div>
+  <div id="banner" class="layer hide"></div>
+  <div id="hint" class="hide"></div>
+  <div id="pads" class="layer hide"><div id="stick"><div id="knob"></div></div><div class="btn" id="atk">ATTACK</div><div class="btn" id="jmp">JUMP</div></div>
+  <div id="dialog" class="hide"><b></b><p></p></div>
+  <div id="end" class="layer hide"><h1>Happy Birthday Jordan!</h1><div id="trick"></div><div id="score"></div><h2>The End</h2><button id="again">↺ Reset</button></div>
+  <div id="title" class="layer hide"><div class="logo"><img src="logo.webp" width="1280" height="510" alt="Taekwondinos"><span>Jordan's Birthday Rift</span></div><div class="press">Press Start</div></div>
+  <div id="fade" class="layer"></div>
+</div>
+<div id="turn"><div></div>Turn your phone sideways to play<p>If the screen doesn't rotate, switch off rotation lock.</p></div>
+<script src="game.js"></script>
+</body>
+</html>

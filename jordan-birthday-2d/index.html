@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0716">
+<meta property="og:title" content="Taekwondinos: Jordan's Birthday Rift">
+<meta property="og:description" content="Press start, Jordan.">
+<title>Taekwondinos: Jordan's Birthday Rift</title>
+<link rel="preload" href="bangers.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: Bangers; src: url(bangers.woff2) format('woff2'); font-display: block; }
+@font-face { font-family: 'Barlow Condensed'; src: url(barlow.woff2) format('woff2'); font-weight: 800; font-style: italic; font-display: block; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+html, body { height: 100%; overflow: hidden; background: #0b0716; touch-action: none; overscroll-behavior: none; }
+body { font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 800; font-style: italic; color: #fff; --ink: #0b0716; --gold: #ffd02e; }
+/* --u is 1% of the stage height, set from script, so the interface scales with the picture. */
+#stage { position: fixed; overflow: hidden; background: var(--ink); --u: 4px; --v: 4px; }
+canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.layer { position: absolute; inset: 0; pointer-events: none; }
+.hide { opacity: 0 !important; visibility: hidden; pointer-events: none !important; }
+.layer, #dialog, #go, #pads, .panel { transition: opacity .25s; }
+#hud, #banner, #go, #end h1, #end h2, #trick, #score, .press, #dialog b { font-family: Bangers, Impact, sans-serif; font-weight: 400; font-style: normal; letter-spacing: .03em; }
+
+/* loading */
+#load { display: grid; place-content: center; justify-items: center; gap: 18px; background: var(--ink); font-size: 22px; text-align: center; z-index: 5; }
+#load div { width: 220px; height: 12px; border: 2px solid #fff; padding: 2px; } #load i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .2s; }
+
+/* title */
+#title { pointer-events: auto; cursor: pointer; }
+#title img { position: absolute; left: 50%; top: calc(var(--u)*1.5); width: min(calc(var(--u)*104), 78%); max-height: 56%; object-fit: contain; animation: slam .5s cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes slam { from { transform: translateX(-50%) rotate(-7deg) scale(1.8); opacity: 0; } to { transform: translateX(-50%); } }
+.press { position: absolute; left: 0; right: 0; bottom: calc(var(--u)*4); text-align: center; font-size: calc(var(--u)*9.4); letter-spacing: .1em; text-indent: .1em; line-height: 1; color: #fff; -webkit-text-stroke: calc(var(--u)*1.7) var(--ink); paint-order: stroke fill; animation: flash 1s steps(2, jump-none) infinite; }
+@keyframes flash { 0% { opacity: 1; } 100% { opacity: .08; } }
+
+/* level card */
+#card { text-align: center; padding-top: calc(var(--u)*80); }
+#card strong { display: block; font: 400 calc(var(--u)*13)/1.1 Bangers, Impact, sans-serif; letter-spacing: .08em; min-height: 1.1em; color: #fff; }
+
+/* health */
+#hud { display: flex; justify-content: space-between; padding: calc(var(--u)*2.5) max(calc(var(--u)*4), env(safe-area-inset-right)) 0 max(calc(var(--u)*4), env(safe-area-inset-left)); }
+.panel { display: grid; grid-template-columns: calc(var(--u)*13) auto; align-items: center; height: calc(var(--u)*13); }
+.panel canvas { position: relative; z-index: 1; grid-row: 1 / 3; width: calc(var(--u)*13); height: calc(var(--u)*13); border: calc(var(--u)*.7) solid var(--ink); border-radius: 50%; box-shadow: 0 0 0 calc(var(--u)*.45) #fff; }
+.panel .n { display: flex; justify-content: space-between; align-items: baseline; gap: calc(var(--u)*3); padding: 0 calc(var(--u)*.8) 0 calc(var(--u)*1.8); font-size: calc(var(--u)*6); line-height: 1; -webkit-text-stroke: calc(var(--u)*1.1) var(--ink); paint-order: stroke fill; }
+.panel .n em { font-style: inherit; color: var(--gold); }
+.eq { display: flex; gap: calc(var(--u)*.35); height: calc(var(--u)*4.4); margin-left: calc(var(--u)*-1.5); padding: calc(var(--u)*.6) calc(var(--u)*.8) calc(var(--u)*.6) calc(var(--u)*3); background: var(--ink); border: calc(var(--u)*.45) solid #fff; transform: skewX(-12deg); }
+.eq i { width: calc(var(--u)*2.3); background: #3a2f5c; transition: background .2s; }
+
+#go { position: absolute; right: max(calc(var(--u)*5), env(safe-area-inset-right)); top: 24%; font-size: calc(var(--u)*16); line-height: 1; color: var(--gold); -webkit-text-stroke: calc(var(--u)*2) var(--ink); paint-order: stroke fill; animation: go .5s steps(2, jump-none) infinite; display: flex; align-items: center; gap: calc(var(--u)*2); }
+#go::after { content: ''; width: calc(var(--u)*12); height: calc(var(--u)*11); background: #ff2f5e; clip-path: polygon(0 26%, 48% 26%, 48% 0, 100% 50%, 48% 100%, 48% 74%, 0 74%); }
+@keyframes go { from { transform: none; } to { transform: translateX(calc(var(--u)*3)); opacity: .35; } }
+
+#dialog { position: absolute; left: 50%; bottom: calc(var(--u)*3.5); width: min(82%, calc(var(--u)*126)); transform: translateX(-50%); padding: calc(var(--u)*4.2) calc(var(--u)*5) calc(var(--u)*3); min-height: calc(var(--u)*19.5); background: #fff; color: var(--ink); border: calc(var(--u)*.8) solid var(--ink); border-radius: calc(var(--u)*3); }
+#dialog b { position: absolute; top: calc(var(--u)*-4.2); left: calc(var(--u)*4); font-size: calc(var(--u)*5.4); line-height: 1.3; padding: 0 calc(var(--u)*2.4); background: var(--c, #fff); border: calc(var(--u)*.7) solid var(--ink); border-radius: calc(var(--u)*1.6); transform: rotate(-1.5deg); }
+#dialog p { font-size: calc(var(--u)*6.6); line-height: 1.08; }
+#banner { display: grid; place-content: center; text-align: center; font-size: calc(var(--v)*20); line-height: 1; color: var(--gold); -webkit-text-stroke: calc(var(--u)*2.6) var(--ink); paint-order: stroke fill; padding-bottom: calc(var(--u)*24); }
+#banner div { animation: pop .3s cubic-bezier(.2,1.6,.4,1) both; } @keyframes pop { from { transform: scale(.3) rotate(-6deg); } }
+#banner small { font-size: calc(var(--u)*8); line-height: 1.2; color: #fff; -webkit-text-stroke-width: calc(var(--u)*1.6); }
+#hint { position: absolute; left: 0; right: 0; bottom: calc(var(--u)*5); text-align: center; font-size: calc(var(--u)*6); color: #fff; -webkit-text-stroke: calc(var(--u)*1.2) var(--ink); paint-order: stroke fill; }
+
+/* controls: small, white and see-through. The touch areas are larger than they look. */
+#stick, .btn { position: absolute; border-radius: 50%; color: rgba(255,255,255,.62); border: max(1.5px, calc(var(--v)*.45)) solid rgba(255,255,255,.34); background: rgba(255,255,255,.06); transition: background .12s, border-color .12s, opacity .12s; }
+#stick { width: calc(var(--v)*23); height: calc(var(--v)*23); left: max(calc(var(--v)*7), calc(env(safe-area-inset-left) + var(--v)*3)); bottom: calc(var(--v)*7); }
+#knob { position: absolute; left: 50%; top: 50%; width: 42%; height: 42%; margin: -21% 0 0 -21%; border-radius: 50%; background: rgba(255,255,255,.3); }
+#stick.on { border-color: rgba(255,255,255,.55); } #stick.on #knob { background: rgba(255,255,255,.5); }
+.btn { pointer-events: auto; display: grid; place-items: center; width: calc(var(--v)*15.5); height: calc(var(--v)*15.5); }
+.btn svg { width: 50%; height: 50%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.btn span { position: absolute; top: 100%; margin-top: calc(var(--v)*.3); font-size: max(10px, calc(var(--v)*3.6)); line-height: 1; letter-spacing: .04em; text-shadow: 0 0 3px rgba(11,7,22,.8); }
+.btn::before { content: ''; position: absolute; inset: calc(var(--v)*-4.5); border-radius: 50%; }
+.btn.on { background: rgba(255,255,255,.34); border-color: rgba(255,255,255,.75); }
+#atk { right: max(calc(var(--v)*24), calc(env(safe-area-inset-right) + var(--v)*21)); bottom: calc(var(--v)*8); }
+#jmp { right: max(calc(var(--v)*5), calc(env(safe-area-inset-right) + var(--v)*3)); bottom: calc(var(--v)*17); }
+
+/* the end */
+#end { text-align: center; }
+#end h1 { white-space: nowrap; font-size: calc(var(--v)*17); line-height: 1; padding-top: calc(var(--u)*2.5); color: var(--gold); -webkit-text-stroke: calc(var(--u)*2.6) var(--ink); paint-order: stroke fill; }
+#end h2 { position: absolute; left: 0; right: 0; bottom: calc(var(--u)*2.5); font-size: calc(var(--u)*13); line-height: 1; letter-spacing: .06em; -webkit-text-stroke: calc(var(--u)*2.2) var(--ink); paint-order: stroke fill; }
+#trick { position: absolute; left: 0; right: 0; top: 20%; font-size: calc(var(--v)*8.4); color: #6df0ff; -webkit-text-stroke: calc(var(--u)*1.8) var(--ink); paint-order: stroke fill; }
+#score { position: absolute; left: max(calc(var(--u)*5), env(safe-area-inset-left)); bottom: calc(var(--u)*4); font-size: calc(var(--u)*9); line-height: 1; color: var(--gold); -webkit-text-stroke: calc(var(--u)*1.6) var(--ink); paint-order: stroke fill; }
+#again { position: absolute; right: max(calc(var(--u)*4), env(safe-area-inset-right)); bottom: calc(var(--u)*3.5); pointer-events: auto; font: 400 calc(var(--u)*7)/1 Bangers, Impact, sans-serif; letter-spacing: .05em; color: var(--ink); background: var(--gold); border: calc(var(--u)*.8) solid var(--ink); border-radius: calc(var(--u)*2.4); padding: calc(var(--u)*2) calc(var(--u)*4); min-height: 40px; cursor: pointer; }
+#again:focus-visible { outline: 3px solid #fff; }
+#fade { background: var(--ink); transition: none; }
+#turn { position: fixed; inset: 0; display: none; place-content: center; justify-items: center; gap: 22px; text-align: center; background: #150e2c; font-size: 26px; line-height: 1.3; padding: 30px; z-index: 9; }
+#turn div { width: 62px; height: 108px; border: 6px solid var(--gold); border-radius: 14px; animation: turn 2.2s ease-in-out infinite; }
+#turn p { font: 16px/1.5 system-ui, sans-serif; color: #cfc4f5; max-width: 300px; }
+@keyframes turn { 0%, 25% { transform: none; } 60%, 100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) { #turn { display: grid; } }
+@media (prefers-reduced-motion: reduce) { .press, #go { animation-duration: 3s; } #title img, #banner div { animation: none; } #title img { transform: translateX(-50%); } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="card" class="layer hide"><strong></strong></div>
+  <div id="hud" class="layer hide">
+    <div class="panel" id="p1"><canvas width="160" height="160"></canvas><div class="n">JORDAN <em>0</em></div><div class="eq"></div></div>
+    <div class="panel hide" id="p2"><canvas width="160" height="160"></canvas><div class="n">DAN <em>0</em></div><div class="eq"></div></div>
+  </div>
+  <div id="go" class="hide">GO!</div>
+  <div id="banner" class="layer hide"></div>
+  <div id="hint" class="hide"></div>
+  <div id="pads" class="layer hide"><div id="stick"><div id="knob"></div></div>
+    <div class="btn" id="atk"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 6.8a5.2 5.2 0 0 1 5.2 5.2"/></svg><span>ATTACK</span></div>
+    <div class="btn" id="jmp"><svg viewBox="0 0 24 24"><path d="M5 12.5 12 5l7 7.500M12 5.500V19"/></svg><span>JUMP</span></div></div>
+  <div id="dialog" class="hide"><b></b><p></p></div>
+  <div id="end" class="layer hide"><h1>Happy Birthday Jordan!</h1><div id="trick"></div><div id="score"></div><h2>The End</h2><button id="again">↺ Reset</button></div>
+  <div id="title" class="layer hide"><img src="art/logo.webp" alt="Taekwondinos: Jordan's Birthday Rift"><div class="press">Press Start</div></div>
+  <div id="fade" class="layer"></div>
+  <div id="load" class="layer"><b>Loading</b><div><i></i></div></div>
+</div>
+<div id="turn"><div></div>Turn your phone sideways to play<p>If the screen doesn't rotate, switch off rotation lock.</p></div>
+<script src="game.js"></script>
+</body>
+</html>
