@@ -2,6 +2,9 @@ Turtles in Birthday Time
 Personal fan-made birthday greeting for Jordan. No commercial affiliation.
 TMNT and related characters belong to their respective owners.
 
+Character base models generated with Tripo Studio (https://www.tripo3d.ai/).
+Fitted, rigged, shaded and animated for this personal game in Blender and Three.js.
+
 The MIT License
 
 Copyright © 2010-2025 three.js authors
