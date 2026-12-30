@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#fffdf8">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./berry-180.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Donut Shop">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Donut Shop · World Tour</title>
   <meta name="robots" content="noindex,nofollow">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2088%2088%22%20fill%3D%22none%22%20stroke%3D%22%23161411%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%3E%3Cellipse%20cx%3D%2244%22%20cy%3D%2249%22%20rx%3D%2239%22%20ry%3D%2230%22%20fill%3D%22%23ffbc58%22%2F%3E%3Cellipse%20cx%3D%2244%22%20cy%3D%2240%22%20rx%3D%2239%22%20ry%3D%2230%22%20fill%3D%22%23ff5793%22%2F%3E%3Cellipse%20cx%3D%2244%22%20cy%3D%2240%22%20rx%3D%2213%22%20ry%3D%229%22%20fill%3D%22%23fff8e8%22%2F%3E%3Cpath%20d%3D%22m18%2031%205%204m12-15%206%201m15%203%205%204m8%2012-4%204M52%2057l5-2M29%2051l5%203%22%20stroke%3D%22white%22%20stroke-width%3D%225%22%2F%3E%3C%2Fsvg%3E">
@@ -13,6 +19,65 @@
   #loading strong{font:900 clamp(30px,8vw,44px)/1.3 Georgia,serif;letter-spacing:-.04em;margin:12px 0 6px}
   @media(prefers-reduced-motion:no-preference){#loading svg{animation:shopRoll 1.3s ease-in-out infinite alternate}@keyframes shopRoll{to{rotate:10deg;translate:0 -6px}}}
   </style>
+<style>
+/* The installer inherits the game's type and inks. Keep gameplay at its existing size. */
+#content #installGame{display:flex;align-items:center;justify-content:center;min-height:max(4.7rem,40px);width:100%;background:var(--honey);font-size:1.78rem;gap:.83rem}
+#installGame svg,#installPanel button svg{height:2.28rem;width:2.28rem;flex:none}
+#content .onShift #installGame{width:85.5%;margin:.03rem auto 1.52rem;min-height:max(4.8rem,40px)}
+.initial .onShift .chooseLook{margin-top:.63rem;height:18%;min-height:8.7rem;gap:.84rem}
+.side .initial .onShift .chooseLook,.compact .initial .onShift .chooseLook{height:19%;gap:.7rem;min-height:7.62rem}
+.side #content .onShift #installGame{width:84%;margin-bottom:1.1rem;font-size:max(1.61rem,12px);min-height:max(4.35rem,38px)}
+.side .initial .onShift .choiceArt{min-height:36px}
+.side .initial .onShift .chooseLook{min-height:max(7.62rem,60px)}
+#installPanel{--paperEdge:#181511;max-width:min(calc(var(--spaceW) - 2.6rem),39rem);max-height:calc(var(--spaceH) - 3.4rem);height:fit-content;
+  background:var(--board);width:calc(var(--W) - 2.6rem);border:.23rem solid var(--ink);border-radius:1.62rem;box-shadow:0 .55rem var(--ink);
+  overscroll-behavior:contain;overflow-y:auto;touch-action:pan-y;scrollbar-width:thin}
+#installPanel .bar{justify-content:space-between;padding:0 .52rem 0 1.67rem;background:var(--butter);height:5.6rem}
+#installPanel .bar h2{font-size:2.55rem;padding-left:0}
+#closeInstall{width:4.7rem;height:100%}
+#installPanel button{min-height:4.5rem}
+#installPanel .phoneSetup{display:flex;flex-direction:column;gap:1.37rem;line-height:1.34;padding:1.6rem 1.95rem 2.2rem}
+#installPanel :is(p,li){font:600 1.66rem/1.35 var(--text)}
+#installPanel strong,#installPanel h3{font-family:var(--big);font-weight:400;line-height:1.13}
+#installPanel h3{font-size:2.15rem;margin-bottom:.74rem}
+#installPanel .appTag{display:flex;align-items:center;gap:1.35rem}
+#installPanel .appTag img{border:.21rem solid var(--ink);box-shadow:.12rem .24rem var(--ink);border-radius:1.5rem;width:6.6rem;height:6.6rem;rotate:-5deg}
+#installPanel .appTag strong{font-size:3.45rem;letter-spacing:-.095rem;display:block}
+#installPanel .appTag small{font:900 1.54rem/1 var(--heavy);letter-spacing:.08em;text-transform:uppercase}
+#installPanel .checkered{position:static;flex:none;width:calc(100% + 3.9rem);margin:.29rem -1.95rem 0;height:1.14rem}
+#offlineBox{display:flex;flex-direction:column;gap:.6rem}
+#offlineBox b{font:900 1.97rem/1.24 var(--heavy)}
+#offlineBox.packed b{color:#086449}
+#offlineBox.packed b::before{content:"✓ ";font:bold 1.9rem system-ui}
+#offlineBox.failed b{color:#a32b1a}
+#offlineMeter{appearance:none;-webkit-appearance:none;display:block;width:100%;height:1.18rem;overflow:hidden;border:.18rem solid var(--ink);border-radius:1rem;background:#fff;color:#119b69;accent-color:#119b69}
+#offlineMeter::-webkit-progress-bar{background:#fff}
+#offlineMeter::-webkit-progress-value{background:#22c692}
+#offlineMeter::-moz-progress-bar{background:#22c692}
+#installPanel ol{list-style:none;counter-reset:phone;display:flex;flex-direction:column;gap:.81rem}
+#installPanel li{position:relative;padding:.05rem 0 0 3.42rem;min-height:2.6rem}
+#installPanel li:before{counter-increment:phone;content:counter(phone);position:absolute;inset:0 auto auto 0;border:.16rem solid var(--ink);background:var(--honey);width:2.62rem;height:2.62rem;border-radius:99px;display:grid;place-items:center;font:400 1.72rem/1 var(--big)}
+#installPanel li .shareStep{white-space:nowrap}
+#installPanel li svg{display:inline-block;height:1.92rem;width:1.92rem;vertical-align:-.3rem}
+#installPanel .plain{width:100%;font-size:1.84rem;min-height:max(4.95rem,42px);font-weight:900}
+#installPanel :is(#addToHome,#packGame,#newRelease,#restoreShift){background:var(--honey)}
+#openBrowser .plain{margin-top:1rem}
+#installPanel :is(#installNotice,#shiftInfo){font-size:1.51rem;font-weight:700}
+#installPanel :is(#moveShift,#shiftInfo):empty{display:none}
+#moveShift{border-top:.15rem dashed #30271989}
+#moveShift summary{font-weight:900;cursor:pointer;padding:1rem .13rem .24rem;min-height:3.8rem}
+#moveShift details> :not(summary){margin-top:.98rem}
+#installPanel textarea{border:.18rem solid var(--ink);border-radius:.73rem;padding:.65rem;width:100%;resize:none;font:16px/1.2 var(--text);
+  background:white;color:var(--ink);user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;touch-action:auto}
+#moveShift label{display:block;font-weight:900}
+#installPanel #finishInstall{background:var(--ink);color:white;box-shadow:none}
+@media(max-height:530px){
+ #installPanel .phoneSetup{gap:1rem;padding-top:1.15rem}
+ #installPanel .appTag{display:none}
+ #installPanel .checkered{display:none}
+ #installPanel .bar{height:5rem}
+}
+</style>
 </head>
 <body>
 <div id="loading" role="status"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88" fill="none" stroke="#161411" stroke-width="3" stroke-linecap="round"><ellipse cx="44" cy="49" rx="39" ry="30" fill="#ffbc58"/><ellipse cx="44" cy="40" rx="39" ry="30" fill="#ff5793"/><ellipse cx="44" cy="40" rx="13" ry="9" fill="#fff8e8"/><path d="m18 31 5 4m12-15 6 1m15 3 5 4m8 12-4 4M52 57l5-2M29 51l5 3" stroke="white" stroke-width="5"/></svg><strong>Donut Shop</strong><span>Loading the truck…</span>
@@ -6780,5 +6845,351 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
+<script data-build="d9069c3121c3e067">
+// Loaded after the game in the hosted edition only. Opening or closing
+// the install sheet never navigates away from a ticket or a receipt.
+(()=>{
+  'use strict';
+  const build=document.currentScript.dataset.build;
+  const channel='donut-shop-offline',saveKey='donut-shop.road.9',keepKey='donut-shop.offline';
+  const $=s=>document.querySelector(s),content=$('#content');
+  const page=new URL(location.href),direct=page.searchParams.get('install')==='1';
+  const launched=page.searchParams.get('app')==='1';
+  const standalone=matchMedia('(display-mode: standalone)');
+  const inApp=()=>standalone.matches||navigator.standalone===true;
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const android=/Android/.test(navigator.userAgent);
+  const appBrowser=/; wv\)|FBAN|FBAV|Instagram|TikTok|ChatGPT|Line\//i.test(navigator.userAgent);
+  if(direct){
+    page.searchParams.delete('install');
+    try{history.replaceState(history.state,'',page.href)}catch{}
+  }
+  const symbols={
+    download:'M12 2v13m-5-5 5 5 5-5M3 14v5q0 2 2 2h14q2 0 2-2v-5',
+    check:'M3 12l6 6L21 5',
+    close:'M5 5l14 14M5 19 19 5',
+    share:'M12 15V2M8 6l4-4 4 4M7 9H4v13h16V9h-3',
+    phone:'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2ZM11 18h2'
+  };
+  const icon=key=>`<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="${symbols[key]}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  let pending=null,installed=false,asked=false,prompting=false,hadSetup=false,want=inApp()||launched;
+  try{want=want||localStorage.getItem(keepKey)==='yes'}catch{}
+  let worker=null,registration=null,fraction=0,checking=false,autoOpen=inApp()&&!direct;
+  let state='checking',core=false,count=0,total=10,problem='',queued=false,old=false,watch;
+  const full=()=>core&&count===total;
+  const saving=()=>state==='saving'||(want&&state==='checking');
+  const opened=()=>installed||inApp();
+  const visible=()=>$('#installPanel')?.open;
+  const root=new URL('./',location.href).href;
+  const scopeOK=w=>w?.scriptURL===root+'sw.js';
+  const supported=window.isSecureContext&&'serviceWorker' in navigator&&'caches' in window;
+  const readyText=()=>full()?'Ready offline':state==='failed'?'Finish offline setup':saving()?'Saving for offline play…':core?'Game saved on this device':'Play offline';
+  function redraw(){
+    const button=$('#installGame');
+    if(button){
+      const label=old?'Update available':opened()?readyText():saving()?'Saving offline · '+count+'/'+total:'Install & play offline';
+      if(button.dataset.text!==label){
+        button.innerHTML=icon(full()&&opened()?'check':'download')+'<span>'+label+'</span>';
+        button.dataset.text=label;
+      }
+    }
+    if(!visible())return;
+    const no=state==='unsupported',failed=state==='failed',canPrompt=!!pending&&!opened()&&!prompting&&!no;
+    const done=full(),starting=saving();
+    $('#installTitle').textContent=opened()?'Offline play':'Install Donut Shop';
+    $('#deviceHelp').hidden=opened()||canPrompt||prompting;
+    $('#installSteps').hidden=no||appBrowser;
+    $('#openBrowser').hidden=!no&&!appBrowser;
+    $('#addToHome').hidden=!canPrompt;
+    $('#packGame').hidden=no||done||starting||(!failed&&canPrompt);
+    $('#packGame').textContent=failed?'Try again':'Save for offline play';
+    $('#offlineMeter').max=100;
+    $('#offlineMeter').value=done?100:Math.floor(100*fraction);
+    $('#offlineMeter').hidden=no;
+    $('#offlineBox').classList.toggle('packed',done);
+    $('#offlineBox').classList.toggle('failed',failed||no);
+    let heading,detail;
+    if(no){
+      heading='Open in a browser';
+      detail='This viewer can’t keep an offline copy.';
+    }else if(done){
+      heading='Ready offline';
+      detail='All 50 levels and 10 songs are saved here.';
+    }else if(failed){
+      heading=core?'50 levels ready · '+count+' of '+total+' songs':'Setup paused';
+      detail=problem==='space'?'Free up some phone storage, then try again.':
+        'Go online and try again. Saved files will stay here.';
+    }else if(starting){
+      heading=core?'Saving songs · '+count+' of '+total:'Saving the game…';
+      detail='Stay online until you see “Ready offline”. You can play while it saves.';
+    }else{
+      heading=core?'50 levels saved':'50 levels · 10 songs';
+      detail='All 50 levels and 10 songs use about 31 MB of storage.';
+    }
+    $('#prepareStatus').textContent=heading;
+    $('#prepareDetail').textContent=detail;
+    $('#newRelease').hidden=!old;
+    $('#installNotice').hidden=no||(appBrowser&&!canPrompt&&!opened());
+    $('#installNotice').textContent=inApp()?'Progress saves on this device.':
+      installed?'Icon added. Open Donut Shop from your Home Screen once while online.':
+      prompting?'Confirm in the browser to add the icon.':
+      asked?'You can also install from your browser menu.':
+      'Open the new icon once while online to finish setup.';
+    $('#finishInstall').textContent=done||!starting?'Back to game':'Play while saving';
+  }
+  function attach(){
+    const target=$('#sheet.initial .onShift')||$('#sheet.help .settings');
+    if(!target||target.querySelector('#installGame'))return;
+    const b=document.createElement('button');
+    b.id='installGame';b.type='button';b.className='plain';
+    b.setAttribute('aria-haspopup','dialog');
+    b.onclick=()=>{open();if(!opened()&&(!full()||pending))install();else if(!full())begin()};
+    if(target.classList.contains('settings'))target.prepend(b);
+    else target.append(b);
+    redraw();
+  }
+  function instructions(){
+    if(ios)return `<li>In <b>Safari</b>, tap <span class="shareStep"><b>Share</b> ${icon('share')}.</span></li>
+      <li>Choose <b>Add to Home Screen</b>. Keep <b>Open as Web App</b> on if shown, then tap <b>Add</b>.</li>`;
+    if(android)return `<li>In <b>Chrome</b>, open the <b>⋮</b> menu.</li>
+      <li>Tap <b>Install and create shortcut</b> or <b>Add to Home screen</b>, then <b>Install</b>.</li>`;
+    return `<li>Open the browser menu or use the install icon in the address bar.</li><li>Choose <b>Install Donut Shop</b> or <b>Add to Home Screen</b>.</li>`;
+  }
+  function open(){
+    if(visible())return;
+    const panel=document.createElement('dialog');
+    panel.id='installPanel';
+    panel.setAttribute('aria-labelledby','installTitle');
+    panel.innerHTML=`<header class="bar">
+      <h2 id="installTitle" tabindex="-1" autofocus>Install Donut Shop</h2>
+      <button id="closeInstall" aria-label="Close">${icon('close')}</button></header>
+      <div class="phoneSetup">
+        <div class="appTag"><img src="./berry-180.png" width="72" height="72" alt=""><span><strong>Donut Shop</strong><small>World Tour</small></span></div>
+        <div class="checkered"></div>
+        <div id="offlineBox">
+          <b id="prepareStatus" role="status"></b>
+          <progress id="offlineMeter" aria-label="Offline download" max="11" value="0"></progress>
+          <p id="prepareDetail"></p>
+        </div>
+        <button id="addToHome" class="plain">${icon('download')} Install &amp; play offline</button>
+        <section id="deviceHelp">
+          <div id="installSteps"><h3>Home Screen icon</h3><ol>${instructions()}</ol></div>
+          <div id="openBrowser"><p>Use the browser menu to open this page in <b>${ios?'Safari':'Chrome'}</b>, or copy the link and open it there.</p>
+            <button id="copyGameURL" class="plain">Copy game link</button>
+            <textarea id="copyManual" aria-label="Game address" rows="2" readonly hidden></textarea></div>
+        </section>
+        <p id="installNotice"></p>
+        <button class="plain" id="packGame">Save for offline play</button>
+        <button class="plain" id="newRelease" hidden>Load the updated game</button>
+        <div id="moveShift"></div>
+        <button id="finishInstall" class="plain">Back to game</button>
+      </div>`;
+    document.body.append(panel);
+    $('#closeInstall').onclick=$('#finishInstall').onclick=()=>panel.close();
+    $('#newRelease').onclick=()=>location.reload();
+    $('#addToHome').onclick=install;
+    $('#packGame').onclick=begin;
+    $('#copyGameURL').onclick=async()=>{
+      const url=root+'?install=1';
+      try{await navigator.clipboard.writeText(url);$('#copyGameURL').textContent='Game link copied'}
+      catch{
+        const box=$('#copyManual');if(!box)return;
+        box.value=url;box.hidden=false;box.focus();box.select();box.setSelectionRange(0,url.length);
+      }
+    };
+    panel.addEventListener('keydown',e=>e.stopPropagation());
+    panel.onclose=()=>panel.remove();
+    handoff($('#moveShift'));
+    panel.showModal();redraw();
+    if(worker&&!saving()&&state!=='failed')message('status');
+  }
+  function remember(){
+    want=true;
+    try{localStorage.setItem(keepKey,'yes')}catch{}
+  }
+  function begin(){
+    if(!supported||state==='unsupported')return;
+    remember();
+    if(!full()){
+      queued=true;state='checking';problem='';
+      if(worker)message('save');else connect();
+    }
+    redraw();
+  }
+  function install(){
+    if(prompting)return;
+    if(!pending||opened()){begin();return}
+    const prompt=pending;pending=null;prompting=true;
+    // Invoke the browser synchronously within the original touch or click.
+    try{
+      const request=prompt.prompt();
+      Promise.resolve(prompt.userChoice||request).then(result=>{
+        if(result?.outcome==='accepted'){installed=true;begin()}
+        else asked=true;
+      }).catch(()=>{asked=true}).finally(()=>{prompting=false;redraw()});
+    }catch{prompting=false;asked=true;redraw()}
+    redraw();
+  }
+  function failure(reason='network'){
+    queued=false;state=reason==='unsupported'?'unsupported':'failed';problem=reason;redraw();
+  }
+  function guard(){
+    clearTimeout(watch);
+    watch=setTimeout(()=>{if(!full()){checking=false;failure()}},72000);
+  }
+  function message(action){
+    if(!worker)return;
+    try{
+      worker.postMessage({channel,action});
+      if(action==='save')queued=false;
+      guard();
+    }catch{worker=null;failure()}
+  }
+  function adopt(w){
+    if(!scopeOK(w)||w.state!=='activated')return;
+    if(worker===w)return;
+    worker=w;checking=false;
+    message(queued?'save':'status');
+  }
+  function track(w){
+    if(!scopeOK(w))return;
+    w.addEventListener('statechange',()=>{
+      if(w.state==='activated')adopt(w);
+      if(w.state==='redundant'&&!worker){
+        checking=false;failure();
+      }
+    });
+    adopt(w);
+  }
+  async function connect(){
+    if(!supported){failure('unsupported');return}
+    if(checking)return;
+    checking=true;guard();
+    // A cached launch can check its saved files even if an update check stalls.
+    adopt(navigator.serviceWorker.controller);
+    try{
+      registration=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
+      registration.addEventListener('updatefound',()=>track(registration.installing));
+      track(registration.installing||registration.waiting);
+      track(registration.active);
+      navigator.serviceWorker.ready.then(reg=>adopt(reg.active)).catch(()=>{});
+    }catch{
+      checking=false;
+      try{adopt((await navigator.serviceWorker.getRegistration(root))?.active)}catch{}
+      if(!worker)failure();
+    }
+  }
+  function receive(e){
+    const m=e.data;
+    if(!scopeOK(e.source)||m?.channel!==channel||!Number.isInteger(m.saved)||m.total!==10)return;
+    if(worker&&e.source!==worker)return;
+    clearTimeout(watch);
+    core=!!m.game;count=m.saved;total=m.total;old=m.version!==build;
+    fraction=m.size?m.bytes/m.size:0;
+    problem=m.why;state=m.phase;
+    if(full())state='done';
+    if(!hadSetup){
+      hadSetup=true;
+      if(autoOpen&&!full()&&!visible())open();
+      autoOpen=false;
+    }
+    if(want&&!full()&&state==='idle'){begin();return}
+    if(state==='saving')guard();
+    redraw();
+  }
+  window.addEventListener('beforeinstallprompt',e=>{
+    if(opened()||!supported)return;
+    e.preventDefault();pending=e;asked=false;redraw();
+  });
+  window.addEventListener('appinstalled',()=>{
+    installed=true;pending=null;prompting=false;
+    begin();
+  });
+  standalone.addEventListener?.('change',()=>{if(inApp())begin();redraw()});
+  if(supported){
+    navigator.serviceWorker.addEventListener('message',receive);
+    navigator.serviceWorker.addEventListener('controllerchange',()=>adopt(navigator.serviceWorker.controller));
+    window.addEventListener('online',()=>{if(!worker)connect();else if(want&&!full())begin()});
+    document.addEventListener('visibilitychange',()=>{
+      if(!document.hidden&&worker)message('status');
+    });
+  }
+  // The existing router replaces the sheet's children as a single operation.
+  new MutationObserver(attach).observe(content,{childList:true});
+  attach();connect();
+  if(direct)open();
+
+  // A Home Screen app can have its own local storage, particularly on iPhone.
+  // The player deliberately copies just this game's save. No clipboard reads,
+  // shared cookies, accounts, remote uploads or overwrites of a played profile.
+  function handoff(slot){
+    let current;
+    const read=()=>JSON.parse(localStorage.getItem(saveKey)||'null');
+    try{current=read()}catch{return}
+    const played=d=>!!(Object.keys(d?.records||{}).length||d?.session?.actions?.length||d?.session?.spare||d?.receipt);
+    const canCopy=!!current?.owner;
+    const empty=!played(current);
+    const details=document.createElement('details');
+    slot.append(details);
+    details.innerHTML=`<summary>${canCopy?'Move your progress':'Already playing? Bring your progress'}</summary>
+      <p>${canCopy?'If the icon opens a new game, copy your progress here. Open the icon and paste it there before playing.':'In your original browser, open Pause, tap the offline button and copy your progress. Paste the code below.'}</p>
+      ${canCopy?'<button class="plain" id="copyShift">Copy progress</button>':''}
+      <textarea id="transferText" readonly hidden aria-label="Your progress code" rows="2"></textarea>
+      ${empty?'<label for="shiftCode">Paste progress</label><textarea id="shiftCode" rows="2" placeholder="Paste your Donut Shop code" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="400000"></textarea>':''}
+      <p id="shiftInfo" role="status"></p>
+      <button class="plain" hidden id="restoreShift">Use this progress</button>`;
+    const info=$('#shiftInfo'),apply=$('#restoreShift');
+    if(canCopy)$('#copyShift').onclick=async()=>{
+      const out=$('#transferText');
+      const raw=new TextEncoder().encode(JSON.stringify(current));
+      let data='';
+      for(let i=0;i<raw.length;i+=8192)data+=String.fromCharCode(...raw.subarray(i,i+8192));
+      out.value='DonutShop1.'+btoa(data);
+      try{
+        await navigator.clipboard.writeText(out.value);
+        info.textContent='Copied. Paste this into the new game before your first move.';
+      }catch{
+        out.hidden=false;out.focus();out.select();out.setSelectionRange(0,out.value.length);
+        info.textContent='Select all and copy this code.';
+      }
+    };
+    if(!empty)return;
+    const input=$('#shiftCode');
+    let next;
+    function valid(raw){
+      if(!raw.startsWith('DonutShop1.')||raw.length>400000)throw Error();
+      const bytes=Uint8Array.from(atob(raw.slice(11)),v=>v.charCodeAt(0));
+      const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes),(k,v)=>{
+        if(['__proto__','prototype','constructor'].includes(k)||/[<>"\\]/.test(k))throw Error();
+        if(typeof v==='string'&&(/[<>"\\]/.test(v)||v.length>2048))throw Error();
+        if(typeof v==='number'&&!Number.isFinite(v))throw Error();
+        return v;
+      });
+      if(!['pip','mika'].includes(data.owner)||!Number.isInteger(data.level)||data.level<0||data.level>49||
+        !['line','full'].includes(data.art)||!data.records||Array.isArray(data.records)||typeof data.records!=='object'||
+        !data.menu||!data.store||!Array.isArray(data.clips)||data.clips.length>50||
+        (data.session&&(!Array.isArray(data.session.actions)||data.session.actions.length>5000)))throw Error();
+      return data;
+    }
+    input.oninput=()=>{
+      next=null;apply.hidden=true;
+      if(!input.value.trim()){info.textContent='';return}
+      try{
+        next=valid(input.value.trim());
+        info.textContent='Level '+(next.level+1)+' · '+Object.keys(next.records).length+' of 50 complete';
+        apply.hidden=false;
+      }catch{info.textContent='Copy the whole progress code and try again.'}
+    };
+    apply.onclick=()=>{
+      if(!next)return;
+      try{
+        if(played(read())){info.textContent='This device already has a shift in progress.';return}
+        localStorage.setItem(saveKey,JSON.stringify(next));
+        location.reload();
+      }catch{info.textContent='Couldn’t save progress on this device.'}
+    };
+  }
+})();
+</script>
 </body>
 </html>
