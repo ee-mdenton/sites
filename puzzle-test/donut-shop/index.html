@@ -1827,6 +1827,106 @@ html.compact:not(.side) .winSign .tourComplete{font-size:3.09rem}
  #reveal:not(.holding)>.grip{transition:left .21s ease-out}
 }
 </style>
+  <style>
+/* A record sleeve uses the neighborhood's existing artwork in either print. */
+.rIcon{width:2.3rem;height:2.3rem;fill:currentColor;flex:none}
+.tuner{width:100%;background:var(--ticket);border:.2rem solid var(--ink);border-radius:.96rem;flex:none;box-shadow:.05rem .27rem var(--ink);overflow:hidden}
+#content #openRadio{display:flex;justify-content:flex-start;gap:1.33rem;text-align:left;width:100%;padding:.95rem 1.2rem .63rem}
+#openRadio b,#openRadio small{display:block}
+#openRadio b{font:400 2.21rem/1.04 var(--big)}
+#openRadio small{font:700 1.52rem/1.25 var(--text);margin-top:.31rem}
+#openRadio .icon{margin-left:auto;width:1.84rem;height:1.84rem}
+.miniDisc,.lp{position:relative;aspect-ratio:1;border-radius:50%;border:.18rem solid var(--ink);
+ background:radial-gradient(circle,var(--ticket) 0 5%,var(--ink) 5.8% 7.1%,var(--album) 8% 35%,#161411 36% 40%,transparent 40.8%),
+ conic-gradient(from -40deg,#1a1918 0 12deg,#57534e 16deg 25deg,#201c1a 28deg 38deg,#55504a 43deg 47deg,#181715 59deg 192deg,#514d48 197deg 208deg,#211d19 211deg 221deg,#504b45 225deg 228deg,#191817 237deg)}
+.miniDisc{width:4.33rem;flex:none}
+.playing .miniDisc,#radioPlayer[data-state=playing] .lp{animation:grooveSpin 6.6s linear infinite}
+@keyframes grooveSpin{to{transform:rotate(1turn)}}
+#sheet #music.off,#sheet #audio.off{background:#edece8}
+#sheet #music.off .rIcon{opacity:.42}
+#sheet .soundButtons>button{flex:1;min-width:0;padding-inline:.5rem}
+#sheet .soundButtons{align-items:stretch}
+#sheet .soundButtons .rIcon{width:2.05rem;height:2.05rem}
+#sheet .settings #routeBtn{min-height:4.4rem}
+#radioPlayer{overflow:hidden;background:var(--board)}
+#radioPlayer .bar{background:var(--paper-top)}
+#closeRadio{width:4.8rem;height:100%}
+#closeRadio svg{height:2.6rem;width:2.6rem}
+.radioPage{display:grid;grid-template-rows:auto minmax(0,1fr);height:calc(100% - 5.95rem)}
+.turntable{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.98rem 1.9rem .53rem;min-width:0;position:relative;background:var(--board)}
+.jacket{position:relative;width:21.7rem;height:11.9rem;margin-bottom:1.4rem}
+.lp{position:absolute;width:11.61rem;right:.05rem;top:.13rem;box-shadow:0 0 0 .135rem var(--ink)}
+.lp::before,.lp::after{content:"";position:absolute;inset:9%;border-radius:50%;border:1px solid #ffffff36}
+.lp::after{inset:18%}
+.lp i{position:absolute;left:50%;top:40%;width:.41rem;height:.41rem;background:var(--ink);border-radius:100%}
+#songArt{position:absolute;inset:0 auto auto 0;width:15.9rem;height:11.66rem;transform:rotate(-4deg);background:var(--album);border:.23rem solid var(--ink);box-shadow:.18rem .35rem var(--ink);border-radius:.34rem;display:flex;align-items:center;justify-content:center}
+#songArt>.sleeve{width:93.6%;border:.16rem solid var(--ink);border-radius:.16rem}
+.labelRow{display:flex;align-items:center;justify-content:center;gap:1rem;min-height:2.84rem}
+#songPlace{font:900 1.54rem/1 var(--heavy)}
+#onAir{display:inline-block;white-space:nowrap;background:var(--album);border:.14rem solid;border-radius:.38rem;padding:.32rem .63rem;font:800 1.28rem/1 var(--heavy)}
+#radioPlayer[data-state=error] #onAir{background:#ffd1c5}
+#songName{font:400 2.91rem/1.18 var(--big);letter-spacing:-.045rem;text-align:center;min-height:3.66rem;padding-top:.27rem}
+.seekRow,.radioAdjust{display:flex;align-items:center;justify-content:center;width:100%;gap:1.05rem;min-height:4.4rem;font:700 1.52rem/1 var(--mono)}
+.seekRow>span{min-width:4.1rem;text-align:center}
+.radioAdjust{gap:1.27rem;width:90%;margin:0 auto;padding:0 .63rem;min-height:4.53rem;cursor:pointer}
+.radioAdjust span{font-size:1.47rem;min-width:3.7rem;text-align:right}
+.radioAdjust .rIcon{width:2.16rem;height:2.16rem}
+.tuner .radioAdjust{width:100%;padding-inline:1.4rem;margin-top:-.36rem}
+.tuner .radioAdjust .rIcon{width:2.06rem}
+.radioAdjust input,.seekRow input{--pc:0%;-webkit-appearance:none;appearance:none;cursor:pointer;min-width:0;flex:1;height:4.4rem;background:transparent;touch-action:none;outline-offset:-.24rem}
+.radioAdjust input::-webkit-slider-runnable-track,.seekRow input::-webkit-slider-runnable-track{
+ height:.77rem;border:.15rem solid var(--ink);border-radius:5rem;background:linear-gradient(90deg,var(--ink) var(--pc),var(--ticket) var(--pc))}
+.radioAdjust input::-webkit-slider-thumb,.seekRow input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
+ width:2.1rem;height:2.1rem;margin-top:-.785rem;border-radius:50%;border:.23rem solid var(--ink);background:var(--honey)}
+.seekRow input::-webkit-slider-thumb{background:var(--red)}
+.radioAdjust input::-moz-range-track,.seekRow input::-moz-range-track{height:.58rem;border:.15rem solid var(--ink);border-radius:5rem;background:linear-gradient(90deg,var(--ink) var(--pc),white var(--pc))}
+.radioAdjust input::-moz-range-thumb,.seekRow input::-moz-range-thumb{border-radius:50%;width:1.73rem;height:1.73rem;border:.2rem solid var(--ink);background:var(--honey)}
+.transport{display:flex;gap:2.25rem;align-items:center;margin:.12rem 0 .52rem}
+.transport button{width:5.75rem;height:5.45rem}
+.transport button svg{width:2.42rem;height:2.42rem}
+.transport #playTune{width:6rem;height:6rem;border-radius:50%;background:var(--honey);border:.23rem solid var(--ink);box-shadow:.045rem .32rem var(--ink)}
+#playTune .rIcon{width:2.61rem;height:2.61rem}
+.library{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--ticket)}
+.library .checkered{width:100%;height:1.13rem;position:relative;flex:none}
+.playlistLabel{display:flex;align-items:center;justify-content:space-between;font:400 2.19rem/1.1 var(--big);padding:1.3rem 2.13rem .94rem;border-bottom:.17rem solid var(--ink);background:var(--paper)}
+.playlistLabel b{font-weight:400}
+.playlistLabel span{font:900 1.48rem/1 var(--heavy)}
+.stationList{min-height:0;flex:1;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;touch-action:pan-y;}
+.stationList button{display:flex;justify-content:flex-start;align-items:center;width:100%;text-align:left;gap:1.32rem;padding:.98rem 2.14rem;min-height:6.48rem;
+  border-bottom:.115rem dashed #211e1870;touch-action:pan-y;background:var(--ticket)}
+.stationList button[aria-pressed=true]{background:color-mix(in srgb,var(--spot) 27%,var(--ticket))}
+.trackN{display:inline-flex;justify-content:center;align-items:center;gap:.19rem;background:var(--spot);width:3.7rem;height:3.7rem;border:.175rem solid var(--ink);border-radius:50%;font:900 1.64rem/1 var(--mono)}
+.trackN i{width:.4rem;height:1.72rem;background:var(--ink);border-radius:.15rem;animation:bands .65s ease-in-out infinite alternate}
+.trackN i:nth-child(2){animation-delay:-.43s}
+.trackN i:nth-child(3){animation-delay:-.26s}
+@keyframes bands{from{scale:1 .37}to{scale:1 1.1}}
+.trackInfo b,.trackInfo small{display:block}
+.trackInfo b{font:900 1.83rem/1.11 var(--heavy)}
+.trackInfo small{font:700 1.49rem/1.1 var(--text);margin-top:.31rem}
+.duration{margin-left:auto;font:700 1.5rem/1 var(--mono)}
+:root.compact .jacket{font-size:.96rem;width:17em;height:9em;margin-bottom:.8rem}
+:root.compact .lp{width:9em}
+:root.compact #songArt{width:12.2em;height:9em}
+.compact .turntable{padding-top:1rem}
+.compact #songName{font-size:2.54rem;min-height:3rem}
+.compact .transport #playTune{width:5.35rem;height:5.35rem}
+.side .radioPage{grid-template-columns:1fr 1fr;grid-template-rows:100%}
+.side .turntable{padding:.57rem 1.53rem .51rem;overflow:auto}
+.side .library{border-left:.16rem solid var(--ink)}
+.side .playing .miniDisc{width:3.77rem}
+.side .jacket{font-size:.83rem;width:17em;height:9em;margin-bottom:.47rem}
+.side .lp{width:9em}
+.side #songArt{width:12.2em;height:9em}
+.side .trackInfo b{font-size:1.7rem}
+.side .stationList button{gap:.95rem;padding:.937rem 1.52rem}
+.side #songName{font-size:2.36rem;min-height:2.9rem}
+.side .seekRow,.side .radioAdjust{min-height:3.96rem}
+.side .transport button,.side .transport #playTune{height:4.91rem;width:4.91rem}
+@media (prefers-reduced-motion:reduce){
+ #radioPlayer .lp,.playing .miniDisc,.trackN i{animation:none!important}
+ .trackN i:nth-child(odd){height:1.04rem}
+}
+</style>
 
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <symbol id="eye" viewBox="0 0 28 20"><path d="M1 10Q13-7 27 10Q14 27 1 10Z" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="14" cy="10" r="4.75"/></symbol>
@@ -1910,6 +2010,7 @@ html.compact:not(.side) .winSign .tourComplete{font-size:3.09rem}
   <div id="content"></div>
 </dialog>
 <dialog id="screen" aria-label="Truck clips"></dialog>
+<dialog id="radioPlayer" aria-labelledby="radioTitle"></dialog>
 <script>
 (function(){
 "use strict";
@@ -2772,24 +2873,25 @@ const Progress=(()=>{
   return {fans,printIds,printCost,look,fit,fresh,restore,totals,finish,dress,score,price,prices,refill,fanBonus,value,post,pending,collect,buy,reserve,tool};
 })();
 
-// Short original Foley and arcade effects. No media downloads or background loop.
+// The effects and Truck Radio share one gesture-unlocked context, with separate gains.
 // Open the context only on an intentional gesture. Silent browsers remain playable.
 const CounterSound=(()=>{
-  let ctx,master,noise,muted=false,failed=false;
+  let ctx,master,noise,muted=false,failed=false,accent=()=>{};
   const audio=window.AudioContext||window.webkitAudioContext;
-  function enable(){
-    if(!audio||muted||failed)return;
+  function enable(music=false){
+    if(!audio||(muted&&!music)||failed||document.hidden)return;
     try{
       if(!ctx){
         ctx=new audio();
         master=ctx.createGain();
-        master.gain.value=.36;
+        master.gain.value=muted?0:.36;
         master.connect(ctx.destination);
         noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.5),ctx.sampleRate);
         const data=noise.getChannelData(0);
         for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
       }
       if(ctx.state!=='running')ctx.resume().catch(()=>{});
+      return ctx;
     } catch {failed=true}
   }
   // Short decaying resonances with a bit of level variation on repeated contacts.
@@ -2830,13 +2932,458 @@ const CounterSound=(()=>{
   };
   function play(kind,n=0){
     if(muted||failed||!ctx||ctx.state!=='running')return;
-    try{effects[kind](n)}catch {failed=true}
+    try{effects[kind](n);accent(kind)}catch { /* A missed cue cannot stop the score. */ }
   }
   function mute(flag){
     muted=flag;
     if(master)master.gain.value=flag?0:.36;
   }
-  return {enable,mute,play,available:!!audio};
+  return {enable,mute,play,get available(){return !!audio&&!failed},listen(fn){accent=fn}};
+})();
+// Built by Music/package.py. The Pages copy loads a single neighborhood at a time.
+const TruckSongs=[{"id":"city","title":"Lunch Rush Shuffle","place":"City Square","length":120.0,"color":"#ffc64c","file":"music/city-eafc8c38ca09.mp3","bytes":1684157},{"id":"park","title":"Under the Maples","place":"Maple Park","length":117.55,"color":"#71d6a9","file":"music/park-2b5e93c80170.mp3","bytes":1650146},{"id":"pier","title":"Last Light Lemonade","place":"Sunset Pier","length":132.76666666666668,"color":"#70d9f0","file":"music/pier-b1d543ec6593.mp3","bytes":1862992},{"id":"night","title":"Neon Change","place":"Night Market","length":128.37333333333333,"color":"#b7a4fa","file":"music/night-2d651dc3535c.mp3","bytes":1801552},{"id":"bloom","title":"Bouquet for Two","place":"Bloom Lane","length":101.94666666666667,"color":"#ff9ba9","file":"music/bloom-60402af579b7.mp3","bytes":1431449},{"id":"snow","title":"Window Seat","place":"Snow Station","length":144.0,"color":"#a0cbff","file":"music/snow-415d0be28f60.mp3","bytes":2020249},{"id":"grove","title":"Squeeze the Day","place":"Citrus Grove","length":117.89333333333333,"color":"#ffad47","file":"music/grove-b1a51a63b945.mp3","bytes":1654900},{"id":"canal","title":"Water Taxi","place":"Canal Walk","length":139.74666666666667,"color":"#64cbca","file":"music/canal-8ec57f0166ee.mp3","bytes":1960637},{"id":"record","title":"Box Top Boogie","place":"Record Row","length":123.30333333333333,"color":"#fc8974","file":"music/record-2ce7a54dceba.mp3","bytes":1730603},{"id":"fair","title":"Top of the Wheel","place":"Sky Fair","length":141.64,"color":"#ffcf33","file":"music/fair-93ae0d0b6c8c.mp3","bytes":1987334}];
+const TruckAudio=null;
+// One in-memory song. Both the public MP3 and the packed copy contain the same print.
+// Guard audio on either side lets MP3 decoders add padding without a gap at the seam.
+const TruckRadio=(()=>{
+  const head=.060;
+  let prefs,commit,changed=()=>{},ctx,bus,duck,active,memory;
+  let game=0,choice=0,offset=0,returnTime=0,library=false,held=false;
+  let unlocked=false,away=false,problem=false,loading=null,epoch=0,decoding;
+  let player,mediaURL,boundary,unsupported=false;
+  const supportsMP3=!!window.Audio&&!!new Audio().canPlayType('audio/mpeg');
+  const available=()=>CounterSound.available||(supportsMP3&&!unsupported);
+  const item=()=>TruckSongs[choice];
+  const blocked=()=>away||document.hidden;
+  const quiet=()=>!prefs||!prefs.volume||(library?held:prefs.off);
+  const running=()=>active&&!blocked()&&(player?!player.paused&&player.readyState>=2:ctx?.state==='running');
+  const position=()=>!active?offset:player?(player.readyState?Math.min(item().length,Math.max(0,player.currentTime-head)):offset):
+    ((Math.max(0,ctx.currentTime-active.at)+active.start)%item().length);
+  function view(){
+    let state=!available()?'unavailable':problem?'error':quiet()?'paused':
+      !unlocked?'ready':loading?'loading':running()?'playing':!player&&ctx?.state!=='running'?'ready':'loading';
+    return {state,index:choice,world:game,preview:library,off:!prefs||prefs.off||!prefs.volume,
+      volume:prefs?.volume||0,position:position(),song:item()};
+  }
+  function notify(){changed(view())}
+  function volume(){
+    const level=quiet()||blocked()?0:(library?.94:.62)*Math.pow(prefs.volume/100,1.45);
+    if(player){player.volume=level;return}
+    if(!bus)return;
+    bus.gain.setTargetAtTime(level,ctx.currentTime,.044);
+  }
+  function accent(cue){
+    if(!active||library||!duck||blocked())return;
+    const amt={win:.4,box:.71,sold:.54,land:.88,sweep:.63}[cue];
+    if(!amt)return;
+    const t=ctx.currentTime,vol=duck.gain;
+    vol.cancelScheduledValues(t);
+    vol.setValueAtTime(Math.min(vol.value,1),t);
+    vol.linearRampToValueAtTime(amt,t+.016);
+    vol.setTargetAtTime(1,t+(cue==='win'?.35:cue==='land'?.042:.11),cue==='win'?.19:.093);
+  }
+  function wake(){
+    if(blocked()||!prefs)return;
+    unlocked=true;
+    const ac=CounterSound.enable(!quiet());
+    if(!ac){
+      if(!CounterSound.available&&supportsMP3&&!unsupported&&!quiet()){
+        if(!player)player=new Audio();
+        volume();request();
+      }
+      return;
+    }
+    if(!ctx){
+      ctx=ac;bus=ctx.createGain();duck=ctx.createGain();
+      bus.gain.value=0;duck.connect(bus).connect(ctx.destination);
+      ctx.addEventListener('statechange',()=>{
+        if(ctx.state==='running'&&!blocked())request();
+        notify();
+      });
+      volume();
+    }
+    request();
+  }
+  function stop(fade=.093){
+    clearTimeout(boundary);
+    epoch++;
+    if(loading){
+      clearTimeout(loading.timer);loading.controller?.abort();loading=null;
+    }
+    if(!active)return;
+    offset=position();
+    if(player){
+      active=null;player.pause();
+      player.onplaying=player.onwaiting=player.onended=player.onerror=player.onloadedmetadata=null;
+      return;
+    }
+    const {source,output}=active,t=ctx.currentTime;
+    active=null;
+    output.gain.cancelScheduledValues(t);
+    if(!fade||ctx.state!=='running'){
+      output.gain.setValueAtTime(0,t);
+      source.disconnect();output.disconnect();
+      try{source.stop()}catch{}
+    }else{
+      output.gain.setValueAtTime(Math.min(1,output.gain.value),t);
+      output.gain.linearRampToValueAtTime(0,t+fade);
+      source.stop(t+fade+.018);
+    }
+  }
+  function start(){
+    if(quiet()||active||blocked()||memory?.index!==choice)return;
+    const source=ctx.createBufferSource(),output=ctx.createGain();
+    const when=ctx.currentTime+.015,period=item().length;
+    source.buffer=memory.audio;
+    source.loop=!library;
+    source.loopStart=head;source.loopEnd=head+period;
+    source.connect(output).connect(duck);
+    output.gain.setValueAtTime(.0001,when);
+    output.gain.linearRampToValueAtTime(1,when+(offset>.05?.081:.047));
+    source.onended=()=>{
+      source.disconnect();output.disconnect();
+      if(source!==active?.source)return;
+      active=null;offset=0;
+      if(library&&!held&&!blocked())select((choice+1)%TruckSongs.length);
+      else notify();
+    };
+    if(offset>=period)offset=0;
+    if(library)source.start(when,head+offset,period-offset);
+    else source.start(when,head+offset);
+    active={source,output,at:when,start:offset};
+    notify();
+  }
+  function unpack(i){
+    const raw=atob(TruckAudio[i]),out=new Uint8Array(raw.length);
+    for(let j=0;j<raw.length;j++)out[j]=raw.charCodeAt(j);
+    return out.buffer;
+  }
+  // Embedded browsers with an MP3 decoder but no AudioContext use one
+  // reusable media element. Time checks skip the encoder guards on repeat.
+  function nativePlay(){
+    const id=++epoch,song=item();
+    const fail=err=>{
+      if(id!==epoch||!active)return;
+      if(TruckAudio&&player.error?.code===4)unsupported=true;
+      stop(0);memory=null;
+      if(err?.name==='NotAllowedError')unlocked=false;
+      else problem=true;
+      notify();
+    };
+    function boundaryCheck(){
+      clearTimeout(boundary);
+      if(id!==epoch||!active||blocked())return;
+      const left=song.length-position();
+      if(left<=.014||player.ended){
+        if(library){select((choice+1)%TruckSongs.length);return}
+        player.currentTime=head;
+        if(player.paused)player.play().catch(fail);
+        return;
+      }
+      if(!player.paused)boundary=setTimeout(boundaryCheck,Math.max(15,left*1000));
+    }
+    active={};
+    try{
+      player.onwaiting=()=>{clearTimeout(boundary);boundary=setTimeout(fail,35000);notify()};
+      player.onplaying=()=>{if(id===epoch){notify();boundaryCheck()}};
+      player.onended=boundaryCheck;
+      player.onerror=fail;
+      const cue=()=>{if(id===epoch)player.currentTime=head+Math.min(song.length-.05,offset)};
+      if(memory?.index!==choice){
+        if(mediaURL)URL.revokeObjectURL(mediaURL);
+        if(TruckAudio)mediaURL=URL.createObjectURL(new Blob([unpack(choice)],{type:'audio/mpeg'}));
+        player.onloadedmetadata=cue;
+        player.src=mediaURL||song.file;
+        memory={index:choice};
+      }else if(player.readyState)cue();
+      else player.onloadedmetadata=cue;
+      player.play().then(()=>{if(id===epoch){notify();boundaryCheck()}},fail);
+    }catch(e){fail(e)}
+  }
+  async function read(song,i,controller){
+    if(TruckAudio)return unpack(i);
+    const res=await fetch(song.file,{signal:controller.signal,cache:'force-cache'});
+    if(!res.ok)throw Error('Music HTTP '+res.status);
+    return res.arrayBuffer();
+  }
+  async function load(id){
+    if(id!==epoch||blocked()||quiet())return;
+    const i=choice,song=item(),job=loading;
+    try{
+      job.controller=new AbortController();
+      job.timer=setTimeout(()=>job.controller.abort(),35000);
+      const encoded=await read(song,i,job.controller);
+      clearTimeout(job.timer);
+      if(id!==epoch)return;
+      if(encoded.byteLength!==song.bytes)throw Error('Incomplete music file');
+      // Decodes cannot be aborted. Skip stale choices before allocating
+      // another stereo buffer when somebody flicks through the whole list.
+      if(decoding)await decoding.catch(()=>{});
+      if(id!==epoch)return;
+      let audio;
+      try{audio=await (decoding=ctx.decodeAudioData(encoded))}
+      finally{decoding=null}
+      if(id!==epoch)return;
+      if(audio.duration<song.length+head||audio.duration>song.length+.5)throw Error('Incomplete music decode');
+      memory={index:i,audio};loading=null;start();
+    }catch(e){
+      if(id!==epoch)return;
+      loading=null;problem=true;notify();
+    }finally{clearTimeout(job.timer)}
+  }
+  function request(){
+    if(!unlocked||!available()||(!ctx&&!player)||blocked()||quiet()||loading||active||problem)return;
+    if(player){nativePlay();return}
+    if(memory?.index===choice){start();return}
+    memory=null;
+    const id=++epoch;
+    loading={timer:setTimeout(()=>load(id),75)};
+    notify();
+  }
+  function init(profile,save,render){
+    const old=profile.music;
+    prefs=profile.music={volume:Number.isInteger(old?.volume)?Math.min(100,Math.max(0,old.volume)):55,
+      off:typeof old?.off==='boolean'?old.off:!!profile.muted};
+    commit=save;changed=render;
+    function visibility(){
+      if(blocked()){
+        stop(0);volume();
+        if(ctx?.state==='running')ctx.suspend().catch(()=>{});
+      }else if(unlocked){
+        volume();wake();
+      }
+      notify();
+    }
+    document.addEventListener('visibilitychange',visibility);
+    window.addEventListener('pagehide',()=>{away=true;visibility()});
+    window.addEventListener('pageshow',()=>{if(away){away=false;visibility()}});
+    window.addEventListener('online',()=>{if(problem){problem=false;request();notify()}});
+    // iOS may allow resume on touchend even if pointerdown was too early.
+    for(const type of ['pointerdown','pointerup','keydown','touchend','click'])
+      document.addEventListener(type,wake,{passive:true,capture:true});
+    CounterSound.listen(accent);
+  }
+  function station(n){
+    game=Math.min(TruckSongs.length-1,Math.max(0,Math.floor(n/5)));
+    if(library||choice===game)return;
+    stop(.35);choice=game;offset=0;problem=false;volume();request();notify();
+  }
+  function enter(n){
+    const link=Number.isInteger(n)&&!!TruckSongs[n];
+    // Keep the pending transfer if the radio is opening on the game song.
+    if(!loading||link)stop(.08);
+    returnTime=offset;library=true;
+    held=link||prefs.off||!prefs.volume;
+    if(link){choice=n;offset=0}
+    problem=false;
+    if(duck){duck.gain.cancelScheduledValues(ctx.currentTime);duck.gain.setTargetAtTime(1,ctx.currentTime,.05)}
+    volume();request();notify();
+  }
+  function exit(){
+    if(!loading||choice!==game||prefs.off||!prefs.volume)stop(.15);
+    if(choice!==game)offset=returnTime;
+    choice=game;library=false;held=false;problem=false;
+    volume();request();notify();
+  }
+  function select(i){
+    if(!library||!available()||!TruckSongs[i])return;
+    stop(.137);choice=i;offset=0;held=false;problem=false;
+    if(!prefs.volume){prefs.volume=55;commit()}
+    wake();volume();notify();
+  }
+  function toggle(){
+    if(!library)return;
+    if(held||problem||!prefs.volume||(!player&&ctx?.state!=='running')||!unlocked){
+      held=false;problem=false;
+      if(!prefs.volume){prefs.volume=55;commit()}
+      wake();
+    }else{held=true;stop()}
+    volume();notify();
+  }
+  function toggleGame(){
+    if(quiet()||problem){
+      prefs.off=false;problem=false;
+      if(!prefs.volume)prefs.volume=55;
+      wake();
+    }else{prefs.off=true;stop()}
+    volume();commit();notify();
+  }
+  function level(n){
+    const was=quiet();
+    prefs.volume=Math.max(0,Math.min(100,Math.round(n)));
+    if(!library&&prefs.volume&&prefs.off)prefs.off=false;
+    if(!library&&!prefs.volume)prefs.off=true;
+    if(quiet()&&!was)stop();
+    if(!quiet()&&was){problem=false;wake()}
+    volume();notify();
+  }
+  function seek(t){
+    if(!library)return;
+    if(!loading)stop(.037);
+    offset=Math.max(0,Math.min(t,item().length-.05));
+    request();notify();
+  }
+  return {available,init,enter,exit,station,select,toggle,toggleGame,seek,level,view,save:()=>commit()};
+})();
+// The radio sits over the current screen. Closing it returns to that exact screen.
+const RadioDesk=(()=>{
+  const $=s=>document.querySelector(s);
+  const paths={
+    play:'M7 3 24 14 7 25Z',pause:'M6 4h6v20H6ZM16 4h6v20h-6Z',
+    back:'M3 4h4v20H3ZM24 4v20L8 14Z',next:'M21 4h4v20h-4ZM4 4v20l16-10Z',
+    note:'M11 5 25 2v17a4 4 0 1 1-3-4V9l-8 2v10a5 4.6 0 1 1-3-4Z',
+    stop:'M5 5h18v18H5Z', quiet:'M1 11h5l6-6v18l-6-6H1ZM15 11l2-2 4 4 4-4 2 2-4 4 4 4-2 2-4-4-4 4-2-2 4-4Z',
+    retry:'M22 6v-4l6 7-8 5 .6-4C15 3 5 7 5 15a9 9 0 0 0 17 4l3 1C20 33 1 29 1 15 1 4 14-1 22 6Z',
+    volume:'M0 10h6l8-7v22l-8-7H0ZM17 9l2-2q7 7 0 14l-2-2q5-5 0-10ZM21 4l2-2q11 12 0 24l-2-2q9-10 0-20Z'
+  };
+  const glyph=name=>`<svg class="rIcon" viewBox="0 0 28 28" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+  const two=n=>String(n).padStart(2,'0');
+  const clock=n=>Math.floor(n/60)+':'+two(Math.floor(n%60));
+  const label=(i)=>two(i+1)+' · '+TruckSongs[i].place;
+  let sheet,interval,drag=false;
+  const volume=id=>`<label class="radioAdjust">${glyph('volume')}<input type="range" id="${id}" aria-label="Music volume" min="0" max="100" step="1" value="55"><span>55%</span></label>`;
+  function paint(el,x){
+    el.value=String(x);
+    el.style.setProperty('--pc',((x/Number(el.max))*100)+'%');
+  }
+  function pauseCard(){
+    if(!TruckRadio.available())return '';
+    return `<section class="tuner">
+      <button id="openRadio"><span class="miniDisc"></span><span><b>Truck radio</b><small></small></span>${CounterArt.icon('go')}</button>
+      ${volume('pauseVolume')}
+    </section>`;
+  }
+  function setupSlider(el){
+    if(!el)return;
+    el.oninput=()=>TruckRadio.level(Number(el.value));
+    el.onchange=()=>TruckRadio.save();
+  }
+  function revealSong(){
+    const tracks=sheet?.querySelector('.stationList');
+    const row=tracks?.querySelector('[aria-pressed="true"]');
+    if(!row||!sheet.open)return;
+    const box=tracks.getBoundingClientRect(),target=row.getBoundingClientRect();
+    if(target.top<box.top-1||target.bottom>box.bottom+1)tracks.scrollTop+=target.top-box.top-(box.height-target.height)/2;
+  }
+  function update(snapshot=TruckRadio.view()){
+    const {song,index,state,off,volume,preview}=snapshot;
+    const error=state==='error',playing=state==='playing',waiting=state==='loading';
+    const on=$('#music');
+    if(on&&!preview){
+      on.hidden=!TruckRadio.available();
+      if($('.tuner'))$('.tuner').hidden=on.hidden;
+      on.setAttribute('aria-pressed',String(!off));
+      on.innerHTML=glyph(error?'retry':'note')+(error?'Retry music':off?'Music off':'Music on');
+      on.classList.toggle('off',off);
+      const card=$('#openRadio');
+      if(card){
+        card.style.setProperty('--album',song.color);
+        card.querySelector('small').textContent=error?'Track unavailable':song.title;
+        card.classList.toggle('playing',playing);
+      }
+    }
+    const vol=$(preview?'#radioVolume':'#pauseVolume');
+    if(vol){paint(vol,volume);vol.nextElementSibling.textContent=volume+'%';vol.setAttribute('aria-valuetext',volume+' percent')}
+    if(!sheet?.open||!preview)return;
+    const changed=sheet.dataset.song!==song.id,refresh=changed||sheet.dataset.state!==state;
+    if(!refresh){time(snapshot);return}
+    sheet.dataset.state=state;
+    sheet.style.setProperty('--album',song.color);
+    if(changed){
+      sheet.dataset.song=song.id;
+      $('#songArt').innerHTML=CounterArt.sprite('card-'+index,'sleeve');
+      $('#songName').textContent=song.title;
+      $('#songPlace').textContent=label(index);
+      $('#songLength').textContent=clock(Math.round(song.length));
+      $('#songTime').max=String(song.length);
+    }
+    const stateName=playing?'Playing':waiting?'Loading…':error?'Tap to retry':state==='unavailable'?'No audio':state==='ready'?'Tap to play':(snapshot.position>.05?'Paused':'Press play');
+    $('#onAir').textContent=stateName;
+    const main=$('#playTune');
+    main.disabled=state==='unavailable';
+    const btn=error?'retry':waiting?'stop':playing?'pause':'play';
+    main.innerHTML=glyph(btn);
+    main.setAttribute('aria-label',(error?'Retry ':playing||waiting?'Pause ':'Play ')+song.title);
+    for(const row of sheet.querySelectorAll('[data-tune]')){
+      const selected=Number(row.dataset.tune)===index;
+      row.setAttribute('aria-pressed',String(selected));
+      row.querySelector('.trackN').innerHTML=selected&&playing?'<i></i><i></i><i></i>':two(+row.dataset.tune+1);
+    }
+    if(changed)revealSong();
+    time(snapshot);
+  }
+  function time(snapshot){
+    if(!sheet?.open||drag||document.hidden)return;
+    const s=snapshot||TruckRadio.view();
+    if(!s.preview)return;
+    paint($('#songTime'),s.position);
+    $('#songTime').setAttribute('aria-valuetext',clock(s.position)+' of '+clock(Math.round(s.song.length)));
+    $('#elapsed').textContent=clock(s.position);
+  }
+  function open(index){
+    sheet=$('#radioPlayer');
+    if(sheet.open)return;
+    const tracks=TruckSongs.map((t,i)=>`<button data-tune="${i}" aria-label="${t.title}, ${t.place}" style="--spot:${t.color}">
+      <span class="trackN">${two(i+1)}</span><span class="trackInfo"><b>${t.title}</b><small>${t.place}</small></span>
+      <span class="duration">${clock(Math.round(t.length))}</span></button>`).join('');
+    sheet.innerHTML=`<header class="bar"><button id="closeRadio" aria-label="Back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12H3M12 3L3 12L12 21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.8"/></svg>
+      </button><h2 id="radioTitle" tabindex="-1" autofocus>Truck radio</h2>
+      <button class="switchArt" type="button" data-switch></button></header>
+      <div class="radioPage"><section class="turntable">
+        <div class="jacket" aria-hidden="true"><div class="lp"><i></i></div><div id="songArt"></div></div>
+        <div class="labelRow"><span id="songPlace"></span><b id="onAir" role="status"></b></div>
+        <h3 id="songName" aria-live="polite"></h3>
+        <div class="seekRow"><span id="elapsed">0:00</span><input id="songTime" type="range" min="0" max="1" value="0" step="0.05" aria-label="Song position"><span id="songLength"></span></div>
+        <div class="transport">
+          <button id="prevTune" aria-label="Previous song">${glyph('back')}</button>
+          <button id="playTune" aria-label="Play"></button>
+          <button id="nextTune" aria-label="Next song">${glyph('next')}</button>
+        </div>
+        ${volume('radioVolume')}
+      </section>
+      <section class="library"><div class="checkered"></div>
+        <div class="playlistLabel"><b>World Tour</b><span>10 tracks</span></div>
+        <div class="stationList" role="group" aria-label="All ten songs">${tracks}</div>
+      </section></div>`;
+    Ink.sync();delete sheet.dataset.song;drag=false;
+    sheet.showModal();
+    TruckRadio.enter(index);
+    const resize=window.ResizeObserver&&new ResizeObserver(revealSong);
+    resize?.observe($('.stationList'));
+    const move=n=>TruckRadio.select((TruckRadio.view().index+n+TruckSongs.length)%TruckSongs.length);
+    $('#closeRadio').onclick=()=>sheet.close();
+    $('#playTune').onclick=TruckRadio.toggle;
+    $('#prevTune').onclick=()=>move(-1);
+    $('#nextTune').onclick=()=>move(1);
+    setupSlider($('#radioVolume'));
+    const seek=$('#songTime');
+    seek.onpointerdown=()=>{drag=true};
+    seek.oninput=()=>{
+      drag=true;$('#elapsed').textContent=clock(+seek.value);
+      seek.style.setProperty('--pc',(+seek.value/+seek.max*100)+'%');
+    };
+    seek.onchange=()=>{drag=false;TruckRadio.seek(+seek.value)};
+    seek.onpointercancel=seek.onpointerup=seek.onblur=()=>{drag=false};
+    for(const row of sheet.querySelectorAll('[data-tune]'))row.onclick=()=>{
+      if(TruckRadio.view().index===+row.dataset.tune)TruckRadio.toggle();
+      else TruckRadio.select(+row.dataset.tune);
+    };
+    interval=setInterval(()=>time(),220);
+    sheet.onclose=()=>{
+      clearInterval(interval);resize?.disconnect();drag=false;
+      TruckRadio.exit();
+      sheet.innerHTML='';
+    };
+  }
+  function bind(){
+    $('#music').onclick=TruckRadio.toggleGame;
+    const button=$('#openRadio');
+    if(button)button.onclick=()=>open();
+    setupSlider($('#pauseVolume'));
+    update();
+  }
+  return {pauseCard,bind,update,open,glyph};
 })();
 // Inked UI elements are live vectors. Both prints use identical sprite coordinates.
 const CounterArt=(()=>{
@@ -4367,9 +4914,11 @@ const Pages=(()=>{
  }
  function help(name){
    return `<section class="settings">
-      <div class="buttonRow">
-      <button id="audio" class="plain"><svg viewBox="0 0 28 28" aria-hidden="true"><use href="#speaker"/><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path class="soundOn" d="M20 10q3 4 0 8M23 5q7 9 0 18"/><path class="soundOff" d="m20 10 6 8m0-8-6 8"/></g></svg><span class="soundText">Sound</span></button>
-      <button id="routeBtn" class="plain">${icon('grid')}The route</button></div>
+      <div class="buttonRow soundButtons">
+      <button id="music" class="plain">Music</button>
+      <button id="audio" class="plain"><svg viewBox="0 0 28 28" aria-hidden="true"><use href="#speaker"/><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path class="soundOn" d="M20 10q3 4 0 8M23 5q7 9 0 18"/><path class="soundOff" d="m20 10 6 8m0-8-6 8"/></g></svg><span class="soundText">Sound</span></button></div>
+      ${RadioDesk.pauseCard()}
+      <button id="routeBtn" class="plain">${icon('grid')}The route</button>
       ${segmented()}
       <button class="plain" id="fanGuide">${icon('film')} Practice posts & tips ${icon('go')}</button>
       <h3>How to play</h3>
@@ -4587,7 +5136,7 @@ for (const key of [storageKey,'donut-shop.road.8','donut-shop.road.7','donut-sho
       if(records[n]&&r.fan===true&&socialSave)records[n].fan=true;
       if(records[n]&&r.parCoins===true&&!legacy)records[n].parCoins=true;
     }
-    saved={...saved,level:d.level,menu:d.menu,garage:d.garage,records,session:d.session,bought:!!d.bought,fancy:!!(d.fancy&&d.bought),muted:!!d.muted,owner:d.owner,clips:d.clips,art:d.art,social:d.social,receipt:legacy?null:d.receipt};
+    saved={...saved,level:d.level,menu:d.menu,garage:d.garage,records,session:d.session,bought:!!d.bought,fancy:!!(d.fancy&&d.bought),muted:!!d.muted,music:d.music,owner:d.owner,clips:d.clips,art:d.art,social:d.social,receipt:legacy?null:d.receipt};
     if(legacy&&saved.session?.actions?.length)saved.session.classic=true;
     break;
   }catch{ /* Try a compatible earlier save. */ }
@@ -4676,9 +5225,9 @@ function updateSound(){
   if(!$('#audio'))return;
   $('#audio').hidden=!CounterSound.available;
   $('#audio').classList.toggle('off',!!saved.muted);
-  $('#audio').setAttribute('aria-label',saved.muted?'Turn sound on':'Mute sound');
+  $('#audio').setAttribute('aria-label',saved.muted?'Turn effects on':'Mute effects');
   $('#audio').setAttribute('aria-pressed',String(!saved.muted));
-  $('#audio .soundText').textContent=saved.muted?'Sound off':'Sound on';
+  $('#audio .soundText').textContent=saved.muted?'Effects off':'Effects on';
 }
 function toggleSound(){
   saved.muted=!saved.muted;updateSound();save();
@@ -4702,6 +5251,7 @@ function start(n,session=null,retry=false) {
   if(!retry || n!==index)stalls=0;
   const newStop=index!==undefined && station()!==Tour.stop(n);
   index=n;
+  TruckRadio.station(n);
   level=Crowd.prepare(saved,n);
   classic=session?.classic===true;
   if(classic)level=Club.legacyLevel(n,level);
@@ -5960,23 +6510,23 @@ function help(){
   $('#helpers').onclick=support;
   $('#resume').onclick=()=>modal.close();
   $('#audio').onclick=toggleSound;
+  RadioDesk.bind();
   $('#fanGuide').onclick=()=>tutorial(help);
   $('#routeBtn').onclick=()=>picker();
   updateSound();
 }
 $('#sill').innerHTML=deck;
 updateSound();
-document.addEventListener('pointerdown',CounterSound.enable,{passive:true,capture:true});
-document.addEventListener('keydown',CounterSound.enable,{capture:true});
+TruckRadio.init(saved,save,RadioDesk.update);
 document.addEventListener('click',e=>{
-  if(e.target.closest('button:not(.plate):not(#audio)'))sound('down');
+  if(!e.target.closest('#radioPlayer')&&e.target.closest('button:not(.plate):not(#audio):not(#music)'))sound('down');
 },true);
 
 // Some mobile browsers suppress the first synthetic click after a fast drag.
 // A slow swipe through a shelf can end over the same button it started on.
 let shelfTouch;
 document.addEventListener('touchstart',e=>{
-  const list=e.target.closest('.routes,.samples,.partShelf,.flavorChoices');
+  const list=e.target.closest('.routes,.samples,.partShelf,.flavorChoices,.stationList');
   const t=e.touches[0];
   shelfTouch=list&&e.touches.length===1?{list,x:t.clientX,y:t.clientY,scroll:list.scrollTop,swipe:false}:null;
 },{passive:true});
@@ -6016,13 +6566,16 @@ $('#restart').onclick=()=>{
 $('#undo').onclick=undo;
 $('#skip').onclick=()=>{if(canSkip()){cancelPress();play('skip')}};
 document.addEventListener('keydown',e=>{
-  if(modal.open||$('#screen').open)return;
+  if(modal.open||$('#screen').open||$('#radioPlayer').open)return;
   if(e.key==='Escape'){cancelPress();dropTool();select(-1);clearSuggestion();hint()}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
 });
 const url=new URL(location.href),landing=Number(url.searchParams.get('level'))-1;
 const direct=Number.isInteger(landing)&&!!Shifts[landing];
-if(direct){
+const stationLink=Number(url.searchParams.get('radio'))-1;
+const openRadio=Number.isInteger(stationLink)&&!!TruckSongs[stationLink];
+if(direct||openRadio){
+  url.searchParams.delete('radio');
   url.searchParams.delete('level');
   try{window.history.replaceState(null,'',url.href)}catch{}
 }
@@ -6034,6 +6587,7 @@ if(!saved.owner)chooseBaker(true);
 else if(protect)picker(landing);
 else if(lastReceipt&&!legacy&&!direct)restoreReceipt(lastReceipt);
 $('#loading').remove();
+if(openRadio)RadioDesk.open(stationLink);
 })();
 })();
 </script>
