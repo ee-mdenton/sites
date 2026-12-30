@@ -20,6 +20,8 @@ function shuffle(previous,failed){
 // MP3 fallback for browsers which provide Audio but no usable Web Audio graph.
 function Lite(){
  const music=new Audio(),voice=new Audio(),fx=[new Audio(),new Audio(),new Audio()],fans=new Audio();
+ // WebKit can request a slice of a cached song even for same-origin audio.
+ for(const el of [music,voice,...fx,fans])el.crossOrigin='anonymous';
  const failed=new Set(),clips={tap:'tap',select:'tap',lock:'turn',shoot:'shoot',kick:'kick',wall:'hit',hit:'hit',goal:'goal',start:'turn',turn:'turn',win:'win',near:'hit',save:'save',super:'turn',ready:'turn',slowKick:'kick',replayBoom:'goal'};
  let scene='off',previous='',bag=[],song='',fxIndex=0,duckTimer=0;
  let sleeping=false,levels,ducked=false,speaking=false,lastFx=-Infinity;

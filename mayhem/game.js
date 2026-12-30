@@ -386,6 +386,7 @@ function dialog(title,body){
  $('dialog').classList.toggle('guidePanel',title==='Ball guide'||title==='Super guide');
  $('dialog').classList.toggle('bookPanel',title==='Rivalry tracker'||title==='Stadium medals');
  $('dialog').classList.toggle('stadiumPanel',title==='Choose stadium');
+ $('dialog').classList.toggle('installPanel',title==='Install Mayhem'||title==='Offline play');
  $('dialog').innerHTML=button('closeDialog',icon('x'),'icon close')+'<h2 id="dialogTitle">'+title+'</h2>'+body;
  $('closeDialog').setAttribute('aria-label','Close');click('closeDialog',close);
  $('dialog').scrollTop=0;icons();
@@ -553,7 +554,7 @@ window.addEventListener('keydown',e=>{
   if(modal)close();else if(aim)cancel();else if(match)pause();else back()
  }
  if(modal&&e.key==='Tab'){
-  const btns=$$('#dialog button,#dialog input');
+  const btns=$$('#dialog button,#dialog input').filter(el=>!el.disabled&&el.getClientRects().length);
   if(!e.shiftKey&&document.activeElement===btns[btns.length-1]){e.preventDefault();btns[0].focus()}
   else if(e.shiftKey&&document.activeElement===btns[0]){e.preventDefault();btns[btns.length-1].focus()}
  }
@@ -974,4 +975,5 @@ function tick(now){
  }
 }
 home();
+if(window.MayhemInstall)window.MayhemInstall({dialog,close,installed});
 })();

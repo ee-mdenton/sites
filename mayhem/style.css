@@ -597,3 +597,32 @@ body.mild *{animation:none!important}
  .stamp>div:not(.coin){font-size:2.48vh}
  .bookNote,.stamp b,.stamp small{font-size:2.28vh}
 }
+/* One control for the menu and the phone's portrait rotate screen. */
+#installGame{
+ position:absolute;right:var(--safe);top:max(2.5vh,env(safe-area-inset-top));z-index:5;
+ font-size:clamp(16px,3.25vh,28px);min-height:44px;padding:.27em .72em .35em;
+ text-align:left;gap:.48em;line-height:1;color:white;border-color:#83e6ff;
+ background:linear-gradient(#13579c,#0c3174 51%,#0a205a 52%,#113475)
+}
+#installGame svg{color:#72eaff;width:1.22em;height:1.22em}
+#installGame small{color:#c2efff;display:block;text-transform:none;font:800 clamp(11px,1.9vh,15px)/1.1 Base,Arial,sans-serif;letter-spacing:0;margin-top:2px}
+#installGame[data-state=ready] small,#installGame[data-state=ready] svg{color:#82ffcf}
+#installGame[data-state=error] small{color:var(--sun)}
+#game:not([data-page=title]) #installGame,#overlay:not([hidden])~#installGame{display:none}
+@media(orientation:portrait){
+ #installGame{z-index:21;top:65%;right:auto;left:50%;transform:translateX(-50%);font-size:clamp(20px,5.8vw,32px);min-width:8em;padding:.48em .75em;border-radius:12px}
+ #installGame small{font-size:clamp(13px,3.5vw,18px)}
+ #game[data-page=title] #overlay{z-index:22}
+}
+#dialog.installPanel{
+ width:min(91vw,540px);padding:clamp(12px,3.6vh,24px) clamp(15px,4vw,32px) clamp(16px,4vh,28px);
+ border-radius:18px;border-width:2px;max-height:90%;font:800 clamp(15px,2.7vh,19px)/1.24 Base,Arial,sans-serif
+}
+#dialog.installPanel h2{font-size:clamp(24px,6vh,40px);margin:0 28px .38em;letter-spacing:.018em}
+#dialog.installPanel .close{width:36px;height:36px;right:10px;top:10px;font-size:20px}
+#dialog.installPanel p{font-size:inherit;max-width:none;margin:.65em auto}
+#installHow b{color:#81eaff}
+#offlineInfo{border-radius:10px;padding:.62em;background:#031337a6;color:#cbe4ff}
+#offlineInfo[data-state=ready]{color:#82ffcf}
+#offlineInfo[data-state=error]{color:#ffec91}
+#dialog.installPanel .cta{font-size:clamp(18px,3.7vh,27px);min-width:7em;height:2.15em;margin-top:.28em;padding:0 1em}
