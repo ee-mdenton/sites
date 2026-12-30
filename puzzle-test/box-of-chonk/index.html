@@ -7,9 +7,14 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Box of Chonk">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="app/180.png">
+<link rel="icon" type="image/png" href="app/192.png">
 <title>Box of Chonk</title>
 <meta name="claude:search" content="A vertical 3D merge game played by dropping squishy vinyl toy cats and dogs into a cardboard box. Two matching animals squash together into a bigger one. Short levels: make the goal animal to win, earn coins, buy power-ups. Five worlds of nine levels each (cats, dogs, pond, forest, ice) that grow into scrolling, linked boxes with tubes, scales, doors and beds, with an endless mode in each. Similar to a Suika or watermelon drop-and-merge puzzle.">
-<link rel="stylesheet" href="style.css?v=ce0840b719">
+<link rel="stylesheet" href="style.css?v=1721d7e08e">
 </head>
 <body>
 <div id="frame" class="boot">
@@ -34,6 +39,7 @@
     <h1 id="logo" aria-label="Box of Chonk"><span class="of">BOX OF</span><span class="ch"><b>C</b><b>H</b><img data-i="cat0" alt="O"><b>N</b><b>K</b></span></h1>
     <button id="prevW" class="round cream" aria-label="Previous world"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" class="st"/></svg></button>
     <button id="nextW" class="round cream" aria-label="Next world"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" class="st"/></svg></button>
+    <button id="getBtn" class="round yellow" aria-label="Install on this phone" hidden><svg viewBox="0 0 24 24"><g class="get"><path d="M12 3v10M7.500 9.500L12 14l4.500-4.500" class="st mid"/><path d="M4 16v4.500h16V16" class="st mid"/></g><path d="M5 12.500l5 5L19.500 7" class="st tick"/></svg></button>
     <div id="need"></div>
     <div id="homefoot">
       <button id="bookBtn" class="plain" aria-label="Collection"><img data-i="book" alt=""></button>
@@ -41,6 +47,7 @@
       <button id="modsBtn" class="plain" aria-label="Run modifiers"><img data-i="mods" alt=""><em id="modMult" hidden></em></button>
     </div>
   </div>
+  <div id="getSheet" class="sheet" aria-label="Install"><div id="getSteps"></div></div>
   <div id="modtray" class="sheet" aria-label="Run modifiers"><div id="mods"></div></div>
 
   <div id="pause" class="layer card" hidden>
@@ -74,7 +81,7 @@
 
   <div id="ad" hidden><button id="adX" aria-label="Close ad" disabled>5</button><div class="adbox"><img data-i="video" alt=""><span>AD</span></div><i id="adbar"></i></div>
 </div>
-<script>window.CHONK_V = '?v=ce0840b719';</script>
-<script type="module" src="game.js?v=ce0840b719"></script>
+<script>window.CHONK_V = '?v=1721d7e08e';</script>
+<script type="module" src="game.js?v=1721d7e08e"></script>
 </body>
 </html>
