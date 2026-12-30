@@ -1,0 +1,18 @@
+{
+  "name": "Earth Invader",
+  "short_name": "Earth Invader",
+  "description": "Command the Vesper fleet. Defend five sectors and take the helm for the final battle, online or offline.",
+  "id": "/sites/earth-invader/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#061520",
+  "theme_color": "#061520",
+  "lang": "en",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "assets/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "assets/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "assets/icon-maskable.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ]
+}

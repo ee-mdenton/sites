@@ -1,0 +1,66 @@
+/* Home screen installation stays outside the firing controls. */
+.installRow{
+  width:100%;min-height:44px;gap:8px;padding:0 14px;
+  color:#fff0cc;border:1px solid #558d91;background:#0b2c38ee;
+  font:800 15px/1.1 Orders,Arial,sans-serif;white-space:nowrap
+}
+.installRow .icon{color:#84eed3;width:18px;height:18px;stroke-width:2.2}
+.installRow .offlineLabel{margin-left:auto;font-size:12px}
+.offlineLabel{display:flex;align-items:center;gap:6px;color:#ffcc68}
+.offlineLabel:before{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
+[data-offline="ready"] .offlineLabel{color:#80f2d6}
+[data-offline="ready"] .offlineLabel:before{
+  width:9px;height:5px;background:none;border-left:2px solid;border-bottom:2px solid;
+  transform:translateY(-1px) rotate(-45deg);border-radius:0
+}
+[data-offline="failed"] .offlineLabel,[data-offline="unsupported"] .offlineLabel{color:#ffbd99}
+#menuInstall{margin-top:8px}
+#installPanel{width:min(94vw,399px);padding:18px}
+#installPanel .installHead{display:flex;align-items:center;gap:12px}
+#installTitle{font-size:29px}
+#installPanel .eyebrow{letter-spacing:1.5px}
+#offlineCard{margin-top:14px;border:1px solid #497382;border-radius:6px;background:#071b27;padding:12px}
+#offlineCard strong{font:800 15px/1.1 Orders,Arial,sans-serif}
+#offlineNote{margin:6px 0 0;color:#d5e4ed;line-height:1.34}
+#installSteps ol{margin:14px 0;padding:0;list-style:none;counter-reset:step;display:grid;gap:10px}
+#installSteps li{position:relative;padding:1px 2px 0 33px;line-height:1.35;font-size:14px;color:#f4f0e4;counter-increment:step}
+#installSteps li:before{
+  content:counter(step);position:absolute;inset:0 auto auto 0;width:22px;height:22px;display:grid;place-items:center;
+  background:#1a4149;color:var(--mint);border:1px solid #427379;border-radius:50%;font:800 12px Orders,Arial,sans-serif
+}
+#installSteps b{color:#ffda8f}
+#installSteps svg{vertical-align:middle;display:inline-block;color:#ffda8f}
+#installPanel #firstLaunch{font-size:13px;line-height:1.35;margin:13px 0}
+#installPanel button{width:100%;margin-top:9px}
+#closeInstall{color:#fff3cb}
+@media(hover:hover){.installRow:hover:not(:disabled){border-color:#9de8cb;background-color:#164553}}
+@media(max-aspect-ratio:1/1){
+  #homeControls{gap:8px}
+  #horizon{background:linear-gradient(0deg,#051521 0%,#051521 10%,#051521ed 25%,#061422b0 32%,#03152300 47%)}
+}
+@media(max-aspect-ratio:1/1) and (max-height:675px){
+  #homeControls{gap:5px}
+  #horizon{background:linear-gradient(0deg,#051521 0%,#051521fc 17%,#051521e8 31%,#061422a8 40%,transparent 53%)}
+  #installGame{min-height:41px}
+  #teaser{margin-bottom:3px}
+}
+@media(max-width:350px){.installRow{padding:0 10px;font-size:14px;gap:6px}.installRow .offlineLabel{font-size:11px}}
+@media(min-aspect-ratio:1/1) and (max-height:545px){
+  #installGame{min-height:40px;font-size:14px;padding:0 9px}
+  #homeControls{gap:6px}
+  #homeDeck{gap:1.6dvh}
+  .logotype{width:min(52dvh,72%)}
+  #installPanel{padding:13px}
+}
+@media(min-aspect-ratio:1/1) and (max-height:404px){
+  #teaser{display:none}
+  #installGame{min-height:39px}
+  #installGame .offlineLabel{font-size:11px}
+  #homeControls{gap:5px}
+  .logotype{width:min(48dvh,72%)}
+}
+@media(min-aspect-ratio:1/1) and (max-height:322px){
+  #homeDeck{gap:4px;padding-block:max(3px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-bottom))}
+  .logotype{width:min(37dvh,63%)}
+  #homeControls{gap:4px}
+}

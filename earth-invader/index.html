@@ -5,14 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061520">
 <meta name="robots" content="noindex,nofollow">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Earth Invader">
 <title>Earth Invader · The Defense of Vesper</title>
 <link rel="icon" href="assets/star.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/touch.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="assets/display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/poster.webp" as="image">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="install.css">
+<script defer src="install.js"></script>
 <script defer src="rules.js"></script>
 <script defer src="airspace.js"></script>
 <script defer src="interface.js"></script>
@@ -58,6 +62,11 @@
     <button id="practice"></button>
     <button id="manual"></button>
    </div>
+   <button type="button" id="installGame" class="installRow" hidden>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2V15M7 10L12 15L17 10M4 15V20H20V15"/></svg>
+    <span class="installLabel">Install game</span>
+    <span class="offlineLabel" role="status">Saving offline…</span>
+   </button>
    <div class="homeRow switches">
     <button class="quiet" id="homeAudio"></button>
     <button class="quiet" id="homeMusic"></button>
@@ -176,6 +185,9 @@
   <p>We borrowed a little fire from Earth’s sun to keep the ovens lit. Earth calls it theft. Their pilot has orders to bring the fire back.</p>
   <p>At dusk we put a lantern in the window for every pilot still out on patrol. If the pilot never comes home, the lantern stays.</p>
  </details>
+ <button type="button" id="menuInstall" class="installRow" hidden>
+  <span class="installLabel">Install game</span><span class="offlineLabel">Saving offline…</span>
+ </button>
  <button id="drill">Flight drills</button>
  <button id="toHome">Return to title</button>
  <div class="actions" id="replayActions"><button id="retry">Retry wave</button><button id="restart">New invasion</button></div>
@@ -212,6 +224,21 @@
  <p>Try any wave with a ready-made fleet. Drills leave your campaign save untouched.</p>
  <div id="drillList"></div>
  <button id="closeSchool">Back</button>
+</dialog>
+<dialog id="installPanel" aria-labelledby="installTitle">
+ <div class="installHead">
+  <img src="assets/star.svg" width="52" height="52" alt="">
+  <div><span class="eyebrow">Earth Invader</span><h2 id="installTitle">Install game</h2></div>
+ </div>
+ <div id="offlineCard" role="status">
+  <strong class="offlineLabel">Saving offline…</strong>
+  <p id="offlineNote"></p>
+ </div>
+ <div id="installSteps"></div>
+ <p id="firstLaunch">Open the new icon once while online. Wait for <b>Ready offline</b> on the title screen before disconnecting.</p>
+ <button type="button" id="retryOffline" hidden>Retry offline setup</button>
+ <button type="button" id="promptInstall" class="primary" hidden>Install now</button>
+ <button type="button" id="closeInstall">Back to game</button>
 </dialog>
 <dialog id="confirm" aria-labelledby="confirmTitle">
  <h2 id="confirmTitle">Start a new invasion?</h2>
