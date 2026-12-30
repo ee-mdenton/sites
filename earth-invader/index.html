@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#061520">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Earth Invader">
+<title>Earth Invader · The Defense of Vesper</title>
+<link rel="icon" href="assets/star.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/touch.png">
+<link rel="preload" href="assets/display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/poster.webp" as="image">
+<link rel="stylesheet" href="style.css">
+<script defer src="rules.js"></script>
+<script defer src="airspace.js"></script>
+<script defer src="interface.js"></script>
+<script defer src="renderer.js"></script>
+</head>
+<body>
+<section id="hangar" aria-label="Earth Invader home">
+ <div id="space" aria-hidden="true"></div>
+ <img id="poster" src="assets/poster.webp" alt="" width="896" height="1344" fetchpriority="high" draggable="false">
+ <div id="horizon" aria-hidden="true"></div>
+ <div id="homeDeck">
+  <div class="logotype" role="img" aria-label="Earth Invader">
+     <svg viewBox="0 0 400 180" aria-hidden="true">
+      <defs>
+       <linearGradient id="sunInk" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop stop-color="#fff1a2"/><stop offset=".35" stop-color="#ffcc4f"/><stop offset="1" stop-color="#ff992b"/>
+       </linearGradient>
+       <g id="flashes" fill="#ffbc4a"><path d="M11 24H92L87 37H27ZM36 43H85L80 54H52ZM59 59H78L75 68Z"/></g>
+       <g id="brandText" text-anchor="middle">
+        <text x="201" y="66" font-size="89" textLength="204" lengthAdjust="spacingAndGlyphs">EARTH</text>
+        <text x="196" y="163" font-size="127" textLength="386" lengthAdjust="spacingAndGlyphs">INVADER</text>
+       </g>
+      </defs>
+      <g transform="rotate(-4 200 90)">
+       <g fill="#031522" stroke-linejoin="round">
+        <use href="#brandText" transform="translate(-3 7)" stroke="#031522" stroke-width="9"/>
+        <use href="#brandText" stroke="#031522" stroke-width="10"/>
+        <use href="#brandText" transform="translate(-2 5)" stroke="#b13c19" stroke-width="2" fill="#ab461e"/>
+       </g>
+       <use href="#flashes"/><use href="#flashes" transform="translate(405 0) scale(-1 1)"/>
+       <g text-anchor="middle">
+        <text x="201" y="66" font-size="89" textLength="204" lengthAdjust="spacingAndGlyphs" fill="#fff2ce">EARTH</text>
+        <text x="196" y="163" font-size="127" textLength="386" lengthAdjust="spacingAndGlyphs" fill="url(#sunInk)">INVADER</text>
+       </g>
+       <path fill="#fff7d3" d="M376 55L379 72L395 75L379 78L376 95L373 78L357 75L373 72Z"/>
+      </g>
+     </svg>
+    </div>
+  <div id="homeControls">
+   <p id="teaser">Earth sent one pilot.<br><strong>You command the entire fleet.</strong></p>
+   <button id="begin" class="primary"></button>
+   <div class="homeRow">
+    <button id="practice"></button>
+    <button id="manual"></button>
+   </div>
+   <div class="homeRow switches">
+    <button class="quiet" id="homeAudio"></button>
+    <button class="quiet" id="homeMusic"></button>
+   </div>
+  </div>
+ </div>
+</section>
+<main hidden>
+ <header>
+  <h1><svg viewBox="0 0 32 32" id="badge" aria-hidden="true"><path fill="#5bf4d4" d="M16 1 31 25 21 21 16 12 11 21 1 25Z"/><path fill="#37aaab" d="M16 17 22 27 16 31 10 27Z"/></svg><span>EARTH <b>INVADER</b></span></h1>
+ <section class="row" id="zoneHead">
+  <button id="navigation" title="View route and orders" aria-label="View route and orders" aria-haspopup="dialog">
+    <span id="zoneTag" class="eyebrow"></span><span id="zoneName"></span><span id="steps" aria-hidden="true"></span>
+   </button>
+  <div class="end" id="treasury"><div class="eyebrow">Salvage</div><div id="wallet"><svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L22 7V17L12 23L2 17V7Z"/><path fill="currentColor" d="M12 7L17 10V15L12 18L7 15V10Z"/></svg><span id="funds"></span></div></div>
+ </section>
+  <button class="quiet end" id="audio" aria-label="Sound effects" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9H6L12 4V20L6 15H2Z"/><path class="on" d="M15 8Q20 12 15 16M18 4Q27 12 18 20"/><path class="mute" d="M16 9L22 15M22 9L16 15"/></svg></button>
+  <button class="quiet" id="menu" aria-label="Game menu" title="Game menu"></button>
+ </header>
+ <aside id="course" aria-label="Defense route">
+   <div class="routeTop"><span id="routeBanner" class="eyebrow"></span><span id="routeNo"></span></div>
+   <div id="routeMap"></div>
+   <div class="goalStrip"><div id="goalIcon"></div><div><span id="targetText"></span><b id="routeGoal"></b></div><b id="routeCount"></b></div>
+  </aside>
+ <section id="press" aria-labelledby="headline" hidden>
+  <article id="paper">
+   <div class="masthead"><i class="seal" aria-hidden="true"></i>Vesper Daily<i class="seal" aria-hidden="true"></i></div>
+   <div class="edition"><b id="issue"></b><span id="dateline"></span></div>
+   <div id="woodcut" aria-hidden="true"></div>
+   <div class="story">
+    <h2 id="headline" tabindex="-1"></h2>
+    <p id="dispatch"></p>
+   </div>
+   <dl id="figures"></dl>
+   <div id="record" hidden></div>
+   <div id="commendation"><span id="citation"></span><b id="dividend"></b></div>
+  </article>
+  <div id="saluteRow">
+   <button id="retryEnd" class="secondary" hidden>Retry wave</button>
+   <button id="salute" class="primary"></button>
+  </div>
+  <div id="orders"><b class="eyebrow" id="nextZone"></b><p id="nextHint"></p></div>
+ </section>
+ <section id="arena">
+  <div id="intel" class="row">
+   <span>Earth</span><div id="lives" role="img"></div><span id="gun"></span><span id="power"></span><span id="partner"></span><span id="plate" hidden>◆</span>
+   <span id="live" class="end"></span>
+  </div>
+  <div id="way" hidden role="progressbar" aria-label="Flight progress" aria-valuemin="0" aria-valuemax="100"><i></i><span></span></div>
+  <div id="sky">
+   <canvas width="900" height="1280" aria-label="Tactical flight preview"></canvas>
+   <div id="airspace" hidden>Draw below the line</div>
+   <div id="event" role="status" hidden></div>
+   <div id="brief" hidden><b class="eyebrow">Flagship command</b><h2>You are the boss</h2>
+    <p id="brieflore"></p></div>
+   <div id="phase" hidden></div>
+  </div>
+  <div id="bar" class="row"><span id="signal"></span><span id="note" role="status"></span><span id="metric" class="end"></span></div>
+ </section>
+ <section id="hull" hidden>
+  <div class="row"><b id="hullTitle">Hull</b><span id="hullCount"></span><b class="end" id="phaseName"></b></div>
+  <div id="hullTrack" role="meter" aria-label="Flagship hull" aria-valuemin="0"><i></i></div>
+ </section>
+ <section id="planner">
+  <div id="dock" class="row">
+   <span class="eyebrow">Wings</span><span id="dockNote"></span>
+   <button id="batteries" class="end" hidden></button><button id="tech"></button>
+  </div>
+  <div id="wings" role="group" aria-label="Choose a wing to customize"></div>
+  <div id="details" hidden>
+   <div id="tabs" class="row">
+    <button class="tab" id="flightTab" aria-controls="patterns">Flight path</button>
+    <button class="tab" id="shipTab" aria-controls="shop">Ships</button>
+    <span id="wingHint"></span>
+    <button class="end quiet" id="flip" title="Reflect horizontally"></button>
+    <button class="quiet" id="closeWing" title="Collapse wing" aria-label="Collapse wing"></button>
+   </div>
+   <div id="patterns" role="group" aria-label="Flight paths"></div>
+   <div id="shop" role="group" aria-label="Ships"></div>
+  </div>
+ </section>
+ <section id="editor" hidden>
+  <h3 id="drawTitle"></h3>
+  <p id="drawNote" role="status"></p>
+  <div id="copies" role="group" aria-label="Mirrored copies" hidden></div>
+ </section>
+ <section id="combat" hidden>
+  <span id="fleet"></span><span id="autoState"></span><span id="controls"></span>
+ </section>
+ <div id="actions">
+  <button id="cancel" class="secondary" hidden>Cancel</button>
+  <button id="go" class="primary">Launch wave</button>
+  <button id="fire" class="primary meter" hidden></button>
+  <button id="focus" class="meter" hidden></button>
+ </div>
+</main>
+<dialog id="guide" aria-labelledby="menuTitle">
+ <h2 id="menuTitle">Game menu</h2>
+ <div class="homeRow switches"><button class="quiet" id="gameAudio"></button><button class="quiet" id="gameMusic"></button></div>
+ <p id="menuNote"></p>
+ <details id="instructions"><summary>How to play</summary>
+  <p>You command Vesper’s wings from below. The red ship at the top is Earth’s ace. Take all three lives before he destroys our city. If he slips through five sectors, you take the helm of the flagship.</p>
+  <p><b>Fire.</b> Tap the field or Fire volley to make every active ship shoot. Time the shot as your wings cross. The first three waves teach you to hit Earth’s shield. In the Belt, aim for the white cockpit.</p>
+  <p><b>Salvage.</b> Earn 1 per wave and 1 extra for the wave objective or a life taken. Change equipment for a full refund. Tap a wing to choose a ship or a flight path. Each path can be shared by a mirrored partner. Up to three hand-drawn routes cost 1 each.</p>
+  <p><b>Wings.</b> Scouts fire straight pairs. Fans spray a spread. Trackers aim twice. Meteors take two hits and their shells split in flight. You can field two wings of each specialist. A wing can send several flights in one wave.</p>
+  <p><b>Batteries.</b> Set each turret’s weapon before launch. They fire as Earth approaches. From Fuse Alley on, tap the flashing ring on a turret for a single extra salvo. In the eclipse, that tap also wakes the crew.</p>
+  <p><b>Earth.</b> Fallen ships drop gun power (P) or a wingman (W). A wingman can take two hits. Earth keeps upgrades between waves. A lost life clears upgrades and grants a one-hit shield. In later waves the pilot can salvage another shield from wrecked turrets.</p>
+  <p><b>New orders.</b> Buy Scout auto fire in Cinder Belt. Over the Cloud Sea, use Focus then tap a lane to concentrate fire. Golden gates speed up your volleys. Turrets left standing in the city shorten Dawn Ray reloads.</p>
+  <p><b>Vesper Daily.</b> Returning pilots add hull to the flagship. A near hit comes within a cockpit width of the shield or pilot. Each projectile counts once.</p>
+  <p><b>Flagship.</b> Drag to steer. The crown guns fire automatically. Fire the Dawn Ray and sweep it across the cockpit. Slide sideways on the button to steer while firing. At half hull, both weapons fire faster.</p>
+  <p><b>Keyboard.</b> Space fires, F aims, arrows steer, 1–6 burst a numbered turret, and Escape pauses.</p>
+ </details>
+ <details id="lore"><summary>Why we fight</summary>
+  <p class="ministry">Ministry of Morale · Circular 01</p>
+  <p>When our sun went out, we bolted engines to the city of Vesper. We named her <b>Last Light</b>. Every street you grew up on is still up there, right down to the bakery on Deck Nine.</p>
+  <p>We borrowed a little fire from Earth’s sun to keep the ovens lit. Earth calls it theft. Their pilot has orders to bring the fire back.</p>
+  <p>At dusk we put a lantern in the window for every pilot still out on patrol. If the pilot never comes home, the lantern stays.</p>
+ </details>
+ <button id="drill">Flight drills</button>
+ <button id="toHome">Return to title</button>
+ <div class="actions" id="replayActions"><button id="retry">Retry wave</button><button id="restart">New invasion</button></div>
+ <button class="primary" id="resume">Resume</button>
+</dialog>
+<dialog id="techDialog" aria-labelledby="techTitle">
+ <h2 id="techTitle">Scout auto fire</h2>
+ <p>Scouts fire a single shot every 2.5 seconds. You can still trigger full volleys with the entire fleet.</p>
+ <p id="techNote"></p>
+ <button class="primary" id="buyAuto">Install</button>
+ <div class="actions"><button id="later">Back to fleet</button></div>
+</dialog>
+<dialog id="armory" aria-labelledby="armoryName">
+ <span class="eyebrow" id="armoryZone"></span>
+ <h2 id="armoryName">Batteries</h2>
+ <p id="armoryInfo"></p>
+ <div id="hardpoints"></div>
+ <div id="ordnance"></div>
+ <p id="gunInfo" role="status"></p>
+ <button class="primary" id="stow">Back to fleet</button>
+</dialog>
+<dialog id="chart" aria-labelledby="chartName">
+ <span class="eyebrow">Route to Vesper</span>
+ <h2 id="chartName"></h2>
+ <div id="mapArt"><div id="milestones"></div></div>
+ <p id="briefing"></p>
+ <div id="tally"></div>
+ <p id="flightTimes"></p>
+ <button id="chartBack" class="primary">Back to fleet</button>
+</dialog>
+<dialog id="school" aria-labelledby="drillTitle">
+ <span class="eyebrow">Vesper Flight School</span>
+ <h2 id="drillTitle">Flight drills</h2>
+ <p>Try any wave with a ready-made fleet. Drills leave your campaign save untouched.</p>
+ <div id="drillList"></div>
+ <button id="closeSchool">Back</button>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirmTitle">
+ <h2 id="confirmTitle">Start a new invasion?</h2>
+ <p>Your saved campaign on this device will be replaced.</p>
+ <button class="primary" id="fresh">Start over</button>
+ <button id="keep">Keep my campaign</button>
+</dialog>
+<noscript>Enable JavaScript to play Earth Invader.</noscript>
+</body>
+</html>
